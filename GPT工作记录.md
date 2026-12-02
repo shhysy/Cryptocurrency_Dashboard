@@ -436,3 +436,13 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 新增路径隔离测试，覆盖生产默认路径、测试网兼容路径、显式路径覆盖。
 - 相关代码提交：`6d488a4a41df4e49cc6ddee3d5df620749e75d4d`、`cd10c1040b22c491e398e5f92dd0401a4471d648`、`1dd01ac3396784ab41c19252f07bdc284988e9c0`、`4a55abba638bf8b2a2666afb93828dd6d327bd9f`。
 - 最新CI待验收。该隔离只防止新生产进程读取旧测试网本地队列；正式账户余额仍需用户在本机配置生产API Key/Secret并实测读取。首次生产启动会使用全新空数据库，不会自动导入测试网的历史订单或成交记录。
+
+
+## 2026-12-02｜修复本机 .env 未被统一启动器读取
+
+- 根据用户本机 Trader 致命错误及看板“未检测到账户 API Key”提示，检查发现 scripts/run-with-env.mjs 实际只读取 .env.example，完全没有读取本机真实凭证文件 .env；因此用户即使已将正式 Key/Secret 配置在 .env，npm run dev 与 npm run trader 也都无法获得凭证。
+- 已修改统一启动器：按“当前进程/系统环境变量 > 本机 .env > .env.example 默认值”的优先级加载；同时只输出运行模式、账户开关和凭证是否存在，不打印 Key/Secret。
+- .env.example 注释已更新为模板用途；移除默认 TRADER_DB_PATH / TRADER_LOCK_PATH 覆盖，避免默认配置意外覆盖 Production/Testnet 分离路径。
+- .gitignore 已忽略 .env，并保留 .env.example 可提交；真实密钥不进入仓库。
+- 代码提交：60b1c68e26f19bf7b332f19d25836063fd67d384（修复本机.env配置加载）；配置模板提交：988b132b951d6d8e1d13d237f5dcc48a504ee4f9（更新环境配置模板并保留交易数据隔离）。
+- 最新提交 CI 尚未返回结果；用户本机仍需拉取最新代码后重启服务，检查启动输出中的 apiKey=present、apiSecret=present，并确认账户余额接口成功。当前未连接用户本机环境，不能代替用户验证私有 .env 中的凭证，也没有提交任何真实订单。
