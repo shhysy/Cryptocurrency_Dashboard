@@ -1,7 +1,7 @@
 /**
  * 统一加载仓库唯一配置模板 .env.example，并执行本地命令。
- * 非敏感业务配置以 .env.example 为唯一来源，不接受系统环境变量覆盖。
- * API Key/Secret 与全部邮件配置只从系统环境变量读取，绝不从配置文件读取。
+ * 非敏感业务配置（含SMTP服务器、邮箱账号及邮件行为参数）以模板为唯一来源。
+ * Binance Key/Secret 与 SMTP_PASS 授权码只从系统/进程环境变量读取。
  */
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -13,16 +13,11 @@ const templatePath = resolve(root, ".env.example");
 const PROCESS_ONLY_ENV_KEYS = new Set([
   "BINANCE_API_KEY", "BINANCE_API_SECRET",
   "BINANCE_TESTNET_API_KEY", "BINANCE_TESTNET_API_SECRET",
-  "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS",
-  "MAIL_FROM", "MAIL_TO", "MAIL_AUTO", "MAIL_REQUIRE_STABLE",
-  "MAIL_COOLDOWN_HOURS", "MAIL_MIN_SCORE_CORE", "MAIL_MIN_SCORE_ALT",
-  "TRADE_FILL_MAIL_ENABLED", "TRADER_ALERT_MAIL_ENABLED",
+  "SMTP_PASS",
 ]);
 
 function isProcessOnlyKey(key) {
-  return PROCESS_ONLY_ENV_KEYS.has(key) ||
-    key.startsWith("SMTP_") ||
-    key.startsWith("MAIL_");
+  return PROCESS_ONLY_ENV_KEYS.has(key);
 }
 
 function parseTemplate(path) {
@@ -69,7 +64,8 @@ const secretPresent = Boolean(process.env[secretName]?.trim());
 console.log(
   `[config] mode=${mode} spot=${spot} account=${process.env.ENABLE_ACCOUNT === "1" ? "on" : "off"} ` +
   `apiKey=${keyPresent ? "present" : "missing"} apiSecret=${secretPresent ? "present" : "missing"} ` +
-  `credentialSource=process-environment emailConfigSource=process-environment configFile=.env.example`,
+  `credentialSource=process-environment smtpPass=${process.env.SMTP_PASS?.trim() ? "present" : "missing"} ` +
+  `emailConfigSource=.env.example configFile=.env.example`,
 );
 
 const args = process.argv.slice(2);
