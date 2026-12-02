@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { btcMarketState, buildVerdict, calculateTakeProfitQty, evaluateCoin, findHead, stableItems } from "./engine";
 import type { Action, Candle, CoinInput, CoinSignal, PortfolioContext, Trade } from "./types";
 
@@ -82,6 +82,18 @@ describe("打分", () => {
     const s = evaluateCoin(coin(bottoming()), ctx({ fearGreed: 10 }));
     expect(s.breakdown).toMatchObject({ rsi: 30, ma: 30, pricePosition: 45, sentiment: 30, trend: 15 });
     expect(s.score).toBe(100);
+  });
+  it("配置关闭时不计入企稳分数，其他评分仍按原口径计算", () => {
+    vi.stubEnv("STABILITY_SIGNAL_ENABLED", "false");
+    try {
+      const signal = evaluateCoin(coin(bottoming()), ctx({ fearGreed: 10 }));
+      expect(signal.metrics.stabilitySignalEnabled).toBe(false);
+      expect(signal.metrics.stableCount).toBe(3);
+      expect(signal.breakdown.trend).toBe(0);
+      expect(signal.score).toBe(83);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it("RSI 与 MA 同为 30 分时不会加到 60，而是 30 + 30×0.5 = 45", () => {
     expect(evaluateCoin(coin(falling()), ctx()).breakdown.pricePosition).toBe(45);
@@ -396,7 +408,7 @@ describe("今日结论", () => {
     symbol, group: "alt", kind, tag, score,
     breakdown: { pricePosition: 0, sentiment: 0, trend: 0, rsi: 0, ma: 0 },
     reasons: [], action: { kind: "none", label: "", side: "none", plannedUsdt: null, usdt: null, qty: null, sellPct: null, limits: [], blocked: [], notes: [] },
-    metrics: { weeklyRsi: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null },
+    metrics: { weeklyRsi: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], stabilitySignalEnabled: true, btcState: null, returnPct: null },
   });
   it("都没触发 -> none", () => {
     expect(buildVerdict([sig("A", "none", "观望", 0)]).kind).toBe("none");
