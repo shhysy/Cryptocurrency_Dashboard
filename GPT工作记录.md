@@ -426,3 +426,13 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 本轮代码提交：`11a04c35e14ecfaf16fe96d9e72bda04097de6da`（开放显式授权后的生产Trader启动）、`7880ca6bbc7767786dc2c43b1dbbfe6087f279e4`（补充生产授权测试）。
 - 尚未完成：最新HEAD CI待核实；用户本机尚未配置/验证正式环境专用Key，因此不能声称真实账户余额已显示或真实交易已成功。任何Key/Secret不得发到聊天或提交GitHub。
 - 注意：此代码变更允许生产Trader启动，但不会自动设置用户本机环境变量，也不会替用户发出订单。启动Trader前需确保Binance API Key仅开放现货交易权限、关闭提现权限，并设置用户自定的真实交易限额。
+
+
+## 2026-12-02｜生产与测试网Trader本地状态隔离
+
+- 在开放生产启动前审计发现，Trader默认数据库、单实例锁和成交CSV原先在Testnet与Production间共用；若直接切换，测试网遗留queued订单可能进入生产执行链。
+- 新增 `resolveTraderPaths`：Production默认使用 `data/trader-production.db`、`data/trader-production.lock`、`data/trades-production.csv`、`data/STOP.production`；Testnet继续沿用原有 `data/trader.db`、`data/trader.lock`、`data/trades.csv`、`data/STOP`，不迁移、不覆盖测试网状态。
+- Trader启动、自检、成交CSV同步、熔断STOP文件及状态面板/策略历史读取统一按当前模式解析路径；用户显式设置 `TRADER_DB_PATH` 等路径时仍按显式值执行。
+- 新增路径隔离测试，覆盖生产默认路径、测试网兼容路径、显式路径覆盖。
+- 相关代码提交：`6d488a4a41df4e49cc6ddee3d5df620749e75d4d`、`cd10c1040b22c491e398e5f92dd0401a4471d648`、`1dd01ac3396784ab41c19252f07bdc284988e9c0`、`4a55abba638bf8b2a2666afb93828dd6d327bd9f`。
+- 最新CI待验收。该隔离只防止新生产进程读取旧测试网本地队列；正式账户余额仍需用户在本机配置生产API Key/Secret并实测读取。首次生产启动会使用全新空数据库，不会自动导入测试网的历史订单或成交记录。
