@@ -25,6 +25,15 @@ export interface Profile {
   trailDrawdown: number; // 追踪止损：自峰值回撤比例
 }
 
+/**
+ * 企稳评分开关：默认开启以保持现有策略行为。
+ * false / 0 / off 均视为关闭；该开关只控制企稳分数贡献，不改动独立的企稳风控门槛。
+ */
+export function isStabilitySignalEnabled(): boolean {
+  const value = process.env.STABILITY_SIGNAL_ENABLED?.trim().toLowerCase();
+  return value !== "false" && value !== "0" && value !== "off";
+}
+
 export const strategyConfig = {
   // 折合不足这个金额（USDT）的余额不计入持仓和总资产
   minAssetUsdt: 0.5,
