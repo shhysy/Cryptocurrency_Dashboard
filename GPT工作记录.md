@@ -518,3 +518,11 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 
 
 - 补充项目强制规则：`项目规则.md` 新增「配置唯一来源」章节，明确 `.env.example` 是唯一非敏感配置源、Binance双环境Key隔离、邮件配置全部由系统环境变量提供、测试网默认且禁止跨环境回退。规则提交：`f15180dcecf82bbaa50692bad727d7862bceaa6b`。
+
+
+### 本轮CI复核补充（2026-12-02）
+
+- 首轮CI发现旧测试断言与当前代码不一致：Testnet/Production服务器时间备用域名断言未包含已实现的只读备用host；限价单测试只设置了AUTO_TRADE_MODE=testnet，未同步设置BINANCE_SPOT_ENVIRONMENT=testnet，导致测试环境与Trader授权环境不一致。
+- 已修正 lib/binance.limit-order.test.ts，测试显式设置两个环境变量；修正 lib/binance-environment.test.ts，断言与当前只读备用域名列表一致。没有放宽订单授权，也没有更改交易端点或生产安全逻辑。
+- 最终代码HEAD：d40ff1c7b5eafda29cb2cad3e7c4dbee0584d281。GitHub Actions Run 46842757014 成功：85个测试文件、599项测试全部通过；TypeScript typecheck通过；Next.js production build通过。
+- 仍待用户本机设置/确认测试网Key后实测：测试网 /api/v3/time、/api/v3/account、/api/v3/myTrades 以及用户明确授权的测试网订单。CI通过不代表Binance测试网真实网络或账户验收通过。
