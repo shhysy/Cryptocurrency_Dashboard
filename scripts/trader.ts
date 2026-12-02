@@ -19,6 +19,7 @@ import { tradeLedgerToCsv } from "@/lib/execution/csv";
 import { runScoreMailNotify } from "@/lib/mail-notify";
 import { isTraderDashboardReady } from "@/lib/execution/server/trader-readiness";
 import type { LocalExecutionStore } from "@/lib/execution/server/store";
+import { resolveTraderPaths } from "@/lib/execution/server/trader-paths";
 
 function readPollInterval(): number {
   const value = Number(process.env.TRADER_POLL_INTERVAL_MS ?? "15000");
@@ -28,17 +29,16 @@ function readPollInterval(): number {
   return value;
 }
 
-async function stopFileExists(): Promise<boolean> {
-  return isStopFilePresent(join(process.cwd(), "data", "STOP"));
+async function stopFileExists(path: string): Promise<boolean> {
+  return isStopFilePresent(join(process.cwd(), path));
 }
 
-async function writeStopFile(reason: string): Promise<void> {
+async function writeStopFile(reason: string, path: string): Promise<void> {
   await mkdir(join(process.cwd(), "data"), { recursive: true, mode: 0o700 });
-  await writeFile(join(process.cwd(), "data", "STOP"), `${new Date().toISOString()} ${reason}\n`, { encoding: "utf8", mode: 0o600 });
+  await writeFile(join(process.cwd(), path), `${new Date().toISOString()} ${reason}\n`, { encoding: "utf8", mode: 0o600 });
 }
 
-async function syncRealTradeLedgerCsv(store: LocalExecutionStore): Promise<void> {
-  const path = process.env.TRADER_TRADE_LEDGER_CSV ?? "data/trades.csv";
+async function syncRealTradeLedgerCsv(store: LocalExecutionStore, path: string): Promise<void> {
   await mkdir(join(path, ".."), { recursive: true, mode: 0o700 });
   const rows = await store.tradeLedger.listTradeLedger();
   const tmp = `${path}.tmp`;
@@ -61,30 +61,31 @@ async function main(): Promise<void> {
     throw new Error("需要ENABLE_ACCOUNT=1且配置当前Binance环境的API Key/Secret");
   }
 
+  const paths = resolveTraderPaths(mode);
   const pollMs = readPollInterval();
   const failThreshold = Number(process.env.TRADER_CIRCUIT_FAILURES ?? "5");
   const breaker = new ConsecutiveFailureBreaker(failThreshold);
   const lock = await acquireTraderLock({
-    path: process.env.TRADER_LOCK_PATH ?? "data/trader.lock",
+    path: paths.lockPath,
   });
   let store: Awaited<ReturnType<typeof openLocalExecutionStore>> | undefined;
 
   try {
     store = await openLocalExecutionStore({
-      path: process.env.TRADER_DB_PATH ?? "data/trader.db",
+      path: paths.dbPath,
     });
     safeLog(`Trader启动 mode=${mode} spot=${getServerBinanceSpotMode()} poll=${pollMs}ms`);
 
     const selfCheck = await runStartupSelfCheck({
       mode,
-      dbPath: process.env.TRADER_DB_PATH ?? "data/trader.db",
+      dbPath: paths.dbPath,
       dataDir: process.env.TRADER_DATA_DIR ?? "data",
     });
     if (!selfCheck.ok) {
       throw new Error(`Trader启动自检未通过：${selfCheck.reasons.join("；")}`);
     }
 
-    while (!(await stopFileExists())) {
+    while (!(await stopFileExists(paths.stopPath))) {
       await lock.heartbeat();
       try {
         const dashboard = await getDashboard();
@@ -109,7 +110,7 @@ async function main(): Promise<void> {
               safeError("分数邮件", mailErr);
             }
           }
-          await syncRealTradeLedgerCsv(store);
+          await syncRealTradeLedgerCsv(store, paths.ledgerCsvPath);
           breaker.recordSuccess();
         } else {
           await runTraderCycle({
@@ -140,7 +141,7 @@ async function main(): Promise<void> {
         safeError("周期失败", err);
         if (breaker.recordFailure()) {
           const reason = redactSecrets(String(err));
-          await writeStopFile(reason);
+          await writeStopFile(reason, paths.stopPath);
           try {
             await store.notificationOutbox.enqueueSystemAlert(
               buildSystemAlertNotificationEvent({
