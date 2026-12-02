@@ -20,6 +20,7 @@ import {
   hasCredentials,
 } from "./binance";
 import { cached } from "./cache";
+import { settleDashboardCoreSources } from "./dashboard-source-settlement";
 import { buildDashboard, STABLES, type RawData } from "./dashboard";
 import { normalizeManual, type ManualRow } from "./manual";
 import { buildMock } from "./mock";
@@ -30,8 +31,8 @@ const TTL = { ticker: 1 * MIN, account: 3 * MIN, klines: 30 * MIN, trades: 15 * 
 
 export async function getDashboard(opts: { scenario?: string } = {}): Promise<DashboardData> {
   const forceMock = process.env.USE_MOCK === "1";
-  // 账户关闭时只读公开行情，不需要 Key；开启账户则必须有 Key
-  if (forceMock || (accountEnabled() && !hasCredentials())) return buildMock_(opts.scenario);
+  // 只有显式 USE_MOCK=1 才强制示例数据；缺少账户 Key 不应阻断公开真实行情。
+  if (forceMock) return buildMock_(opts.scenario);
   try {
     return await buildReal();
   } catch (error) {
@@ -57,7 +58,8 @@ function buildMock_(scenario?: string): DashboardData {
 }
 
 async function buildReal(): Promise<DashboardData> {
-  const account = accountEnabled();
+  const accountConfigured = accountEnabled();
+  const account = accountConfigured && hasCredentials();
   const spot = watchlist.filter((w) => !w.futures && !w.yahoo); // 币安现货
   const futures = watchlist.filter((w) => w.futures); // U 本位永续（如 CLUSDT），只出信号
   const outside = watchlist.filter((w) => w.yahoo && !w.futures); // Yahoo 备用
@@ -70,13 +72,30 @@ async function buildReal(): Promise<DashboardData> {
     return c.value;
   };
 
-  // 行情 + 账户并行；任一失败且无缓存会抛出，由上层 API 处理
-  const [tickers, balances] = await Promise.all([
-    cached("tickers", TTL.ticker, () => fetchTickers(pairs)).then(track),
+  // 公开行情是看板核心数据；账户读取是可选数据源。
+  // 账户测试网 5xx/网络故障不得连带丢弃已成功取得的正式市场行情。
+  const core = await settleDashboardCoreSources(
+    cached("tickers", TTL.ticker, () => fetchTickers(pairs)),
     account
-      ? cached("balances", TTL.account, fetchBalances).then(track)
-      : Promise.resolve<Record<string, number>>({}),
-  ]);
+      ? cached("balances", TTL.account, fetchBalances)
+      : Promise.resolve({ value: {} as Record<string, number>, at: Date.now(), stale: false }),
+  );
+  const tickers = track(core.market);
+  let balances: Record<string, number> = {};
+  let accountDataAvailable = false;
+  const accountErrors: string[] = [];
+  if (account && core.account.available) {
+    balances = track(core.account.value);
+    accountDataAvailable = true;
+  } else if (account && !core.account.available) {
+    accountErrors.push(
+      `账户数据暂不可用（${core.account.error}）；已保留真实市场行情，但不会显示或推断账户余额。`,
+    );
+  } else if (!accountConfigured) {
+    accountErrors.push("账户读取已关闭；当前只显示公开真实行情。");
+  } else {
+    accountErrors.push("未检测到账户 API Key；当前只显示公开真实行情，账户余额与成交记录不可用。");
+  }
 
   // 恐惧贪婪指数是辅助项：取不到时按「无数据」处理，不让整个看板失败
   const fearGreed = await cached("fng", TTL.fearGreed, fetchFearGreed)
@@ -122,14 +141,20 @@ async function buildReal(): Promise<DashboardData> {
   await Promise.all(
     spot.map(async (w) => {
       const pair = w.symbol + quote;
-      const [wk, tr] = await Promise.all([
-        cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track),
-        account
-          ? cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track)
-          : Promise.resolve<Trade[]>([]),
-      ]);
+      const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
       weekly[w.symbol] = wk;
-      apiTrades.push(...tr);
+      // 只有余额成功读取后才继续读取逐币成交；单个成交接口失败不应让真实行情退回示例数据。
+      if (account && accountDataAvailable) {
+        try {
+          const tr = await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track);
+          apiTrades.push(...tr);
+        } catch (error) {
+          accountDataAvailable = false;
+          accountErrors.push(
+            `${w.symbol} 成交记录暂不可用：${error instanceof Error ? error.message.slice(0, 100) : String(error).slice(0, 100)}`,
+          );
+        }
+      }
     }),
   );
 
@@ -153,7 +178,7 @@ async function buildReal(): Promise<DashboardData> {
     tickers: Object.fromEntries(watchlist.map((w) => [w.symbol, tickers[w.symbol + quote]]).filter(([, v]) => v)),
     weekly,
     fearGreed,
-    accountKnown: account,
+    accountKnown: account && accountDataAvailable,
     trades,
     balances: heldNow,
   };
@@ -172,6 +197,7 @@ async function buildReal(): Promise<DashboardData> {
       : []),
     ...(outside.length ? [`${outside.map((w) => w.name).join("、")} 的行情来自 Yahoo Finance，只出信号，不读余额和成交；币安现货没有该品种。`] : []),
     ...outsideErrors,
+    ...accountErrors,
     `收益从 ${trackingStart} 起算，更早的买卖不计入（见 tracking.config.ts）。` +
       (synthetic.length ? `${synthetic.join("、")} 起算日前已持有，成本按起算日周线开盘价计，想用真实成本请在 data/manual-trades.json 手动填写。` : ""),
   ];
