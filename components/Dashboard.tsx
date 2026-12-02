@@ -43,12 +43,12 @@ function sortCoinsForSignal<T extends { signal: { score: number; tag: string; ac
 
 function ScoreRadar({ coins }: { coins: DashboardData["coins"] }) {
   const sorted = [...coins].sort((a, b) => b.signal.score - a.signal.score);
-  const line = 30;
+  const line = 20;
   return (
     <ul className="space-y-1.5">
       {sorted.map((c) => {
         const s = c.signal.score;
-        const w = Math.min(100, (s / 90) * 100);
+        const w = Math.min(100, s);
         return (
           <li key={c.symbol} className="flex items-center gap-2 text-[11px]">
             <a href={`#coin-${c.symbol}`} className="w-10 shrink-0 font-medium text-fg hover:text-gold">
@@ -65,7 +65,7 @@ function ScoreRadar({ coins }: { coins: DashboardData["coins"] }) {
                       : "linear-gradient(90deg, var(--c-calm), var(--c-mute))",
                 }}
               />
-              <i className="absolute top-0 h-full w-px bg-gold/60" style={{ left: `${(line / 90) * 100}%` }} />
+              <i className="absolute top-0 h-full w-px bg-gold/60" style={{ left: `${line}%` }} />
             </div>
             <span className="num w-8 shrink-0 text-right text-sub">{s}</span>
           </li>
@@ -314,7 +314,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
                 <>
                   <p className="mb-1.5 text-[11px] text-sub">机会指数 · 全市场</p>
                   <ScoreRadar coins={data.coins} />
-                  <p className="mt-2 text-[10px] text-mute">观察线 30 分 · 点击币种跳到卡片</p>
+                  <p className="mt-2 text-[10px] text-mute">买入门槛 20 分 · 点击币种跳到卡片</p>
                 </>
               )}
             </div>
