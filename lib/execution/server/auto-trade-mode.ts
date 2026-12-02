@@ -19,7 +19,7 @@ export function assertProductionAuthorized(env: NodeJS.ProcessEnv = process.env)
 
 /**
  * Trader进程内部的订单授权由AUTO_TRADE_MODE派生，不要求用户维护重复BUY/SELL开关。
- * production即使满足此函数，也仍受Trader启动路径的M3硬拒绝保护。
+ * production 需 I_UNDERSTAND_LIVE_TRADING=yes。
  */
 export function isTraderOrderSubmissionAuthorized(
   exchangeMode: "testnet" | "production",
