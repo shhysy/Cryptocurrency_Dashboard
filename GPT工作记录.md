@@ -546,3 +546,14 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 已将内联主题初始化脚本改为 `next/script` 的 `Script` 组件，设置稳定 `id="theme-init"` 和 `strategy="beforeInteractive"`，并保留在根布局中于应用交互前执行。
 - 保留原有 localStorage 主题优先、系统主题回退、异常时 dark 回退的行为；未改动主题状态逻辑。
 - 本地/CI 验收待最新 GitHub Actions 完成。
+
+
+## 2026-12-02｜按用户最新要求调整邮件配置：仅授权码使用系统环境变量
+
+- 用户明确要求：邮件配置中只有邮箱SMTP授权码放在 Windows 系统/进程环境变量；SMTP服务器、端口、邮箱账号、发件人、收件人、邮件开关、评分门槛、冷却时间及成交/Trader邮件开关均写在唯一配置文件 `.env.example`。
+- 已修正 `scripts/run-with-env.mjs`：不再将全部 `SMTP_*` / `MAIL_*` 变量排除；仅过滤 Binance Key/Secret 与 `SMTP_PASS`，其余邮件非敏感配置由 `.env.example` 注入子进程。启动诊断增加 `smtpPass=present/missing`，不输出授权码。
+- `.env.example` 已加入用户提供的 QQ SMTP 配置格式及非敏感值：`smtp.qq.com:465`、邮箱账号/收发件人/收件人、`MAIL_AUTO=1`、`MAIL_REQUIRE_STABLE=0`、冷却12小时、核心/山寨邮件分数20、成交邮件开关1、Trader告警邮件开关0。未更改本轮之外的 Binance 环境和交易模式设置。
+- `项目规则.md` 与 `docs/运维手册.md` 已同步更新：明确仅 `SMTP_PASS` 走系统/进程环境变量，其余邮件配置走 `.env.example`。
+- 修改文件：`.env.example`、`scripts/run-with-env.mjs`、`项目规则.md`、`docs/运维手册.md`、`GPT工作记录.md`。
+- 提交记录：`04ce637d91bc6a2770fbc954304c4431920825c6`（启动器来源调整）、`c7ee73bc292730e4e3b649b0207f1022dfa73e1a`（邮件非敏感配置模板）、`0fdccb45bf78ef52e8ac3bbc88bed7e4143a6cf9`（项目规则）、`de8a31a6bbfbb717a1ef481f02b0c3a1fd4e0e97`（运维手册）。
+- 验收边界：尚未在本机运行 Vitest/typecheck/build 或真实 SMTP 投递；必须以最新 GitHub Actions 状态为准。用户只需在 PowerShell/Windows 环境变量中设置 `SMTP_PASS`，然后完全退出并重启 Next.js 进程，新的进程才能继承授权码。`MAIL_MIN_SCORE_CORE/ALT=20` 仍仅用于邮件提醒，不影响策略买入/卖出门槛。
