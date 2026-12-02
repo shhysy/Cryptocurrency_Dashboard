@@ -220,9 +220,11 @@ export function indicatorItems(sig: CoinSignal, price: number) {
   });
   items.push({
     label: "企稳",
-    value: m.stableCount === null ? "—" : `${m.stableCount}/3 · ${b.trend}分`,
-    hit: m.stabilized === true,
-    hint: "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低",
+    value: !m.stabilitySignalEnabled ? "已关闭" : m.stableCount === null ? "—" : `${m.stableCount}/3 · ${b.trend}分`,
+    hit: m.stabilitySignalEnabled && m.stabilized === true,
+    hint: m.stabilitySignalEnabled
+      ? "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低"
+      : "由 STABILITY_SIGNAL_ENABLED=false 关闭企稳评分",
   });
 
   return items;
