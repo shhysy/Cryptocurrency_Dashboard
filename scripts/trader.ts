@@ -54,11 +54,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  // production授权检查与M3-01硬门禁均在任何订单恢复/提交动作之前执行。
+  // 生产环境允许在用户显式确认后启动；保留轻量启动自检、真实账户快照门禁、
+  // 单实例锁、STOP停机文件和连续失败熔断，不再要求额外的M3-01验收标记。
   assertProductionAuthorized();
-  if (mode === "production") {
-    throw new Error("生产模式尚未完成M3-01独立授权、自检与熔断验收，当前拒绝启动真实交易");
-  }
   if (process.env.ENABLE_ACCOUNT === "0" || !hasCredentials()) {
     throw new Error("需要ENABLE_ACCOUNT=1且配置当前Binance环境的API Key/Secret");
   }
