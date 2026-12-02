@@ -55,8 +55,8 @@ async function doFetch(url: string, init: RequestInit): Promise<Response> {
   return (await undici.fetch(url, { ...(init as object), dispatcher: g.__proxyAgent } as never)) as unknown as Response;
 }
 
-async function getJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
-  const res = await doFetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) });
+async function getJson<T>(url: string, headers?: Record<string, string>, timeoutMs = 10_000): Promise<T> {
+  const res = await doFetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     const target = new URL(url);
@@ -174,7 +174,7 @@ async function requestServerTime(): Promise<{ serverTime: number; startedAt: num
   for (const base of SERVER_TIME_BASES) {
     const startedAt = Date.now();
     try {
-      const response = await getJson<{ serverTime: number }>(base + "/api/v3/time");
+      const response = await getJson<{ serverTime: number }>(base + "/api/v3/time", undefined, 4_500);
       const finishedAt = Date.now();
       if (!Number.isSafeInteger(response.serverTime) || response.serverTime <= 0) {
         throw new Error("服务器时间响应无效");
