@@ -1,5 +1,5 @@
 import type { Candle, Trade } from "@/strategy/types";
-import { isSpotOrderSubmissionEnabled, resolvePublicMarketBases, resolveServerBinanceEnvironment, resolveServerBinanceReadBases } from "./binance-environment";
+import { isSpotOrderSubmissionEnabled, resolvePublicMarketBases, resolveServerBinanceEnvironment, resolveServerBinanceReadBases, resolveServerTimeBases } from "./binance-environment";
 import { isTraderOrderSubmissionAuthorized } from "./execution/server/auto-trade-mode";
 import { calculateLimitNotional, calculateLimitOrderPrice, floorQuantityToStep, quoteBudgetToBaseQuantity } from "./execution/server/limit-order";
 
@@ -33,6 +33,7 @@ const apiSecret = () => SPOT_ENV.apiSecret;
 // 签名账户/订单请求始终使用当前交易环境域名；看板行情另走正式环境公开行情域名。
 const PUBLIC_BASES = resolveServerBinanceReadBases(SPOT_ENV.mode, SPOT_BASE);
 const SIGNED_READ_BASES = resolveServerBinanceReadBases(SPOT_ENV.mode, SPOT_BASE);
+const SERVER_TIME_BASES = resolveServerTimeBases(SPOT_ENV.mode, SIGNED_READ_BASES);
 const MARKET_BASES = resolvePublicMarketBases();
 
 /** 账户余额 / 成交默认开启（需要主域名 + 签名）。设置 ENABLE_ACCOUNT=0 可关闭（如部署到受限的云环境）。 */
@@ -156,13 +157,30 @@ async function hmacHex(secret: string, message: string) {
 // 本机时钟与币安服务器的偏差（ms）。时钟不准会导致 -1021 错误，所以签名前先校时。
 let clockOffset: number | null = null;
 let clockSyncedAt = 0;
+
+async function requestServerTime(): Promise<{ serverTime: number; startedAt: number; finishedAt: number }> {
+  const failures: string[] = [];
+  for (const base of SERVER_TIME_BASES) {
+    const startedAt = Date.now();
+    try {
+      const response = await getJson<{ serverTime: number }>(base + "/api/v3/time");
+      const finishedAt = Date.now();
+      if (!Number.isSafeInteger(response.serverTime) || response.serverTime <= 0) {
+        throw new Error("服务器时间响应无效");
+      }
+      return { serverTime: response.serverTime, startedAt, finishedAt };
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message.slice(0, 160) : String(error).slice(0, 160));
+    }
+  }
+  throw new Error(`Binance服务器时间同步失败：${failures.join("；")}`);
+}
+
 async function serverNow(): Promise<number> {
   if (clockOffset === null || Date.now() - clockSyncedAt > 30 * 60_000) {
-    const t0 = Date.now();
-    const { serverTime } = await publicGet<{ serverTime: number }>("/api/v3/time");
-    const t1 = Date.now();
-    clockOffset = serverTime - (t0 + t1) / 2;
-    clockSyncedAt = t1;
+    const { serverTime, startedAt, finishedAt } = await requestServerTime();
+    clockOffset = serverTime - (startedAt + finishedAt) / 2;
+    clockSyncedAt = finishedAt;
   }
   return Date.now() + clockOffset;
 }
@@ -193,14 +211,9 @@ export async function fetchBinanceServerTime(): Promise<{
   localMidpoint: number;
   roundTripMs: number;
 }> {
-  const startedAt = Date.now();
-  const response = await publicGet<{ serverTime: number }>("/api/v3/time");
-  const finishedAt = Date.now();
-  if (!Number.isSafeInteger(response.serverTime) || response.serverTime <= 0) {
-    throw new Error("Binance服务器时间响应无效");
-  }
+  const { serverTime, startedAt, finishedAt } = await requestServerTime();
   return {
-    serverTime: response.serverTime,
+    serverTime,
     localMidpoint: (startedAt + finishedAt) / 2,
     roundTripMs: finishedAt - startedAt,
   };
