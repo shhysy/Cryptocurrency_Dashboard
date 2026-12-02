@@ -28,7 +28,7 @@ import { buildMock } from "./mock";
 import type { DashboardData } from "./types";
 
 const MIN = 60_000;
-const TTL = { ticker: 1 * MIN, account: 3 * MIN, klines: 30 * MIN, trades: 15 * MIN, fearGreed: 30 * MIN };
+const TTL = { ticker: 1 * MIN, account: 30_000, klines: 30 * MIN, trades: 60_000, fearGreed: 30 * MIN };
 
 export async function getDashboard(opts: { scenario?: string } = {}): Promise<DashboardData> {
   const forceMock = process.env.USE_MOCK === "1";
