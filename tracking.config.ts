@@ -8,4 +8,4 @@
  * 想统计更早的历史：把 trackingStart 改成更早的日期（格式 YYYY-MM-DD）。
  * 注意：日期越早，越容易把「已卖出」的买入算进成本，数字会偏。
  */
-export const trackingStart = "2026-11-12";
+export const trackingStart = "2026-12-02";
