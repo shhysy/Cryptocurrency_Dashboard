@@ -185,3 +185,14 @@ describe("服务端现货订单环境与方向双重隔离", () => {
     }
   });
 });
+
+
+describe("公开市场行情域名与交易环境隔离", () => {
+  it("测试网交易模式仍使用正式环境公开行情域名", async () => {
+    const { resolvePublicMarketBases } = await import("./binance-environment");
+    expect(resolvePublicMarketBases()).toEqual([
+      "https://data-api.binance.vision",
+      "https://api.binance.com",
+    ]);
+  });
+});
