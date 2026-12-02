@@ -17,6 +17,7 @@ import { buildSystemAlertNotificationEvent } from "@/lib/execution/notification-
 import { isStopFilePresent } from "@/lib/execution/server/stop-file";
 import { tradeLedgerToCsv } from "@/lib/execution/csv";
 import { runScoreMailNotify } from "@/lib/mail-notify";
+import { isTraderDashboardReady } from "@/lib/execution/server/trader-readiness";
 import type { LocalExecutionStore } from "@/lib/execution/server/store";
 
 function readPollInterval(): number {
@@ -89,10 +90,7 @@ async function main(): Promise<void> {
       await lock.heartbeat();
       try {
         const dashboard = await getDashboard();
-        const tradingDataReady =
-          dashboard.source === "binance" &&
-          !dashboard.stale &&
-          dashboard.market.accountKnown;
+        const tradingDataReady = isTraderDashboardReady(dashboard);
 
         if (!tradingDataReady) {
           // 网络/账户读取不可用时只保留本地状态和已排队通知。
