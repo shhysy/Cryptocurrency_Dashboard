@@ -197,18 +197,48 @@ export function normalizeBinanceReadTrade(raw: RawTrade): BinanceReadTrade {
 
 export function normalizeBinanceReadBalances(raw: RawAccount): BinanceReadBalance[] {
   if (!raw || !Array.isArray(raw.balances)) throw new Error("Binance账户余额响应缺少balances");
-  const seen = new Set<string>();
-  return raw.balances.map((item) => {
-    if (!item || !ASSET.test(item.asset) || seen.has(item.asset)) {
-      throw new Error("Binance账户余额资产代码缺失或重复");
+
+  // Binance余额以asset为键。为兼容测试网/代理层返回的重复行，按资产安全累加；
+  // 不跳过空代码或非法数字，避免把未知资金静默漏算。
+  const byAsset = new Map<string, { free: string; locked: string }>();
+  raw.balances.forEach((item, index) => {
+    const asset = typeof item?.asset === "string" ? item.asset.trim().toUpperCase() : "";
+    if (!ASSET.test(asset)) {
+      const received = item?.asset === undefined ? "undefined"
+        : item?.asset === null ? "null"
+        : JSON.stringify(item.asset).slice(0, 40);
+      throw new Error(`Binance账户余额第${index}条资产代码无效（asset=${received}）`);
     }
-    seen.add(item.asset);
-    return {
-      asset: item.asset,
-      free: validDecimal(item.free, "balance.free"),
-      locked: validDecimal(item.locked, "balance.locked"),
+    const free = validDecimal(item.free, `balance[${index}].free`);
+    const locked = validDecimal(item.locked, `balance[${index}].locked`);
+    const previous = byAsset.get(asset);
+    if (!previous) {
+      byAsset.set(asset, { free, locked });
+      return;
+    }
+    // 用十进制字符串转整数精确累加，避免浮点误差。
+    const add = (left: string, right: string): string => {
+      const scale = Math.max(left.split(".")[1]?.length ?? 0, right.split(".")[1]?.length ?? 0);
+      const factor = 10n ** BigInt(scale);
+      const units = (value: string) => {
+        const [whole, fraction = ""] = value.split(".");
+        return BigInt(whole) * factor + BigInt((fraction + "0".repeat(scale)).slice(0, scale) || "0");
+      };
+      const total = units(left) + units(right);
+      const whole = total / factor;
+      if (scale === 0) return whole.toString();
+      const fraction = (total % factor).toString().padStart(scale, "0").replace(/0+$/, "");
+      return fraction ? `${whole}.${fraction}` : whole.toString();
     };
+    byAsset.set(asset, {
+      free: add(previous.free, free),
+      locked: add(previous.locked, locked),
+    });
   });
+
+  return [...byAsset.entries()].map(([asset, balance]) => ({
+    asset, free: balance.free, locked: balance.locked,
+  }));
 }
 
 export function normalizeBinanceSymbolRules(raw: RawExchangeInfo, symbol: string): BinanceReadSymbolRules {
