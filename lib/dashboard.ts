@@ -32,12 +32,11 @@ function positionAt(weekly: Candle[], time: number, price: number): { position: 
 export function buildDashboard(
   raw: RawData,
   meta: {
-    source: "mock" | "binance";
+    source: "binance";
     updatedAt: number;
     stale?: boolean;
     staleReasons?: string[];
     notes?: string[];
-    scenario?: string;
   },
 ): DashboardData {
   const cfg = strategyConfig;
@@ -176,7 +175,6 @@ export function buildDashboard(
 
   return {
     source: meta.source,
-    scenario: meta.scenario,
     updatedAt: meta.updatedAt,
     stale: Boolean(meta.stale),
     staleReasons: meta.staleReasons ?? [],
