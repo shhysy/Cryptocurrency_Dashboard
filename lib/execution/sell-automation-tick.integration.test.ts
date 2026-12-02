@@ -66,7 +66,7 @@ const sellSignal = {
   },
   metrics: {
     weeklyRsi: 80, ma200: 50000, fearGreed: 90, stableCount: 0,
-    stabilized: false, stableItems: [false, false, false], btcState: "bull" as const, returnPct: 1,
+    stabilized: false, stableItems: [false, false, false], stabilitySignalEnabled: true, btcState: "bull" as const, returnPct: 1,
   },
 };
 
