@@ -24,7 +24,6 @@ import { cached } from "./cache";
 import { settleDashboardCoreSources } from "./dashboard-source-settlement";
 import { buildDashboard, STABLES, type RawData } from "./dashboard";
 import { normalizeManual, type ManualRow } from "./manual";
-import { buildMock } from "./mock";
 import type { DashboardData } from "./types";
 
 const MIN = 60_000;
@@ -32,10 +31,7 @@ const TTL = { ticker: 1 * MIN, account: 30_000, klines: 30 * MIN, trades: 60_000
 // 账户诊断只展示用户指定的五种资产，避免把账户里所有币种和逐笔成交刷屏。
 const DIAGNOSTIC_ASSETS = new Set(["BTC", "PAXG", "ETH", "BNB", "UNI"]);
 
-export async function getDashboard(opts: { scenario?: string } = {}): Promise<DashboardData> {
-  const forceMock = process.env.USE_MOCK === "1";
-  // 只有显式 USE_MOCK=1 才强制示例数据；缺少账户 Key 不应阻断公开真实行情。
-  if (forceMock) return buildMock_(opts.scenario);
+export async function getDashboard(): Promise<DashboardData> {
   try {
     return await buildReal();
   } catch (error) {
@@ -47,10 +43,6 @@ export async function getDashboard(opts: { scenario?: string } = {}): Promise<Da
 
 }
 
-function buildMock_(scenario?: string): DashboardData {
-  const { raw, scenario: sc } = buildMock(scenario);
-  return buildDashboard(raw, { source: "mock", updatedAt: Date.now(), scenario: sc });
-}
 
 async function buildReal(): Promise<DashboardData> {
   const accountConfigured = accountEnabled();
