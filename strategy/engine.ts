@@ -1,4 +1,4 @@
-import { strategyConfig, type Profile, type StrategyConfig } from "../strategy.config";
+import { isStabilitySignalEnabled, strategyConfig, type Profile, type StrategyConfig } from "../strategy.config";
 import { closedWeeklyCandles, rsi, sma } from "./indicators";
 import type {
   Action,
@@ -116,6 +116,7 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const ma200 = sma(closes, cfg.ma.weeklyPeriod);
   const items = stableItems(closedWeekly, price, cfg, ctx.now);
   const stableCount = items ? items.filter(Boolean).length : null;
+  const stabilitySignalEnabled = isStabilitySignalEnabled();
 
   const reasons: Reason[] = [];
   let rsiPts = 0;
@@ -137,8 +138,9 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
     const hit = cfg.fearGreed.tiers.find((t) => fg <= t.max);
     if (hit) { sentiment = hit.points; reasons.push({ key: "fg", text: `恐惧贪婪指数 ${fg} ≤ ${hit.max}（+${hit.points}）` }); }
   }
-  const trend = (stableCount ?? 0) * cfg.score.trendPerItem;
-  if (stableCount) reasons.push({ key: "trend", text: `企稳 ${stableCount} 项（+${trend}）` });
+  // 关闭时只移除企稳评分贡献；原有买入企稳门槛和备用金独立企稳限制保持不变。
+  const trend = stabilitySignalEnabled ? (stableCount ?? 0) * cfg.score.trendPerItem : 0;
+  if (stabilitySignalEnabled && stableCount) reasons.push({ key: "trend", text: `企稳 ${stableCount} 项（+${trend}）` });
   // 分项理论合计 90，再线性映射到 scoreMax（默认 100）
   const raw = pricePosition + sentiment + trend;
   const score = Math.round(Math.min(cfg.scoreMax, (raw / 90) * cfg.scoreMax));
