@@ -49,7 +49,7 @@ export interface Profile {
 
 /**
  * 企稳评分开关：默认开启以保持现有策略行为。
- * false / 0 / off 均视为关闭；该开关只控制企稳分数贡献，不改动独立的企稳风控门槛。
+ * false / 0 / off 均视为关闭；关闭后不计企稳分，也不以常规企稳门槛阻止头仓/补仓；备用金仍保留独立要求。
  */
 export function isStabilitySignalEnabled(): boolean {
   const value = process.env.STABILITY_SIGNAL_ENABLED?.trim().toLowerCase();
@@ -115,7 +115,7 @@ export const strategyConfig = {
       capUsdt: 1000,
       headHigh: 200,
       headNormal: 150,
-      minScore: strategyNumber("STRATEGY_CORE_BUY_MIN_SCORE", 61), // 100分制买入门槛
+      minScore: strategyNumber("STRATEGY_CORE_BUY_MIN_SCORE", 20), // 100分制买入门槛
       highScore: 89, // 原 80 → 100 分制
       stabilizeMin: strategyNumber("STRATEGY_CORE_STABILITY_MIN", 2),
       cooldownWeeks: 2,
@@ -144,7 +144,7 @@ export const strategyConfig = {
       capUsdt: 500,
       headHigh: 100,
       headNormal: 75,
-      minScore: strategyNumber("STRATEGY_ALT_BUY_MIN_SCORE", 83), // 100分制买入门槛
+      minScore: strategyNumber("STRATEGY_ALT_BUY_MIN_SCORE", 20), // 100分制买入门槛
       highScore: 100, // 原 90 → 100 分制
       stabilizeMin: strategyNumber("STRATEGY_ALT_STABILITY_MIN", 3),
       cooldownWeeks: 4,
