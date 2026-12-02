@@ -40,13 +40,11 @@ export default function ScoreToast({ data }: { data: DashboardData }) {
   const timers = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
-    const core = data.config?.mailScoreCore ?? 61;
-    const alt = data.config?.mailScoreAlt ?? 83;
     const next: ToastItem[] = [];
 
     for (const c of data.coins) {
       const group = c.signal?.group || "alt";
-      const min = group === "core" ? core : alt;
+      const min = c.signal?.buyThreshold ?? 20;
       const score = c.signal?.score ?? 0;
       if (score < min) continue;
 
@@ -74,7 +72,7 @@ export default function ScoreToast({ data }: { data: DashboardData }) {
       }, TTL_MS);
       timers.current.set(t.id, tid);
     }
-  }, [data.coins, data.config?.mailScoreCore, data.config?.mailScoreAlt, data.updatedAt]);
+  }, [data.coins, data.updatedAt]);
 
   useEffect(() => {
     return () => {
