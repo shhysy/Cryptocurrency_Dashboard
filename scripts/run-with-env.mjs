@@ -1,6 +1,6 @@
 /**
  * 统一加载仓库唯一配置模板 .env.example，并执行本地命令。
- * 非敏感业务配置只从 .env.example 读取；当前进程/系统环境变量优先。
+ * 非敏感业务配置以 .env.example 为唯一来源，不接受系统环境变量覆盖。
  * API Key/Secret 与全部邮件配置只从系统环境变量读取，绝不从配置文件读取。
  */
 import { readFileSync, existsSync } from "node:fs";
@@ -52,7 +52,7 @@ if (!existsSync(templatePath)) {
 }
 const defaults = parseTemplate(templatePath);
 for (const [key, value] of Object.entries(defaults)) {
-  if (process.env[key] === undefined || process.env[key] === "") process.env[key] = value;
+  process.env[key] = value;
 }
 
 const mode = process.env.AUTO_TRADE_MODE ?? "off";
