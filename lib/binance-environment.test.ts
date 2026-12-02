@@ -223,12 +223,18 @@ describe("Binance server-time fallback isolation", () => {
       "https://testnet.binance.vision",
       "https://api1.testnet.binance.vision",
       "https://api.binance.com",
+      "https://data-api.binance.vision",
     ]);
   });
 
   it("never adds another environment as a production clock fallback", () => {
     expect(resolveServerTimeBases("production", [
       "https://api.binance.com",
-    ])).toEqual(["https://api.binance.com"]);
+    ])).toEqual([
+      "https://api.binance.com",
+      "https://api1.binance.com",
+      "https://api2.binance.com",
+      "https://api3.binance.com",
+    ]);
   });
 });
