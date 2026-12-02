@@ -404,3 +404,13 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 备用域名与隔离回归测试最新代码提交 `50e83022faf7e9c832a549a1e04a2ccda46c3dfe` 的 GitHub Actions Run `46824868744`：82 个测试文件、587 项测试全部通过；TypeScript typecheck、Next.js production build 均通过。
 - 其中新增行情/账户隔离测试及测试网备用只读域名测试均通过。
 - 工作记录更新提交之后仅修改文档；服务代码和测试内容未再变化。用户本机真实网络连通性仍需拉取后实测。
+
+
+## 2026-12-02｜修复Trader测试网时间同步与网络故障安全运行
+
+- 用户本机日志确认：`testnet.binance.vision/api/v3/time` 返回 502；备用域名 `api1.testnet.binance.vision` 返回 DNS `ENOTFOUND`。Binance 官方 Spot Testnet 文档列出 `testnet.binance.vision` 与 `api1.testnet.binance.vision` 两个 REST 主机；备用域名是官方配置，但用户当前网络无法解析它。
+- `lib/binance.ts` 增加时间同步多源策略：测试网时间主机与备用主机均不可用时，只读取正式环境公开 `https://api.binance.com/api/v3/time` 作为签名时间戳来源。该正式环境端点仅提供公开服务器时间，不发送 API Key、不读取正式账户、不将测试网账户或订单请求转到正式环境。测试网账户与订单仍只访问测试网域名。
+- Trader 主循环增加交易数据就绪门禁：仅当 `source=binance`、行情非 stale、`accountKnown=true` 时才执行订单恢复/提交与卖出流程。行情或账户网络不可用时，跳过所有 BUY/SELL/对账动作，保留本地未确认订单与资金预留，等待后续轮询恢复；不再在账户快照未知时调用卖出/对账执行链。
+- 抽取 `isTraderDashboardReady` 并新增测试，覆盖 Mock、stale、账户不可用三种阻断条件。
+- `.env.example` 的 `PROXY_URL` 注释已补充：如果本机直连出现 502/DNS 失败，且代理客户端正在运行，可按本机实际端口启用代理；未擅自打开代理或假设本机代理一定存在。
+- 重要边界：正式公开时间接口只能帮助签名时钟校准；如果测试网账户接口本身仍返回 502，账户余额依旧不可用，Trader 将安全跳过交易，不会转用正式账户或真实资金。
