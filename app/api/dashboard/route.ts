@@ -3,7 +3,7 @@ import { getDashboard } from "@/lib/service";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
     const data = await getDashboard();
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
