@@ -23,7 +23,7 @@ const exchangeInfoResponse = {
 };
 
 function mockBinanceFetch(overrides: { usdtFree?: string; btcFree?: string } = {}) {
-  return vi.fn(async (input: RequestInfo | URL) => {
+  return vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = String(input);
     if (url.includes("/api/v3/exchangeInfo")) {
       return new Response(JSON.stringify(exchangeInfoResponse), { status: 200 });
