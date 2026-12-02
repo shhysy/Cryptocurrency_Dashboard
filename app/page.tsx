@@ -3,11 +3,9 @@ import { getDashboard } from "@/lib/service";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ scenario?: string }> }) {
-  const { scenario } = await searchParams;
-
+export default async function Page() {
   try {
-    const data = await getDashboard({ scenario });
+    const data = await getDashboard();
     return <Dashboard initial={data} />;
   } catch (e) {
     console.error("[page]", e instanceof Error ? e.message : e);
