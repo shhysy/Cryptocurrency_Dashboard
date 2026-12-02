@@ -1,6 +1,6 @@
 import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { getServerBinanceSpotMode, hasCredentials, submitTraderSpotLimitOrder } from "@/lib/binance";
+import { getServerBinanceSpotMode, hasCredentials, submitTraderSpotMarketOrder } from "@/lib/binance";
 import { getDashboard } from "@/lib/service";
 import { binanceReconcileAdapter } from "@/lib/execution/binance-reconcile.server";
 import { openLocalExecutionStore } from "@/lib/execution/server/sqlite-store";
@@ -86,7 +86,6 @@ async function main(): Promise<void> {
     Number.isSafeInteger(failThreshold) && failThreshold > 0 ? failThreshold : 5,
   );
 
-  // production 仅要求 I_UNDERSTAND_LIVE_TRADING=yes（见 assertProductionAuthorized）
   if (mode === "testnet" || mode === "production") {
     if (mode === "testnet" && getServerBinanceSpotMode() !== "testnet") {
       throw new Error("AUTO_TRADE_MODE=testnet时，交易所环境必须为testnet");
@@ -123,7 +122,7 @@ async function main(): Promise<void> {
     store = await openLocalExecutionStore({
       path: process.env.TRADER_DB_PATH ?? "data/trader.db",
     });
-    safeLog(`[Trader] 已启动 mode=${mode}；单实例锁已获取`);
+    safeLog(`[Trader] 已启动 mode=${mode}；下单类型=市价 MARKET；单实例锁已获取`);
 
     while (!controller.signal.aborted) {
       const stopFilePresent = await stopFileExists();
@@ -151,7 +150,7 @@ async function main(): Promise<void> {
           store,
           getDashboard,
           adapter: binanceReconcileAdapter,
-          submitOrder: submitTraderSpotLimitOrder,
+          submitOrder: submitTraderSpotMarketOrder,
           log: (message) => safeLog(`[Trader] ${message}`),
         });
         if (result.manualReview > 0 && !stopped) {
@@ -185,13 +184,12 @@ async function main(): Promise<void> {
         }
         const sellMode: TraderMode = result.manualReview > 0 ? "off" : effectiveMode;
         try {
-          // STOP/off/人工复核只禁止新SELL；已有订单仍继续只读恢复。
           const execution = await runServerSellCycle({
             mode: sellMode,
             store,
             adapter: binanceReconcileAdapter,
             dashboard: dash,
-            submitOrder: submitTraderSpotLimitOrder,
+            submitOrder: submitTraderSpotMarketOrder,
             log: (message) => safeLog(`[Trader] ${message}`),
           });
           safeLog("[Trader] SELL执行/对账", execution);
