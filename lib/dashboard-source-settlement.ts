@@ -4,23 +4,19 @@ export type DashboardAccountSource<T> =
 
 /**
  * Market data is required to build a live dashboard; account data is optional.
- * A failed account request must never discard successfully loaded public prices.
+ * Attach rejection handlers to BOTH promises immediately. Waiting for market
+ * first can otherwise leave a fast-rejecting account promise temporarily
+ * unhandled while the market request is still pending.
  */
 export async function settleDashboardCoreSources<TMarket, TAccount>(
   marketPromise: Promise<TMarket>,
   accountPromise: Promise<TAccount>,
 ): Promise<{ market: TMarket; account: DashboardAccountSource<TAccount> }> {
-  const market = await marketPromise.then(
-    (value) => ({ ok: true as const, value }),
-    (reason: unknown) => ({ ok: false as const, reason }),
-  );
-  const account = await accountPromise.then(
-    (value) => ({ ok: true as const, value }),
-    (reason: unknown) => ({ ok: false as const, reason }),
-  );
-  if (!market.ok) throw market.reason;
+  const [market, account] = await Promise.allSettled([marketPromise, accountPromise]);
 
-  if (account.ok) {
+  if (market.status === "rejected") throw market.reason;
+
+  if (account.status === "fulfilled") {
     return { market: market.value, account: { available: true, value: account.value } };
   }
 
