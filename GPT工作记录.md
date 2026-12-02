@@ -446,3 +446,5 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - .gitignore 已忽略 .env，并保留 .env.example 可提交；真实密钥不进入仓库。
 - 代码提交：60b1c68e26f19bf7b332f19d25836063fd67d384（修复本机.env配置加载）；配置模板提交：988b132b951d6d8e1d13d237f5dcc48a504ee4f9（更新环境配置模板并保留交易数据隔离）。
 - 最新提交 CI 尚未返回结果；用户本机仍需拉取最新代码后重启服务，检查启动输出中的 apiKey=present、apiSecret=present，并确认账户余额接口成功。当前未连接用户本机环境，不能代替用户验证私有 .env 中的凭证，也没有提交任何真实订单。
+
+- 后续补强：启动诊断按当前 Spot 环境分别检查对应凭证（生产只看 BINANCE_API_KEY/SECRET，测试网只看 BINANCE_TESTNET_API_KEY/SECRET），避免另一环境的 Key 造成误报；Trader 现要求 ENABLE_ACCOUNT 必须精确等于 1，而不只是“未设置为 0”。提交：bc57bb7fcd606b7db2f4b20d5ced657c4404f20d、0a62ef68c79b2899e9795e818126e726e2a1cf0d。
