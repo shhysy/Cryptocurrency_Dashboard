@@ -35,16 +35,17 @@ export interface LimitOrderPrice {
 }
 
 /**
- * BUY: 参考价 × 1.005 后按 tickSize 向下取整。
- * SELL: 参考价 × 0.995 后按 tickSize 向上取整。
- * 方向取整保证 BUY 不超过 +0.5% 上限，SELL 不低于 -0.5% 底线。
+ * BUY: 参考价 × 1.001（+0.1%）后按 tickSize 向下取整。
+ * SELL: 参考价 × 0.999（−0.1%）后按 tickSize 向上取整。
+ * 方向取整保证 BUY 不超过 +0.1% 上限，SELL 不低于 −0.1% 底线。
+ * API Key 仅从环境变量读取（见 lib/binance-environment.ts），不写死在代码中。
  */
 export function calculateLimitOrderPrice(input: LimitOrderPrice): string {
   const reference = toUnits(input.referencePrice, "参考价格");
   const tick = toUnits(input.tickSize, "tickSize");
   if (reference <= 0n || tick <= 0n) throw new Error("参考价格和 tickSize 必须大于0");
 
-  const numerator = input.side === "BUY" ? 1005n : 995n;
+  const numerator = input.side === "BUY" ? 1001n : 999n;
   const rawTarget = reference * numerator / 1000n;
   const tickCount = input.side === "BUY"
     ? rawTarget / tick
