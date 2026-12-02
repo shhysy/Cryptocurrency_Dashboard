@@ -18,13 +18,6 @@ import Timeline from "./Timeline";
 import type { DashboardData } from "@/lib/types";
 import { dateTime } from "@/lib/format";
 
-const SCENARIOS: [string, string][] = [
-  ["none", "😴 不宜操作"],
-  ["accumulate", "🟢 适合买入"],
-  ["strong", "🔥 强烈买入"],
-  ["sell", "🔴 建议卖出"],
-];
-
 type Tab = "trades" | "balance" | "strategy" | "queue";
 const TABS: [Tab, string][] = [
   ["trades", "买入记录"],
@@ -115,7 +108,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   const [queueVersion, setQueueVersion] = useState(0);
   const [tab, setTab] = useState<Tab>("trades");
   const fit = useFit();
-  const scenario = data.source === "mock" ? data.scenario : undefined;
 
   const refresh = useCallback(async (sc?: string) => {
     // 一旦开始刷新，先撤销上一份数据的自动下单许可；成功后再重新开放。
@@ -243,24 +235,8 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         <b className="text-gold">◆</b> 长期持有 · 信号看板 <em className="ml-1 not-italic opacity-60">只读</em>
       </span>
       <span className="num flex flex-wrap items-center gap-2">
-        {data.source === "mock" && (
-          <span className="flex flex-wrap items-center gap-1">
-            {SCENARIOS.map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => refresh(k)}
-                className={`rounded-full border px-2 py-0.5 text-[11px] transition ${
-                  scenario === k ? "border-gold/60 bg-gold/10 text-gold" : "border-line hover:text-fg"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </span>
-        )}
         <i className={`inline-block h-1.5 w-1.5 rounded-full ${stale ? "bg-warn" : "bg-up"}`} />
         数据更新时间 {dateTime(data.updatedAt)}
-        {data.source === "mock" && <span className="rounded border border-gold/40 px-1.5 text-gold">示例数据</span>}
         <ThemeToggle />
       </span>
     </header>
@@ -270,9 +246,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">{err}</div>
   ) : data.stale ? (
     <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
-      {data.source === "mock"
-        ? "真实行情暂不可用，当前展示模拟示例数据，不可用于真实交易决策。"
-        : "部分数据过期，显示的是上次成功缓存。"}
+      "部分数据过期，显示的是上次成功缓存。"
       {data.staleReasons.length > 0 ? <> {data.staleReasons.join("；")}</> : null}
     </div>
   ) : null;
