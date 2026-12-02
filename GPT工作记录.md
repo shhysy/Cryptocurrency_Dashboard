@@ -448,3 +448,5 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 最新提交 CI 尚未返回结果；用户本机仍需拉取最新代码后重启服务，检查启动输出中的 apiKey=present、apiSecret=present，并确认账户余额接口成功。当前未连接用户本机环境，不能代替用户验证私有 .env 中的凭证，也没有提交任何真实订单。
 
 - 后续补强：启动诊断按当前 Spot 环境分别检查对应凭证（生产只看 BINANCE_API_KEY/SECRET，测试网只看 BINANCE_TESTNET_API_KEY/SECRET），避免另一环境的 Key 造成误报；Trader 现要求 ENABLE_ACCOUNT 必须精确等于 1，而不只是“未设置为 0”。提交：bc57bb7fcd606b7db2f4b20d5ced657c4404f20d、0a62ef68c79b2899e9795e818126e726e2a1cf0d。
+
+- CI日志进一步发现 scripts/trader.ts 原有一处 syncRealTradeLedgerCsv 调用漏传 ledgerCsvPath，导致 typecheck 报 TS2554；已补齐 paths.ledgerCsvPath，提交 64413636ba5518f6418b45c7bf3fded5660cc522。修复后的新CI需以最新HEAD结果为准。
