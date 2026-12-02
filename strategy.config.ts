@@ -78,7 +78,7 @@ export const strategyConfig = {
     weeklyPeriod: 200, // 周线 MA200（约 4 年线）
     directionWeeks: 4, // BTC 判断 MA200 方向：与 4 周前比
     // 价格 / MA200 ≤ max 得 points 分；从严到宽匹配，命中第一档即停。
-    // 严格对应《策略3.3.xlsx》：0.70/0.80/0.90/1.00/1.05五档，分值30/25/20/15/10。
+    // 按用户确认的C2五档细化评分：分值30/24/18/12/6；具体阈值可在唯一配置模板调整。
     tiers: strategyTiers("STRATEGY_MA_SCORE_TIERS", [
       { max: 0.7, points: 30 },
       { max: 0.8, points: 24 },
@@ -89,7 +89,7 @@ export const strategyConfig = {
   },
   fearGreed: {
     // 恐惧贪婪指数 ≤ max 得 points 分；从严到宽匹配，命中第一档即停。
-    // 严格对应《策略3.3.xlsx》：≤10/20/30/40五档（最后一档>40为0分）。
+    // 按用户确认的C2五档细化评分：阈值10/15/25/35/40，分值30/25/20/10/5；具体值可在唯一配置模板调整。
     tiers: strategyTiers("STRATEGY_FG_SCORE_TIERS", [
       { max: 10, points: 30 },
       { max: 15, points: 25 },
