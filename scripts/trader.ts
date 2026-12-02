@@ -57,7 +57,7 @@ async function main(): Promise<void> {
   // 生产环境允许在用户显式确认后启动；保留轻量启动自检、真实账户快照门禁、
   // 单实例锁、STOP停机文件和连续失败熔断，不再要求额外的M3-01验收标记。
   assertProductionAuthorized();
-  if (process.env.ENABLE_ACCOUNT === "0" || !hasCredentials()) {
+  if (process.env.ENABLE_ACCOUNT !== "1" || !hasCredentials()) {
     throw new Error("需要ENABLE_ACCOUNT=1且配置当前Binance环境的API Key/Secret");
   }
 
