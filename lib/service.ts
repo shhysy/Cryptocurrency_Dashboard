@@ -32,7 +32,23 @@ export async function getDashboard(opts: { scenario?: string } = {}): Promise<Da
   const forceMock = process.env.USE_MOCK === "1";
   // 账户关闭时只读公开行情，不需要 Key；开启账户则必须有 Key
   if (forceMock || (accountEnabled() && !hasCredentials())) return buildMock_(opts.scenario);
-  return buildReal();
+  try {
+    return await buildReal();
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 180) : "未知数据服务错误";
+    // 真实行情不可用时仍展示明确标记的示例看板；source=mock 会阻止信号队列和自动交易。
+    console.error("[dashboard] 真实数据获取失败，已切换示例数据：", message);
+    const fallback = buildMock_(opts.scenario);
+    return {
+      ...fallback,
+      stale: true,
+      staleReasons: [message],
+      notes: [
+        ...fallback.notes,
+        "币安真实数据当前不可用；本页展示的是模拟示例数据，不代表实时行情、真实持仓或可执行交易信号。",
+      ],
+    };
+  }
 }
 
 function buildMock_(scenario?: string): DashboardData {
