@@ -3,6 +3,28 @@
  * 所有数字都在这里改，策略引擎不含硬编码阈值。百分比一律用小数：0.3 = 30%；金额单位 USDT。
  */
 
+/** 读取唯一配置模板中的数值；缺失或无效时使用策略3.3默认值。 */
+function strategyNumber(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+/** 解析形如「0.7:30,0.8:24」的评分档位配置。 */
+function strategyTiers(name: string, fallback: { max: number; points: number }[]) {
+  const raw = process.env[name];
+  if (!raw?.trim()) return fallback;
+  const parsed = raw.split(",").map((item) => {
+    const [max, points] = item.trim().split(":").map(Number);
+    return { max, points };
+  });
+  if (parsed.length !== fallback.length || parsed.some((item) =>
+    !Number.isFinite(item.max) || !Number.isFinite(item.points) || item.points < 0
+  )) return fallback;
+  return parsed;
+}
+
 /** 一套参数形态：核心资产用积极型，其余币种用保守型。 */
 export interface Profile {
   label: string;
@@ -57,23 +79,24 @@ export const strategyConfig = {
     directionWeeks: 4, // BTC 判断 MA200 方向：与 4 周前比
     // 价格 / MA200 ≤ max 得 points 分；从严到宽匹配，命中第一档即停。
     // 严格对应《策略3.3.xlsx》：0.70/0.80/0.90/1.00/1.05五档，分值30/25/20/15/10。
-    tiers: [
+    tiers: strategyTiers("STRATEGY_MA_SCORE_TIERS", [
       { max: 0.7, points: 30 },
-      { max: 0.8, points: 25 },
-      { max: 0.9, points: 20 },
-      { max: 1.0, points: 15 },
-      { max: 1.05, points: 10 },
-    ],
+      { max: 0.8, points: 24 },
+      { max: 0.9, points: 18 },
+      { max: 1.0, points: 12 },
+      { max: 1.05, points: 6 },
+    ]),
   },
   fearGreed: {
     // 恐惧贪婪指数 ≤ max 得 points 分；从严到宽匹配，命中第一档即停。
     // 严格对应《策略3.3.xlsx》：≤10/20/30/40五档（最后一档>40为0分）。
-    tiers: [
+    tiers: strategyTiers("STRATEGY_FG_SCORE_TIERS", [
       { max: 10, points: 30 },
-      { max: 20, points: 25 },
-      { max: 30, points: 20 },
-      { max: 40, points: 15 },
-    ],
+      { max: 15, points: 25 },
+      { max: 25, points: 20 },
+      { max: 35, points: 10 },
+      { max: 40, points: 5 },
+    ]),
     extremeFear: 10, // 备用金的「极度恐惧」门槛：按策略3.3参数中心F&G阈值1执行；与C2评分细分档位解耦
     overheat: 80, // ≥ 80：过热，进入止盈检查
   },
@@ -92,9 +115,9 @@ export const strategyConfig = {
       capUsdt: 1000,
       headHigh: 200,
       headNormal: 150,
-      minScore: 61, // 原 55（/90）→ 100 分制
+      minScore: strategyNumber("STRATEGY_CORE_BUY_MIN_SCORE", 61), // 100分制买入门槛
       highScore: 89, // 原 80 → 100 分制
-      stabilizeMin: 2,
+      stabilizeMin: strategyNumber("STRATEGY_CORE_STABILITY_MIN", 2),
       cooldownWeeks: 2,
       cooldownBearWeeks: 4,
       transitionFactor: 0.85,
@@ -121,9 +144,9 @@ export const strategyConfig = {
       capUsdt: 500,
       headHigh: 100,
       headNormal: 75,
-      minScore: 83, // 原 75 → 100 分制
+      minScore: strategyNumber("STRATEGY_ALT_BUY_MIN_SCORE", 83), // 100分制买入门槛
       highScore: 100, // 原 90 → 100 分制
-      stabilizeMin: 3,
+      stabilizeMin: strategyNumber("STRATEGY_ALT_STABILITY_MIN", 3),
       cooldownWeeks: 4,
       cooldownBearWeeks: 4,
       transitionFactor: 0.5,
