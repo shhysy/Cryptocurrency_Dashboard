@@ -33,7 +33,7 @@ async function stopFileExists(): Promise<boolean> {
 
 async function writeStopFile(reason: string): Promise<void> {
   await mkdir(join(process.cwd(), "data"), { recursive: true, mode: 0o700 });
-  await writeFile(join(process.cwd(), "data", "STOP"), `${new Date().toISOString()} ${reason}\n`, "utf8", { mode: 0o600 });
+  await writeFile(join(process.cwd(), "data", "STOP"), `${new Date().toISOString()} ${reason}\n`, { encoding: "utf8", mode: 0o600 });
 }
 
 async function syncRealTradeLedgerCsv(store: LocalExecutionStore): Promise<void> {
@@ -96,7 +96,7 @@ async function main(): Promise<void> {
           adapter: binanceReconcileAdapter,
           submitOrder: submitTraderSpotLimitOrder,
         });
-        await enqueueServerSellSignals({ dashboard, store });
+        await enqueueServerSellSignals(dashboard, store);
         await runServerSellCycle({
           mode,
           store,
