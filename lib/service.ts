@@ -187,7 +187,7 @@ async function buildReal(): Promise<DashboardData> {
   const priceNow = Object.fromEntries(watchlist.map((w) => [w.symbol, tickers[w.symbol + quote]?.price ?? 0]));
 
   // 只统计起算日之后的成交；起算日前已持有的部分用期初价补一条（见 tracking.config.ts）
-  const start = Date.parse(`${trackingStart}T00:00:00Z`);
+  const start = Date.parse(`${trackingStart}T00:00:00+08:00`);
   const { trades, synthetic } = applyTrackingStart({
     trades: merged,
     start,
