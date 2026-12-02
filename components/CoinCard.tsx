@@ -198,6 +198,7 @@ export default function CoinCardView({ coin }: { coin: CoinCard }) {
 export function indicatorItems(sig: CoinSignal, price: number) {
   const m = sig.metrics;
   const b = sig.breakdown;
+  const stabilityEnabled = m.stabilitySignalEnabled !== false;
   const items: { label: string; value: string; hit: boolean; hint: string }[] = [];
 
   items.push({
@@ -220,9 +221,9 @@ export function indicatorItems(sig: CoinSignal, price: number) {
   });
   items.push({
     label: "企稳",
-    value: !m.stabilitySignalEnabled ? "已关闭" : m.stableCount === null ? "—" : `${m.stableCount}/3 · ${b.trend}分`,
-    hit: m.stabilitySignalEnabled && m.stabilized === true,
-    hint: m.stabilitySignalEnabled
+    value: !stabilityEnabled ? "已关闭" : m.stableCount === null ? "—" : `${m.stableCount}/3 · ${b.trend}分`,
+    hit: stabilityEnabled && m.stabilized === true,
+    hint: stabilityEnabled
       ? "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低"
       : "由 STABILITY_SIGNAL_ENABLED=false 关闭企稳评分",
   });
