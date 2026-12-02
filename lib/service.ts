@@ -37,7 +37,7 @@ export async function getDashboard(opts: { scenario?: string } = {}): Promise<Da
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 180) : "未知数据服务错误";
     // 真实行情不可用时仍展示明确标记的示例看板；source=mock 会阻止信号队列和自动交易。
-    console.error("[dashboard] 真实数据获取失败，已切换示例数据：", message);
+    console.warn("[dashboard] 真实数据获取失败，已切换示例数据：", message);
     const fallback = buildMock_(opts.scenario);
     return {
       ...fallback,
