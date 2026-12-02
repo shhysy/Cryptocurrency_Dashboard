@@ -1,5 +1,5 @@
 import type { Candle, Trade } from "@/strategy/types";
-import { isSpotOrderSubmissionEnabled, resolvePublicMarketBases, resolveServerBinanceEnvironment } from "./binance-environment";
+import { isSpotOrderSubmissionEnabled, resolvePublicMarketBases, resolveServerBinanceEnvironment, resolveServerBinanceReadBases } from "./binance-environment";
 import { isTraderOrderSubmissionAuthorized } from "./execution/server/auto-trade-mode";
 import { calculateLimitNotional, calculateLimitOrderPrice, floorQuantityToStep, quoteBudgetToBaseQuantity } from "./execution/server/limit-order";
 
@@ -31,7 +31,8 @@ const apiSecret = () => SPOT_ENV.apiSecret;
  * - 浏览器只读接口与服务端签名订单提交分离；提现请求不在此模块实现。
  */
 // 签名账户/订单请求始终使用当前交易环境域名；看板行情另走正式环境公开行情域名。
-const PUBLIC_BASES = [SPOT_BASE];
+const PUBLIC_BASES = resolveServerBinanceReadBases(SPOT_ENV.mode, SPOT_BASE);
+const SIGNED_READ_BASES = resolveServerBinanceReadBases(SPOT_ENV.mode, SPOT_BASE);
 const MARKET_BASES = resolvePublicMarketBases();
 
 /** 账户余额 / 成交默认开启（需要主域名 + 签名）。设置 ENABLE_ACCOUNT=0 可关闭（如部署到受限的云环境）。 */
@@ -173,7 +174,16 @@ async function signedGet<T>(path: string, params: Record<string, string | number
     Object.entries({ ...params, recvWindow: 10000, timestamp: Math.round(await serverNow()) }).map(([k, v]) => [k, String(v)]),
   ).toString();
   const signature = await hmacHex(secret, qs);
-  return getJson<T>(`${SIGNED_BASE}${path}?${qs}&signature=${signature}`, { "X-MBX-APIKEY": key });
+  let lastError: unknown;
+  // 仅对签名 GET 读取请求使用测试网备用域名；订单 POST 不走此重试路径。
+  for (const base of SIGNED_READ_BASES) {
+    try {
+      return await getJson<T>(`${base}${path}?${qs}&signature=${signature}`, { "X-MBX-APIKEY": key });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 
