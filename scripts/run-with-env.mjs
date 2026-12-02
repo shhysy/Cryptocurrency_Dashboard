@@ -79,8 +79,10 @@ if (command === "next") {
   command = process.execPath;
   commandArgs = [resolve(root, "node_modules/next/dist/bin/next"), ...commandArgs];
 } else if (command.endsWith(".mjs") || command.endsWith(".js")) {
+  // 先保存目标脚本路径，再切换 Node 可执行文件；否则会误把 node.exe 当作脚本传入 Node。
+  const scriptPath = resolve(root, command);
   command = process.execPath;
-  commandArgs = [resolve(root, command), ...commandArgs];
+  commandArgs = [scriptPath, ...commandArgs];
 }
 const child = spawn(command, commandArgs, {
   cwd: root, env: process.env, stdio: "inherit", shell: false,
