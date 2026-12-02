@@ -15,6 +15,23 @@ describe("dashboard core source isolation", () => {
     });
   });
 
+
+  it("handles an account rejection immediately while market data is still pending", async () => {
+    let resolveMarket!: (value: { BTCUSDT: { price: number; change24h: number } }) => void;
+    const marketPromise = new Promise<{ BTCUSDT: { price: number; change24h: number } }>((resolve) => {
+      resolveMarket = resolve;
+    });
+    const accountPromise = Promise.reject(new Error("server time sync timed out"));
+
+    // Let the account promise reject before the required market source resolves.
+    await Promise.resolve();
+    resolveMarket({ BTCUSDT: { price: 92000, change24h: 0.02 } });
+
+    const result = await settleDashboardCoreSources(marketPromise, accountPromise);
+    expect(result.market.BTCUSDT.price).toBe(92000);
+    expect(result.account).toEqual({ available: false, error: "server time sync timed out" });
+  });
+
   it("still rejects the dashboard core when public market data fails", async () => {
     await expect(
       settleDashboardCoreSources(
