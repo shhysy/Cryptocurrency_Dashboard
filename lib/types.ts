@@ -35,8 +35,7 @@ export interface CoinCard {
 }
 
 export interface DashboardData {
-  source: "mock" | "binance";
-  scenario?: string;
+  source: "binance";
   updatedAt: number;
   stale: boolean;
   staleReasons: string[];
