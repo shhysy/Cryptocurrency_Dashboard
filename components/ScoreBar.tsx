@@ -1,8 +1,7 @@
 "use client";
 
 /** 机会指数进度条：视觉上快速判断离买入门槛还有多远。 */
-export function ScoreBar({ score, group, max = 100 }: { score: number; group: "core" | "alt"; max?: number }) {
-  const threshold = group === "core" ? 61 : 83;
+export function ScoreBar({ score, group, threshold, max = 100 }: { score: number; group: "core" | "alt"; threshold: number; max?: number }) {
   const pctVal = Math.min(100, (score / max) * 100);
   const thresholdPct = (threshold / max) * 100;
   const ready = score >= threshold;
