@@ -227,6 +227,24 @@ async function signedGet<T>(path: string, params: Record<string, string | number
     const startedAt = Date.now();
     try {
       const result = await getJson<T>(base + path + "?" + qs + "&signature=" + signature, { "X-MBX-APIKEY": key });
+      if (path === "/api/v3/account") {
+        const account = result as { balances?: unknown };
+        const balances = Array.isArray(account?.balances) ? account.balances : [];
+        const first = balances[0] && typeof balances[0] === "object"
+          ? (balances[0] as { asset?: unknown }).asset
+          : undefined;
+        // 仅记录来源域名、结构和资产代码，不记录余额、API Key、签名或完整响应。
+        console.info("[binance-account-diagnostic]", {
+          environment: SPOT_ENV.mode,
+          endpointHost: new URL(base).host,
+          balancesIsArray: Array.isArray(account?.balances),
+          balancesCount: balances.length,
+          firstAsset: typeof first === "string" ? first.slice(0, 40) : String(first),
+          firstRecordKeys: balances[0] && typeof balances[0] === "object"
+            ? Object.keys(balances[0] as Record<string, unknown>).slice(0, 12)
+            : [],
+        });
+      }
       console.info("[binance-auth] GET " + path + " -> 200 (" + (Date.now() - startedAt) + "ms) env=" + SPOT_ENV.mode);
       return result;
     } catch (error) {
