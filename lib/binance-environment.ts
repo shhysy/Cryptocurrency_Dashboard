@@ -15,10 +15,6 @@ export interface ResolvedBinanceSpotEnvironment {
   apiSecret: string;
 }
 
-/**
- * Testnet is an isolated credential domain: it never falls back to production
- * credentials, even when testnet credentials are missing.
- */
 export function resolveBinanceSpotEnvironment(
   env: BinanceCredentialEnvironment,
 ): ResolvedBinanceSpotEnvironment {
@@ -49,7 +45,6 @@ export interface BinanceSpotSubmissionEnvironment {
   NEXT_PUBLIC_BINANCE_SPOT_TESTNET_SELL_ENABLED?: string;
 }
 
-/** Production submission remains hard-disabled; explicit opt-ins are testnet-only. */
 export function resolveBinanceSpotSubmissionSwitches(
   mode: "testnet" | "production",
   env: BinanceSpotSubmissionEnvironment,
@@ -103,7 +98,6 @@ export function isTestnetOrderSubmissionEnabled(
     : env.BINANCE_TESTNET_SELL_ENABLED === "1";
 }
 
-/** Testnet REST supports an alternate host; use it only for idempotent public/read-only GETs. */
 export function resolveServerBinanceReadBases(
   mode: "testnet" | "production",
   primaryBase: string,
@@ -114,16 +108,10 @@ export function resolveServerBinanceReadBases(
   return [...new Set(candidates)];
 }
 
-/**
- * Server clock endpoints used only to sign Testnet requests.
- * Binance timestamps are epoch milliseconds; the production public time endpoint
- * is a read-only clock fallback and is never used for Testnet account/order data.
- */
 export function resolveServerTimeBases(
   mode: "testnet" | "production",
   readBases: readonly string[],
 ): readonly string[] {
-  // 校时是签名账户请求的前置步骤；多域名只做只读GET容灾，不改变账户/订单环境。
   return mode === "testnet"
     ? [...new Set([...readBases, "https://api.binance.com", "https://data-api.binance.vision"])]
     : [...new Set([...readBases, "https://data-api.binance.vision"])];
@@ -136,10 +124,6 @@ export interface ServerSpotOrderSwitchEnvironment {
   BINANCE_PRODUCTION_SELL_ENABLED?: string;
 }
 
-/**
- * 服务端订单开关：按环境和方向分别授权，测试网开关不能授权生产下单，
- * 生产开关也不能反向授权测试网下单。
- */
 export function isSpotOrderSubmissionEnabled(
   mode: "testnet" | "production",
   side: "BUY" | "SELL",
@@ -155,12 +139,17 @@ export function isSpotOrderSubmissionEnabled(
     : env.BINANCE_PRODUCTION_SELL_ENABLED === "1";
 }
 
-
 /**
  * Dashboard market data always uses Binance production public market endpoints.
- * This is intentionally independent from the account/order environment: Testnet
- * is only for signed account operations and simulated order submission.
+ * Keep these read-only hosts independent from account/order environment.
  */
 export function resolvePublicMarketBases(): readonly string[] {
-  return ["https://data-api.binance.vision", "https://api.binance.com"];
+  return [
+    "https://data-api.binance.vision",
+    "https://api.binance.com",
+    "https://api1.binance.com",
+    "https://api2.binance.com",
+    "https://api3.binance.com",
+    "https://api4.binance.com",
+  ];
 }
