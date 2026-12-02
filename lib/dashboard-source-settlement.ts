@@ -10,19 +10,25 @@ export async function settleDashboardCoreSources<TMarket, TAccount>(
   marketPromise: Promise<TMarket>,
   accountPromise: Promise<TAccount>,
 ): Promise<{ market: TMarket; account: DashboardAccountSource<TAccount> }> {
-  const [market, account] = await Promise.allSettled([marketPromise, accountPromise]);
-  if (market.status === "rejected") throw market.reason;
+  const market = await marketPromise.then(
+    (value) => ({ ok: true as const, value }),
+    (reason: unknown) => ({ ok: false as const, reason }),
+  );
+  const account = await accountPromise.then(
+    (value) => ({ ok: true as const, value }),
+    (reason: unknown) => ({ ok: false as const, reason }),
+  );
+  if (!market.ok) throw market.reason;
 
-  if (account.status === "fulfilled") {
+  if (account.ok) {
     return { market: market.value, account: { available: true, value: account.value } };
   }
 
-  const reason = account.reason;
   return {
     market: market.value,
     account: {
       available: false,
-      error: reason instanceof Error ? reason.message : String(reason),
+      error: account.reason instanceof Error ? account.reason.message : String(account.reason),
     },
   };
 }
