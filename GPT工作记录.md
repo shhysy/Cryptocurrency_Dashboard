@@ -566,3 +566,11 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 提交：`720bc1835b49475c5c6f1432f2e1fd773f085757`（修复根布局主题脚本位置）；`3ecbf8c8c1d1493c50d9c194a9752c1e5c7c09ae`（精简账户币种与成交诊断日志）。
 - CI：以上两个提交对应的 GitHub Actions 运行已触发，当前状态待完成；不得将前一提交或旧CI结果视为本轮最终验收。
 - 本轮尚未在用户本机启动 Next.js 验证浏览器/终端输出；需拉取 `gpt` 最新代码后重启服务确认。
+
+
+## 2026-12-02｜修复 Windows Trader 启动器把 node.exe 当脚本的问题
+
+- 根据用户提供的 PowerShell 日志，确认 scripts/run-with-env.mjs 的 JS/MJS 启动分支存在路径覆盖错误：先把 command 覆盖为 process.execPath，随后再执行 resolve(root, command)，导致 Node 收到的脚本参数实际指向 node.exe 本身，出现 node.exe:1 MZ... SyntaxError。
+- 修复方式：先将目标脚本保存为 scriptPath = resolve(root, command)，再把可执行命令切换为 process.execPath，最后以 [scriptPath, ...commandArgs] 启动。该修复同时覆盖 notify/trader 等通过该启动器运行的 .js/.mjs 脚本，不改变配置加载逻辑。
+- 提交：0ff39d5d44dc1e5991b6b5666e41356249110148。
+- CI 与用户本机 Trader 实际启动验收待完成；本次未触发真实下单，也未声称交易已执行。
