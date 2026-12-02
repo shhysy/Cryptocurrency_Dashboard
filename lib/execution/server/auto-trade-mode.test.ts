@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isTraderOrderSubmissionAuthorized, parseAutoTradeMode } from "./auto-trade-mode";
+import { assertProductionAuthorized, isTraderOrderSubmissionAuthorized, parseAutoTradeMode } from "./auto-trade-mode";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -26,6 +26,15 @@ describe("统一Trader模式授权", () => {
     vi.stubEnv("I_UNDERSTAND_LIVE_TRADING", "no");
     expect(isTraderOrderSubmissionAuthorized("production")).toBe(false);
     vi.stubEnv("I_UNDERSTAND_LIVE_TRADING", "yes");
+    expect(isTraderOrderSubmissionAuthorized("production")).toBe(true);
+  });
+
+  it("生产环境只有显式确认后才允许启动", () => {
+    vi.stubEnv("AUTO_TRADE_MODE", "production");
+    vi.stubEnv("I_UNDERSTAND_LIVE_TRADING", "no");
+    expect(() => assertProductionAuthorized()).toThrow("I_UNDERSTAND_LIVE_TRADING=yes");
+    vi.stubEnv("I_UNDERSTAND_LIVE_TRADING", "yes");
+    expect(() => assertProductionAuthorized()).not.toThrow();
     expect(isTraderOrderSubmissionAuthorized("production")).toBe(true);
   });
 
