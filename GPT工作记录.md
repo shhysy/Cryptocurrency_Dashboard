@@ -515,3 +515,6 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 修改文件：`scripts/run-with-env.mjs`、`.env.example`、`lib/server-env.ts`、`lib/server-env.test.ts`、`docs/运维手册.md`。
 - 提交记录：`75528ced5515df84716e1dbf705129ec083531fc`（启动器过滤敏感配置）、`917aa7bde54920d72cbefcb681383978ab960cb6`（模板唯一真源）、`4c23ece645af720a61f2710b257158d9c03cc2ff`（模板默认测试网）、`92c29295447f6e8beefc1bcab485fa84b94e45b7`（服务端凭证及邮件环境变量）、`fd162cab482a3f18fcd3598f984367f029782d10`（新增环境隔离测试）、`432c58706eaee84df18810174fe6e7f81e272d71`（更新运维手册）。
 - 验收状态：代码已推送至 `gpt`；本轮尚未在本机运行 Vitest/typecheck/build，也未访问用户本机环境变量或测试网账户，CI状态待核实。**不得声称测试网账户读取或真实测试网订单已验收。**
+
+
+- 补充项目强制规则：`项目规则.md` 新增「配置唯一来源」章节，明确 `.env.example` 是唯一非敏感配置源、Binance双环境Key隔离、邮件配置全部由系统环境变量提供、测试网默认且禁止跨环境回退。规则提交：`f15180dcecf82bbaa50692bad727d7862bceaa6b`。
