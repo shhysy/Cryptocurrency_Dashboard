@@ -51,7 +51,7 @@ describe("Trader自动订单使用LIMIT GTC", () => {
     vi.stubEnv("ENABLE_ACCOUNT", "1");
   });
 
-  it("BUY使用参考价+0.5%、LIMIT GTC和LOT_SIZE数量", async () => {
+  it("BUY使用参考价+0.1%、LIMIT GTC和LOT_SIZE数量", async () => {
     const { fetchMock, calls } = mockFetch("BUY");
     vi.stubGlobal("fetch", fetchMock);
     const { submitTraderSpotLimitOrder } = await import("./binance");
@@ -64,12 +64,12 @@ describe("Trader自动订单使用LIMIT GTC", () => {
     const query = new URL(post!.url).searchParams;
     expect(query.get("type")).toBe("LIMIT");
     expect(query.get("timeInForce")).toBe("GTC");
-    expect(query.get("price")).toBe("100500");
+    expect(query.get("price")).toBe("100100");
     expect(query.get("quantity")).toBe("0.00099");
     expect(query.has("quoteOrderQty")).toBe(false);
   });
 
-  it("SELL使用参考价-0.5%、LIMIT GTC且不改变授权数量", async () => {
+  it("SELL使用参考价-0.1%、LIMIT GTC且不改变授权数量", async () => {
     const { fetchMock, calls } = mockFetch("SELL");
     vi.stubGlobal("fetch", fetchMock);
     const { submitTraderSpotLimitOrder } = await import("./binance");
@@ -81,7 +81,7 @@ describe("Trader自动订单使用LIMIT GTC", () => {
     const query = new URL(post!.url).searchParams;
     expect(query.get("type")).toBe("LIMIT");
     expect(query.get("timeInForce")).toBe("GTC");
-    expect(query.get("price")).toBe("99500");
+    expect(query.get("price")).toBe("99900");
     expect(query.get("quantity")).toBe("0.001");
   });
 
