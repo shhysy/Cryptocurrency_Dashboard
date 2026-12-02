@@ -47,3 +47,14 @@ npm run typecheck
 - 落地路径：`docs/策略3.3/自动化交易落地路径.md`
 - 任务清单：`自动交易系统总需求清单.md`
 - 工作记录：`Grok工作记录.md` / `GPT工作记录.md`
+
+
+## 唯一配置文件与 Binance 凭证
+
+项目只使用仓库根目录的 `.env.example` 保存非敏感默认配置，不创建或依赖 `.env`、`.env.local` 等配置文件。
+
+Binance 正式 API Key 和 Secret 必须通过 Windows 环境变量提供：
+- `BINANCE_API_KEY`
+- `BINANCE_API_SECRET`
+
+测试网凭证使用 `BINANCE_TESTNET_API_KEY`、`BINANCE_TESTNET_API_SECRET`。启动器不会从任何文件读取这些敏感变量，也不会打印变量值。修改 Windows 系统环境变量后，必须关闭并重新打开 PowerShell，再启动看板和 Trader。
