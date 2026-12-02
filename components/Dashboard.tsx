@@ -270,7 +270,10 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">{err}</div>
   ) : data.stale ? (
     <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
-      部分数据过期，显示的是上次成功缓存。{data.staleReasons.join("；")}
+      {data.source === "mock"
+        ? "真实行情暂不可用，当前展示模拟示例数据，不可用于真实交易决策。"
+        : "部分数据过期，显示的是上次成功缓存。"}
+      {data.staleReasons.length > 0 ? <> {data.staleReasons.join("；")}</> : null}
     </div>
   ) : null;
 
