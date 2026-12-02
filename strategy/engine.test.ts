@@ -232,6 +232,25 @@ describe("固定额度（不依赖账户规模）", () => {
     expect(s.tag).toBe("暂缓");
     expect(s.action.blocked.join()).toContain("最小下单额");
   });
+
+  it("期初导入的历史持仓成本不占用策略3.3自动买入额度", () => {
+    const opening = trade(74851, 1, 299, "opening-BTC");
+    const s = evaluateCoin(
+      held(bottoming(), [opening], { strategyInvested: 0 }),
+      ctx(),
+    );
+    expect(s.action.side).toBe("buy");
+    expect(s.action.usdt).toBe(150);
+  });
+
+  it("单币额度按策略起算后的真实投入计算，不按历史总成本计算", () => {
+    const s = evaluateCoin(
+      coin(bottoming(), { invested: 74851, strategyInvested: 950 }),
+      ctx(),
+    );
+    expect(s.action.usdt).toBeCloseTo(50, 6);
+    expect(s.action.limits.join()).toContain("策略期已投入");
+  });
 });
 
 describe("补仓与备用金", () => {
