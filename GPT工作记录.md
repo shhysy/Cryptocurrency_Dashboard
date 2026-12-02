@@ -376,3 +376,14 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - CI 检查同时发现近期企稳开关改动使部分旧测试 fixture 缺少新增的 `stabilitySignalEnabled` 字段；将该指标在共享类型中改为可选以兼容历史 fixture，策略引擎新生成信号仍会提供该字段。
 - 本轮代码提交：`d8edad95520793a5c2022c45d2fcfa0b09abc1b5`、`24f841288d09b59b67bcfc2db96cc3b0a54e1613`、`99d9504853b95b95cc6d3fb8fd669375d106483a`、`a2fa7d9de540492701c257afbcd1e8bb5e8fd8ca`、`91935ea73e076c602fa5b3f8522e4d3020d7cad5`、`4fe932746ba15e5019ceb848fc894e5ba1dcfc68`。
 - 验收边界：GitHub Actions 对上述提交曾出现 typecheck 失败，原因是旧测试 fixture 缺少该新增字段；已兼容修复，等待最新 HEAD 的 CI 结果。尚未取得用户本机 Binance 网络实测，因此不能宣称 502 已彻底消失。
+
+
+## 2026-12-02｜修复测试网账户 502 连带导致真实行情降级
+
+- 用户反馈看板仍报错：`Binance 502 [testnet.binance.vision/api/v3/time]`，并在 `GET /api/dashboard 200` 后显示示例数据。
+- 进一步定位：现货行情已使用正式环境公开行情域名，但 `ENABLE_ACCOUNT=1` 时账户余额读取调用 `signedGet → serverNow → publicGet(/api/v3/time)`，该校时请求仍走测试网；原 `Promise.all` 将公开行情与账户余额强绑定，账户测试网 502 会丢弃已成功的真实行情。
+- 修改 `lib/service.ts`：只有显式 `USE_MOCK=1` 才强制示例数据；无账户 Key 时仍可加载公开真实行情。公开行情与账户余额改为隔离结算，行情成功、账户失败时继续构建真实行情看板，账户余额置空且 `accountKnown=false`，不伪造余额或成交。
+- 逐币成交读取失败也改为账户数据局部降级，不再连带回退整页示例数据；失败原因写入说明。
+- 新增 `lib/dashboard-source-settlement.ts` 及 3 项回归测试：账户失败保留真实行情、行情失败仍应报错、两路成功正常返回。
+- 本轮提交：`6d5d5fd95a9b2c4663f8af873e8a86010f5514b4`（服务层隔离）、`8f9ca948e5dde4c378b2538d90dc05c92f9a3b69`（隔离工具）、`289a58c4c6375ca4ae9e704a9e047b158f7ae8da`（回归测试）。
+- 验收边界：当前修复针对账户 Testnet 502 不应阻断公开真实行情；仍需检查最新 GitHub Actions，并由用户本机拉取最新 `gpt` 分支后确认真实行情显示。账户余额/成交读取若 Testnet 仍 502，会明确不可用；不会将测试网账户数据伪装成真实账户数据。
