@@ -57,7 +57,9 @@ async function getJson<T>(url: string, headers?: Record<string, string>): Promis
   const res = await doFetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`Binance ${res.status}: ${body.slice(0, 160)}`);
+    const target = new URL(url);
+    // 不记录 query，避免把签名参数写入日志。
+    throw new Error(`Binance ${res.status} [${target.host}${target.pathname}]: ${body.slice(0, 160)}`);
   }
   return res.json() as Promise<T>;
 }
