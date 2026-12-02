@@ -134,7 +134,7 @@ async function main(): Promise<void> {
           } catch (mailErr) {
             safeError("分数邮件", mailErr);
           }
-          await syncRealTradeLedgerCsv(store);
+          await syncRealTradeLedgerCsv(store, paths.ledgerCsvPath);
           breaker.recordSuccess();
         }
       } catch (err) {
