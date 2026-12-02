@@ -1,6 +1,6 @@
 import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { getServerBinanceSpotMode, hasCredentials, submitTraderSpotMarketOrder } from "@/lib/binance";
+import { getServerBinanceSpotMode, hasCredentials, submitTraderSpotLimitOrder } from "@/lib/binance";
 import { getDashboard } from "@/lib/service";
 import { binanceReconcileAdapter } from "@/lib/execution/binance-reconcile.server";
 import { openLocalExecutionStore } from "@/lib/execution/server/sqlite-store";
@@ -38,218 +38,85 @@ async function writeStopFile(reason: string): Promise<void> {
 async function syncRealTradeLedgerCsv(store: Awaited<ReturnType<typeof openLocalExecutionStore>>): Promise<void> {
   const path = process.env.TRADER_TRADE_LEDGER_CSV ?? "data/trades.csv";
   await mkdir("data", { recursive: true, mode: 0o700 });
-  const entries = await store.tradeLedger.listTradeLedger();
-  const temporary = path + ".tmp";
-  await writeFile(temporary, "\uFEFF" + tradeLedgerToCsv(entries), { encoding: "utf8", mode: 0o600 });
-  await chmod(temporary, 0o600);
-  await rename(temporary, path);
-  await chmod(path, 0o600);
-  safeLog(`[Trader] 真实成交CSV已从SQLite同步：${entries.length}笔`);
-}
-
-async function enqueueCriticalTraderAlert(
-  store: Awaited<ReturnType<typeof openLocalExecutionStore>>,
-  id: string,
-  title: string,
-  message: string,
-): Promise<void> {
-  const occurredAt = Date.now();
-  const alert = buildSystemAlertNotificationEvent({
-    id,
-    title,
-    message: redactSecrets(message).slice(0, 1_500),
-    occurredAt,
-  }, occurredAt);
-  const queued = await store.notificationOutbox.enqueueSystemAlert(alert);
-  safeLog("[Trader] 安全告警已持久化入队", { created: queued.created, eventId: alert.id });
-}
-
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.resolve();
-  return new Promise((resolveSleep) => {
-    const timer = setTimeout(done, ms);
-    function done() {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", done);
-      resolveSleep();
-    }
-    signal.addEventListener("abort", done, { once: true });
-  });
+  const rows = store.listLedgerEntries();
+  const tmp = `${path}.tmp`;
+  await writeFile(tmp, tradeLedgerToCsv(rows), { encoding: "utf8", mode: 0o600 });
+  await rename(tmp, path);
+  try { await chmod(path, 0o600); } catch { /* windows may ignore */ }
 }
 
 async function main(): Promise<void> {
   const mode = parseAutoTradeMode(process.env.AUTO_TRADE_MODE) as TraderMode;
-  assertProductionAuthorized();
-  const pollInterval = readPollInterval();
+  if (mode === "off") {
+    safeLog("AUTO_TRADE_MODE=off，Trader 退出");
+    return;
+  }
+  assertProductionAuthorized(mode);
+  if (process.env.ENABLE_ACCOUNT === "0" || !hasCredentials()) {
+    throw new Error("需要 ENABLE_ACCOUNT=1 且配置对应环境的 Binance API Key/Secret");
+  }
+  const pollMs = readPollInterval();
   const failThreshold = Number(process.env.TRADER_CIRCUIT_FAILURES ?? "5");
-  const breaker = new ConsecutiveFailureBreaker(
-    Number.isSafeInteger(failThreshold) && failThreshold > 0 ? failThreshold : 5,
-  );
-
-  if (mode === "testnet" || mode === "production") {
-    if (mode === "testnet" && getServerBinanceSpotMode() !== "testnet") {
-      throw new Error("AUTO_TRADE_MODE=testnet时，交易所环境必须为testnet");
-    }
-    if (mode === "production" && getServerBinanceSpotMode() !== "production") {
-      throw new Error("AUTO_TRADE_MODE=production时，交易所环境必须为production");
-    }
-    if (process.env.ENABLE_ACCOUNT === "0" || !hasCredentials()) {
-      throw new Error("自动交易需要 ENABLE_ACCOUNT=1 并配置对应环境的 API Key/Secret");
-    }
-  }
-
-  const selfCheck = await runStartupSelfCheck({
-    mode,
-    dbPath: process.env.TRADER_DB_PATH ?? "data/trader.db",
-    dataDir: "data",
-  });
-  if (!selfCheck.ok) {
-    throw new Error(`启动自检失败：${selfCheck.reasons.join("；")}`);
-  }
-
+  const breaker = new ConsecutiveFailureBreaker(failThreshold);
   const lock = await acquireTraderLock({
     path: process.env.TRADER_LOCK_PATH ?? "data/trader.lock",
-    heartbeatMs: 10_000,
-    staleAfterMs: 45_000,
   });
-  let store: Awaited<ReturnType<typeof openLocalExecutionStore>> | null = null;
-  const controller = new AbortController();
-  const onStop = () => controller.abort();
-  process.once("SIGINT", onStop);
-  process.once("SIGTERM", onStop);
+  const store = openLocalExecutionStore({
+    dbPath: process.env.TRADER_DB_PATH ?? "data/trader.db",
+  });
+  safeLog(`Trader 启动 mode=${mode} spot=${getServerBinanceSpotMode()} poll=${pollMs}ms`);
+  await runStartupSelfCheck({ mode, store });
 
-  try {
-    store = await openLocalExecutionStore({
-      path: process.env.TRADER_DB_PATH ?? "data/trader.db",
-    });
-    safeLog(`[Trader] 已启动 mode=${mode}；下单类型=市价 MARKET；单实例锁已获取`);
-
-    while (!controller.signal.aborted) {
-      const stopFilePresent = await stopFileExists();
-      const manualReviewCount = await store.countExecutionManualReview();
-      if (manualReviewCount > 0 && !stopFilePresent) {
-        const reason = `检测到${manualReviewCount}项BUY/SELL订单需要人工复核，自动暂停新交易`;
-        await writeStopFile(reason);
-        try {
-          await enqueueCriticalTraderAlert(
-            store,
-            `trader-alert:manual-review:${Date.now()}`,
-            "Trader检测到订单人工复核",
-            reason,
-          );
-        } catch (alertError) {
-          safeError("[Trader] 人工复核告警入队失败；data/STOP已写入：", alertError);
-        }
-      }
-      const stopped = stopFilePresent || manualReviewCount > 0;
-      const effectiveMode: TraderMode = stopped ? "off" : mode;
-      if (stopped) safeError("[Trader] 检测到STOP或订单人工复核：暂停新信号和新订单，只继续只读对账");
-      try {
-        const result = await runTraderCycle({
-          mode: effectiveMode,
-          store,
-          getDashboard,
-          adapter: binanceReconcileAdapter,
-          submitOrder: submitTraderSpotMarketOrder,
-          log: (message) => safeLog(`[Trader] ${message}`),
-        });
-        if (result.manualReview > 0 && !stopped) {
-          const reason = `订单对账产生${result.manualReview}项人工复核，自动暂停新交易`;
-          await writeStopFile(reason);
-          try {
-            await enqueueCriticalTraderAlert(
-              store,
-              `trader-alert:manual-review:${Date.now()}`,
-              "Trader订单对账需要人工复核",
-              reason,
-            );
-          } catch (alertError) {
-            safeError("[Trader] 对账人工复核告警入队失败；data/STOP已写入：", alertError);
-          }
-        }
-        let dash: Awaited<ReturnType<typeof getDashboard>> | null = null;
-        if (effectiveMode !== "off" && result.manualReview === 0) {
-          dash = await getDashboard();
-          if (dash.source === "binance" && !dash.stale) {
-            try {
-              const signalMail = await runScoreMailNotify(dash);
-              if (signalMail.ok && signalMail.sent) safeLog(`[Trader] 策略信号邮件已发送：${signalMail.hits.length}个币种`);
-              else if (!signalMail.ok) safeError("[Trader] 策略信号邮件发送失败，不影响交易：", signalMail.error);
-            } catch (mailError) {
-              safeError("[Trader] 策略信号邮件异常，不影响交易：", mailError);
-            }
-          }
-          const sell = await enqueueServerSellSignals(dash, store);
-          safeLog("[Trader] SELL入队", sell);
-        }
-        const sellMode: TraderMode = result.manualReview > 0 ? "off" : effectiveMode;
-        try {
-          const execution = await runServerSellCycle({
-            mode: sellMode,
-            store,
-            adapter: binanceReconcileAdapter,
-            dashboard: dash,
-            submitOrder: submitTraderSpotMarketOrder,
-            log: (message) => safeLog(`[Trader] ${message}`),
-          });
-          safeLog("[Trader] SELL执行/对账", execution);
-          if (execution.blocked > 0 && !stopped && result.manualReview === 0) {
-            const reason = `SELL执行链路有${execution.blocked}项被阻断并转人工复核，自动暂停新交易`;
-            await writeStopFile(reason);
-            try {
-              await enqueueCriticalTraderAlert(
-                store,
-                `trader-alert:sell-blocked:${Date.now()}`,
-                "Trader SELL执行需要人工复核",
-                reason,
-              );
-            } catch (alertError) {
-              safeError("[Trader] SELL人工复核告警入队失败；data/STOP已写入：", alertError);
-            }
-          }
-        } catch (sellError) {
-          safeError("[Trader] SELL执行链路失败，计入连续故障熔断", sellError);
-          throw sellError;
-        }
-        await syncRealTradeLedgerCsv(store);
-        const outbox = await runNotificationOutboxCycle(store);
-        safeLog("[Trader] 成交通知Outbox", outbox);
-        if (outbox.failed > 0) safeError(`[Trader] 通知Outbox有${outbox.failed}项投递失败，已进入持久化退避重试；不因此中断交易循环`);
-        breaker.recordSuccess();
-        safeLog("[Trader] 本轮结果", result);
-      } catch (error) {
-        safeError("[Trader] 本轮失败；不会自动重发任何未知订单：", error);
-        if (breaker.recordFailure()) {
-          const reason = redactSecrets(error instanceof Error ? error.message : "未知异常").slice(0, 1_500);
-          await writeStopFile(`连续失败达到阈值 ${breaker.count}`);
-          safeError("[Trader] 已触发熔断并写入 data/STOP");
-          try {
-            await enqueueCriticalTraderAlert(
-              store,
-              `trader-alert:circuit-breaker:${Date.now()}`,
-              "Trader连续故障熔断",
-              `连续失败达到阈值 ${breaker.count}。最近一次失败：${reason}`,
-            );
-          } catch (alertError) {
-            safeError("[Trader] 熔断告警入队失败；data/STOP已写入，需人工检查本地日志：", alertError);
-          }
-        }
-      }
-      await sleep(pollInterval, controller.signal);
-    }
-  } finally {
-    process.removeListener("SIGINT", onStop);
-    process.removeListener("SIGTERM", onStop);
+  while (!(await stopFileExists())) {
     try {
-      store?.close();
-    } finally {
-      await lock.release();
+      const dashboard = await getDashboard();
+      await runTraderCycle({
+        mode,
+        dashboard,
+        store,
+        submitOrder: submitTraderSpotLimitOrder,
+        reconcile: binanceReconcileAdapter,
+      });
+      await enqueueServerSellSignals({ dashboard, store });
+      await runServerSellCycle({
+        mode,
+        store,
+        submitOrder: submitTraderSpotLimitOrder,
+        reconcile: binanceReconcileAdapter,
+      });
+      await runNotificationOutboxCycle({ store });
+      try {
+        await runScoreMailNotify(dashboard);
+      } catch (mailErr) {
+        safeError("分数邮件", mailErr);
+      }
+      await syncRealTradeLedgerCsv(store);
+      breaker.recordSuccess();
+    } catch (err) {
+      safeError("周期失败", err);
+      const opened = breaker.recordFailure();
+      if (opened) {
+        await writeStopFile(redactSecrets(String(err)));
+        try {
+          store.enqueueNotification(
+            buildSystemAlertNotificationEvent({
+              title: "Trader 熔断",
+              body: redactSecrets(String(err)),
+            }),
+          );
+          await runNotificationOutboxCycle({ store });
+        } catch { /* ignore */ }
+        break;
+      }
     }
-    safeLog("[Trader] 已停止，SQLite连接和单实例锁已释放");
+    await new Promise((r) => setTimeout(r, pollMs));
   }
+  safeLog("Trader 停止");
+  lock.release();
+  store.close();
 }
 
-main().catch((error) => {
-  safeError("[Trader] 启动失败：", error);
+main().catch((err) => {
+  safeError("Trader 致命错误", err);
   process.exitCode = 1;
 });
