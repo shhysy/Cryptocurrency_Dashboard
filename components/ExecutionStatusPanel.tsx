@@ -43,7 +43,7 @@ const stateLabels: Record<string, string> = {
   off: "关闭",
   "dry-run": "模拟",
   testnet: "Testnet",
-  production: "生产（当前禁止启动）",
+  production: "生产环境",
   unknown: "未知模式",
 };
 
