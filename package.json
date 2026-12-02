@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "node --env-file=.env.example ./node_modules/next/dist/bin/next dev",
+    "build": "node --env-file=.env.example ./node_modules/next/dist/bin/next build",
+    "start": "node --env-file=.env.example ./node_modules/next/dist/bin/next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "notify": "node scripts/notify-score.mjs",
-    "trader": "node --env-file=.env scripts/trader.mjs"
+    "notify": "node --env-file=.env.example scripts/notify-score.mjs",
+    "trader": "node --env-file=.env.example scripts/trader.mjs"
   },
   "dependencies": {
     "next": "^16.4.6",
