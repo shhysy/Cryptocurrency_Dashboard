@@ -481,3 +481,14 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - `.env.example` 删除空的 Binance Key/Secret 字段，明确敏感凭证只通过系统环境变量提供。
 - 安全原则：控制台仅输出 Key/Secret 是否存在，不输出实际值；真实账户余额和成交日志仅打印账户数据，不打印凭证。
 - 本轮提交：0682d3eca8b263478dbb61af45d9327e9653d252（读取函数）、aac530d50ee041a328225021dc8e36d56b4ddd73（Binance调用）、b0270bdc7321381b566f523fd37996e4c392e13d（邮件调用）、325e5075cbf6b8cde53c18170b93752d38b15269（模板）、91f859866c281dba3ee40a0ffb723041a3b75820（状态读取修正）。\n
+
+## 2026-12-02｜修复环境模板未加载导致的凭证、Trader状态与邮件配置异常
+
+- 根据用户本机日志定位到统一启动器 scripts/run-with-env.mjs 的模板解析正则存在多余转义：BOM、换行和行尾注释匹配被写成字面反斜杠序列，导致 .env.example 没有按行解析，模板中的 AUTO_TRADE_MODE、BINANCE_SPOT_ENVIRONMENT、TRADER_STATUS_API_ENABLED、SMTP_USER 等非敏感配置未注入子进程。
+- 修正模板解析：使用真实 BOM/换行正则；仍严格排除 Binance Key/Secret 与 SMTP_PASS，敏感凭证只继承系统/进程环境变量。
+- 启动器的凭证环境选择只看 BINANCE_SPOT_ENVIRONMENT，服务端 getBinanceCredentials() 同样只根据 Spot 环境读取对应 Key/Secret。
+- lib/binance.ts 的 Spot endpoint 环境选择也只由 BINANCE_SPOT_ENVIRONMENT 决定，避免 Trader 运行模式与交易所环境耦合。
+- 邮件冷却时间改为统一调用 getMailConfig()，避免配置读取路径不一致。
+- 本轮提交：8ed26ee89e9e3568e70364b825f26fb58b3789ad（修复模板解析）、f37585eed91de36a0bd1e57c23ab540f21ef17a3（统一凭证环境选择）、75d30e7a383d876ea90e981c161ef111c8de4181（统一邮件冷却读取）、6b4f047fc30436fa3ac8598f775875b84f832e4d（分离币安环境与Trader模式）。
+- 待本机验证：启动首行应显示 mode=production spot=production account=on；若同一 PowerShell 会话中的系统环境变量存在，凭证状态应显示 present/已读取；/api/trader-status 不应再因模板开关缺失而403；SMTP用户/收件人应从模板加载，但仍须在系统环境变量配置 SMTP_PASS。随后确认 /api/v3/account 和 /api/v3/myTrades 返回成功。
+- 当前仅完成代码修复并推送；尚未访问用户本机进程变量或Binance账户，不能宣称真实余额、成交记录、邮件投递或真实订单验收成功。
