@@ -168,31 +168,49 @@ async function hmacHex(secret: string, message: string) {
 // 本机时钟与币安服务器的偏差（ms）。时钟不准会导致 -1021 错误，所以签名前先校时。
 let clockOffset: number | null = null;
 let clockSyncedAt = 0;
+let clockSyncInFlight: Promise<number> | null = null;
 
+/**
+ * 时间接口只用于签名时间戳，不改变账户/订单环境。
+ * 同时探测当前环境的只读时间节点，避免某个不可达域名串行阻塞整组校时。
+ */
 async function requestServerTime(): Promise<{ serverTime: number; startedAt: number; finishedAt: number }> {
-  const failures: string[] = [];
-  for (const base of SERVER_TIME_BASES) {
+  const probes = SERVER_TIME_BASES.map(async (base) => {
     const startedAt = Date.now();
-    try {
-      const response = await getJson<{ serverTime: number }>(base + "/api/v3/time", undefined, 4_500);
-      const finishedAt = Date.now();
-      if (!Number.isSafeInteger(response.serverTime) || response.serverTime <= 0) {
-        throw new Error("服务器时间响应无效");
-      }
-      return { serverTime: response.serverTime, startedAt, finishedAt };
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message.slice(0, 160) : String(error).slice(0, 160));
+    const response = await getJson<{ serverTime: number }>(base + "/api/v3/time", undefined, 6_000);
+    const finishedAt = Date.now();
+    if (!Number.isSafeInteger(response.serverTime) || response.serverTime <= 0) {
+      throw new Error(`${new URL(base).host} 返回无效服务器时间`);
     }
+    return { serverTime: response.serverTime, startedAt, finishedAt };
+  });
+
+  try {
+    // Promise.any 在第一个成功节点返回时立即结束；其他请求仍受 6 秒超时保护。
+    return await Promise.any(probes);
+  } catch (error) {
+    const failures = error instanceof AggregateError
+      ? error.errors.map((item) => item instanceof Error ? item.message.slice(0, 160) : String(item).slice(0, 160))
+      : [error instanceof Error ? error.message : String(error)];
+    throw new Error(`Binance服务器时间同步失败（已并发探测 ${SERVER_TIME_BASES.length} 个只读节点）：${failures.join("；")}`);
   }
-  throw new Error(`Binance服务器时间同步失败：${failures.join("；")}`);
 }
 
 async function serverNow(): Promise<number> {
   if (clockOffset === null || Date.now() - clockSyncedAt > 30 * 60_000) {
-    const { serverTime, startedAt, finishedAt } = await requestServerTime();
-    clockOffset = serverTime - (startedAt + finishedAt) / 2;
-    clockSyncedAt = finishedAt;
+    if (!clockSyncInFlight) {
+      clockSyncInFlight = (async () => {
+        const { serverTime, startedAt, finishedAt } = await requestServerTime();
+        clockOffset = serverTime - (startedAt + finishedAt) / 2;
+        clockSyncedAt = finishedAt;
+        return serverTime;
+      })().finally(() => {
+        clockSyncInFlight = null;
+      });
+    }
+    await clockSyncInFlight;
   }
+  if (clockOffset === null) throw new Error("Binance服务器时间尚未完成同步");
   return Date.now() + clockOffset;
 }
 
