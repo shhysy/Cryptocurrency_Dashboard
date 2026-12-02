@@ -538,3 +538,11 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 修改文件：`.env.example`、`strategy.config.ts`、`strategy/engine.ts`、`strategy/engine.test.ts`、`docs/策略3.3/策略3.3规则实现矩阵.md`、`GPT工作记录.md`。
 - 回归测试更新：关闭企稳加分但未企稳时仍应阻断买入；C2 MA/F&G档位断言同步修正。测试、typecheck、build尚待最新GitHub Actions结果。
 - 代码提交：`4d18de0`、`af53b04`、`b1c375b`、`650e914`；文档更新提交：`36a3861834b4e44159a00496a247c1023f2d43b9`（评分注释）、`18bac7c95723a4a8b2ad8dd5026c3fab7c3f2bf5`（规则矩阵）。
+
+
+## 2026-12-02｜修复 Next.js 根布局主题初始化脚本警告
+
+- 用户反馈 Next.js 16.4.6 / Turbopack 在 `app/layout.tsx` 报错：React 组件中渲染原生 `<script>`，客户端不会执行。
+- 已将内联主题初始化脚本改为 `next/script` 的 `Script` 组件，设置稳定 `id="theme-init"` 和 `strategy="beforeInteractive"`，并保留在根布局中于应用交互前执行。
+- 保留原有 localStorage 主题优先、系统主题回退、异常时 dark 回退的行为；未改动主题状态逻辑。
+- 本地/CI 验收待最新 GitHub Actions 完成。
