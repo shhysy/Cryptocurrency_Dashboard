@@ -39,21 +39,11 @@ export async function getDashboard(opts: { scenario?: string } = {}): Promise<Da
   try {
     return await buildReal();
   } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0, 180) : "未知数据服务错误";
-    // 真实行情不可用时仍展示明确标记的示例看板；source=mock 会阻止信号队列和自动交易。
-    console.warn("[dashboard] 真实数据获取失败，已切换示例数据：", message);
-    const fallback = buildMock_(opts.scenario);
-    return {
-      ...fallback,
-      stale: true,
-      staleReasons: [message],
-      notes: [
-        ...fallback.notes,
-        "币安真实数据当前不可用；本页展示的是模拟示例数据，不代表实时行情、真实持仓或可执行交易信号。",
-      ],
-    };
+    const message = error instanceof Error ? error.message.slice(0, 240) : "未知数据服务错误";
+    // 严禁真实行情失败后静默回退到示例数据；避免模拟价格被误认为实时市场数据。
+    console.error("[dashboard] 真实数据获取失败，已拒绝展示模拟数据：", message);
+    throw new Error(`真实市场数据暂不可用：${message}`);
   }
-}
 
 function buildMock_(scenario?: string): DashboardData {
   const { raw, scenario: sc } = buildMock(scenario);
