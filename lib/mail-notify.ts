@@ -2,6 +2,7 @@ import { connect as tlsConnect } from "node:tls";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DashboardData } from "@/lib/types";
+import { getMailConfig } from "@/lib/server-env";
 
 const CN: Record<string, string> = {
   BTC: "比特币",
@@ -31,15 +32,9 @@ export type NotifyResult =
   | { ok: true; sent: true; hits: NotifyHit[]; to: string }
   | { ok: false; error: string };
 
-function scoreCore() {
-  return Number(process.env.MAIL_MIN_SCORE_CORE ?? 55);
-}
-function scoreAlt() {
-  return Number(process.env.MAIL_MIN_SCORE_ALT ?? 75);
-}
-function requireStable() {
-  return process.env.MAIL_REQUIRE_STABLE === "1";
-}
+function scoreCore() { return getMailConfig().minScoreCore; }
+function scoreAlt() { return getMailConfig().minScoreAlt; }
+function requireStable() { return getMailConfig().requireStable; }
 /** 冷却小时数；0 = 无冷却；空值或无效值用 24 */
 function cooldownHours() {
   const n = parseFloat(String(process.env.MAIL_COOLDOWN_HOURS ?? "").trim());
@@ -161,12 +156,8 @@ function buildMail(hits: NotifyHit[]) {
 }
 
 function sendSmtp(subject: string, text: string): Promise<void> {
-  const host = process.env.SMTP_HOST || "smtp.qq.com";
-  const port = Number(process.env.SMTP_PORT || 465);
-  const user = process.env.SMTP_USER || "";
-  const pass = process.env.SMTP_PASS || "";
-  const to = process.env.MAIL_TO || user;
-  const from = process.env.MAIL_FROM || user;
+  const mail = getMailConfig();
+  const { host, port, user, pass, to, from } = mail;
   if (!user || !pass) return Promise.reject(new Error("未配置 SMTP_USER / SMTP_PASS"));
   if (!to) return Promise.reject(new Error("未配置 MAIL_TO"));
 
@@ -247,10 +238,8 @@ export async function sendSmtpTextMail(subject: string, text: string): Promise<v
   if (!normalizedSubject || !body || body.length > 20_000) {
     throw new Error("SMTP邮件主题或正文无效");
   }
-  const host = process.env.SMTP_HOST || "smtp.qq.com";
-  const port = Number(process.env.SMTP_PORT || 465);
-  const to = process.env.MAIL_TO || process.env.SMTP_USER || "";
-  const from = process.env.MAIL_FROM || process.env.SMTP_USER || "";
+  const mail = getMailConfig();
+  const { host, port, to, from } = mail;
   if (!/^[A-Za-z0-9.-]{1,253}$/.test(host) || !Number.isSafeInteger(port) || port < 1 || port > 65535) {
     throw new Error("SMTP主机或端口配置无效");
   }
@@ -274,10 +263,10 @@ export function runScoreMailNotify(data: DashboardData): Promise<NotifyResult> {
 }
 
 async function doScoreMailNotify(data: DashboardData): Promise<NotifyResult> {
-  if (process.env.MAIL_AUTO === "0") {
+  if (!getMailConfig().auto) {
     return { ok: true, sent: false, reason: "MAIL_AUTO=0 已关闭自动邮件", hits: [] };
   }
-  if (!process.env.SMTP_PASS || !process.env.SMTP_USER) {
+  if (!getMailConfig().pass || !getMailConfig().user) {
     return { ok: true, sent: false, reason: "未配置 SMTP，跳过发信", hits: [] };
   }
 
@@ -304,7 +293,7 @@ async function doScoreMailNotify(data: DashboardData): Promise<NotifyResult> {
       ok: true,
       sent: true,
       hits: toSend,
-      to: process.env.MAIL_TO || process.env.SMTP_USER || "",
+      to: getMailConfig().to,
     };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
