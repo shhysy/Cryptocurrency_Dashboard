@@ -91,7 +91,6 @@ async function main(): Promise<void> {
         const dashboard = await getDashboard();
         await runTraderCycle({
           mode,
-          dashboard,
           store,
           getDashboard: async () => dashboard,
           adapter: binanceReconcileAdapter,
