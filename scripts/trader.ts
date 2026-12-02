@@ -89,29 +89,57 @@ async function main(): Promise<void> {
       await lock.heartbeat();
       try {
         const dashboard = await getDashboard();
-        await runTraderCycle({
-          mode,
-          store,
-          getDashboard: async () => dashboard,
-          adapter: binanceReconcileAdapter,
-          submitOrder: submitTraderSpotLimitOrder,
-        });
-        await enqueueServerSellSignals(dashboard, store);
-        await runServerSellCycle({
-          mode,
-          store,
-          dashboard,
-          adapter: binanceReconcileAdapter,
-          submitOrder: submitTraderSpotLimitOrder,
-        });
-        await runNotificationOutboxCycle(store);
-        try {
-          await runScoreMailNotify(dashboard);
-        } catch (mailErr) {
-          safeError("分数邮件", mailErr);
+        const tradingDataReady =
+          dashboard.source === "binance" &&
+          !dashboard.stale &&
+          dashboard.market.accountKnown;
+
+        if (!tradingDataReady) {
+          // 网络/账户读取不可用时只保留本地状态和已排队通知。
+          // 不运行 BUY/SELL/对账提交链，避免缺少真实账户快照时误操作；
+          // 未确认订单与资金预留保持原状，待下一轮恢复连接后再只读对账。
+          safeLog(
+            dashboard.source !== "binance"
+              ? "Trader本轮安全跳过：真实行情不可用或当前为示例数据"
+              : dashboard.stale
+                ? "Trader本轮安全跳过：行情数据过期"
+                : "Trader本轮安全跳过：Binance账户数据不可用",
+          );
+          await runNotificationOutboxCycle(store);
+          if (dashboard.source === "binance" && !dashboard.stale) {
+            try {
+              await runScoreMailNotify(dashboard);
+            } catch (mailErr) {
+              safeError("分数邮件", mailErr);
+            }
+          }
+          await syncRealTradeLedgerCsv(store);
+          breaker.recordSuccess();
+        } else {
+          await runTraderCycle({
+            mode,
+            store,
+            getDashboard: async () => dashboard,
+            adapter: binanceReconcileAdapter,
+            submitOrder: submitTraderSpotLimitOrder,
+          });
+          await enqueueServerSellSignals(dashboard, store);
+          await runServerSellCycle({
+            mode,
+            store,
+            dashboard,
+            adapter: binanceReconcileAdapter,
+            submitOrder: submitTraderSpotLimitOrder,
+          });
+          await runNotificationOutboxCycle(store);
+          try {
+            await runScoreMailNotify(dashboard);
+          } catch (mailErr) {
+            safeError("分数邮件", mailErr);
+          }
+          await syncRealTradeLedgerCsv(store);
+          breaker.recordSuccess();
         }
-        await syncRealTradeLedgerCsv(store);
-        breaker.recordSuccess();
       } catch (err) {
         safeError("周期失败", err);
         if (breaker.recordFailure()) {
