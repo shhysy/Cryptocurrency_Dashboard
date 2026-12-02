@@ -49,12 +49,15 @@ describe("Binance服务端只读对账适配器", () => {
     expect(() => normalizeBinanceReadTrade({ ...trade, isBuyer: "true" as unknown as boolean })).toThrow("身份");
   });
 
-  it("严格解析账户余额并拒绝重复资产或非法数字", () => {
+  it("解析账户余额并将重复资产精确合并，仍拒绝缺失代码或非法数字", () => {
     expect(normalizeBinanceReadBalances({ balances: [{ asset: "USDT", free: "12.50", locked: "1" }] }))
       .toEqual([{ asset: "USDT", free: "12.50", locked: "1" }]);
-    expect(() => normalizeBinanceReadBalances({ balances: [
-      { asset: "USDT", free: "1", locked: "0" }, { asset: "USDT", free: "2", locked: "0" },
-    ] })).toThrow("重复");
+    expect(normalizeBinanceReadBalances({ balances: [
+      { asset: "USDT", free: "1.25", locked: "0.1" },
+      { asset: "USDT", free: "2.75", locked: "0.2" },
+    ] })).toEqual([{ asset: "USDT", free: "4", locked: "0.3" }]);
+    expect(() => normalizeBinanceReadBalances({ balances: [{ asset: "", free: "1", locked: "0" }] }))
+      .toThrow("第0条资产代码无效");
     expect(() => normalizeBinanceReadBalances({ balances: [{ asset: "BTC", free: "Infinity", locked: "0" }] }))
       .toThrow("free");
   });
