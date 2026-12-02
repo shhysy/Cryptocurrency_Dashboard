@@ -66,6 +66,8 @@ export interface CoinInput {
   qty: number;
   avgCost: number | null;
   invested: number;
+  /** 策略起算日之后的真实投入；不含期初导入/合成持仓，用于策略单币额度计算。 */
+  strategyInvested?: number;
   marketValue: number;
   buys: Trade[];
   signalOnly?: boolean;
