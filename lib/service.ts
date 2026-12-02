@@ -18,6 +18,7 @@ import {
   fetchYahooQuote,
   fetchYahooWeekly,
   hasCredentials,
+  getBinanceCredentialStatus,
 } from "./binance";
 import { cached } from "./cache";
 import { settleDashboardCoreSources } from "./dashboard-source-settlement";
@@ -59,7 +60,16 @@ function buildMock_(scenario?: string): DashboardData {
 
 async function buildReal(): Promise<DashboardData> {
   const accountConfigured = accountEnabled();
+  const credentialStatus = getBinanceCredentialStatus();
   const account = accountConfigured && hasCredentials();
+  console.info("[dashboard-auth] Binance凭证检查", {
+    environment: credentialStatus.environment,
+    accountEnabled: credentialStatus.accountEnabled,
+    apiKey: credentialStatus.apiKeyPresent ? "已读取" : "未读取",
+    apiSecret: credentialStatus.apiSecretPresent ? "已读取" : "未读取",
+    source: credentialStatus.credentialSource,
+    signedAccountRequest: account ? "将发起" : "不会发起",
+  });
   const spot = watchlist.filter((w) => !w.futures && !w.yahoo); // 币安现货
   const futures = watchlist.filter((w) => w.futures); // U 本位永续（如 CLUSDT），只出信号
   const outside = watchlist.filter((w) => w.yahoo && !w.futures); // Yahoo 备用
@@ -88,13 +98,24 @@ async function buildReal(): Promise<DashboardData> {
     balances = track(core.account.value);
     accountDataAvailable = true;
   } else if (account && !core.account.available) {
+    console.error("[dashboard-account] 真实账户余额读取失败", core.account.error);
     accountErrors.push(
       `账户数据暂不可用（${core.account.error}）；已保留真实市场行情，但不会显示或推断账户余额。`,
     );
   } else if (!accountConfigured) {
+    console.warn("[dashboard-account] 账户读取已关闭；仅显示公开行情。");
     accountErrors.push("账户读取已关闭；当前只显示公开真实行情。");
   } else {
+    console.error("[dashboard-account] 未检测到账户 API Key/Secret；账户余额和成交记录不可用。");
     accountErrors.push("未检测到账户 API Key；当前只显示公开真实行情，账户余额与成交记录不可用。");
+  }
+  if (accountDataAvailable) {
+    const positiveBalances = Object.entries(balances).filter(([, amount]) => amount > 0);
+    console.info("[dashboard-account] 真实账户余额读取成功", {
+      assetCount: positiveBalances.length,
+      balances: Object.fromEntries(positiveBalances),
+      readAt: new Date().toISOString(),
+    });
   }
 
   // 恐惧贪婪指数是辅助项：取不到时按「无数据」处理，不让整个看板失败
@@ -148,7 +169,21 @@ async function buildReal(): Promise<DashboardData> {
         try {
           const tr = await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track);
           apiTrades.push(...tr);
+          console.info("[dashboard-trades] Binance买入成交读取成功", {
+            symbol: w.symbol,
+            count: tr.length,
+            latest: tr.slice(-10).map((trade) => ({
+              time: new Date(trade.time).toISOString(),
+              symbol: trade.symbol,
+              side: "BUY",
+              price: trade.price,
+              quantity: trade.qty,
+              feeUsdt: trade.fee,
+              orderId: trade.orderId,
+            })),
+          });
         } catch (error) {
+          console.error("[dashboard-trades] " + w.symbol + " 买入成交读取失败", error instanceof Error ? error.message : String(error));
           accountDataAvailable = false;
           accountErrors.push(
             `${w.symbol} 成交记录暂不可用：${error instanceof Error ? error.message.slice(0, 100) : String(error).slice(0, 100)}`,
