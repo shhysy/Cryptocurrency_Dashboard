@@ -1,4 +1,5 @@
 import { strategyConfig } from "@/strategy.config";
+import { trackingStart } from "@/tracking.config";
 import { isBuyAssetEligible, isSignalOnly, quote, watchlist } from "@/watchlist.config";
 import { computeCost } from "@/strategy/cost";
 import { btcMarketState, buildVerdict, evaluateCoin, isCore } from "@/strategy/engine";
@@ -80,7 +81,14 @@ export function buildDashboard(
     const weekly = raw.weekly[w.symbol] ?? [];
     const avgCost = qty > 0 ? cost.avgCost : null;
     let signal = evaluateCoin(
-      { symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades, signalOnly: isSignalOnly(w) },
+      {
+        symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested,
+        // 历史/期初持仓保留真实成本与数量，但不占用策略3.3起算后的自动买入额度。
+        strategyInvested: trades
+          .filter((t) => t.time >= Date.parse(trackingStart + "T00:00:00Z") && !t.id.startsWith("opening-"))
+          .reduce((sum, t) => sum + t.price * t.qty + t.fee, 0),
+        marketValue, buys: trades, signalOnly: isSignalOnly(w),
+      },
       ctx,
       cfg,
     );
