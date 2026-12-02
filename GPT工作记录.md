@@ -492,3 +492,13 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 本轮提交：8ed26ee89e9e3568e70364b825f26fb58b3789ad（修复模板解析）、f37585eed91de36a0bd1e57c23ab540f21ef17a3（统一凭证环境选择）、75d30e7a383d876ea90e981c161ef111c8de4181（统一邮件冷却读取）、6b4f047fc30436fa3ac8598f775875b84f832e4d（分离币安环境与Trader模式）。
 - 待本机验证：启动首行应显示 mode=production spot=production account=on；若同一 PowerShell 会话中的系统环境变量存在，凭证状态应显示 present/已读取；/api/trader-status 不应再因模板开关缺失而403；SMTP用户/收件人应从模板加载，但仍须在系统环境变量配置 SMTP_PASS。随后确认 /api/v3/account 和 /api/v3/myTrades 返回成功。
 - 当前仅完成代码修复并推送；尚未访问用户本机进程变量或Binance账户，不能宣称真实余额、成交记录、邮件投递或真实订单验收成功。
+
+
+## 2026-12-02｜Binance服务器时间同步超时与Trader状态403排查
+
+- 用户本机现已成功读取正式环境 API Key/Secret；新的失败发生在签名账户请求前置步骤 `/api/v3/time`，错误为 fetch AbortSignal timeout，尚未进入 `/api/v3/account`，因此当前不能据此判断API权限或密钥有效性。
+- 生产环境只尝试单一 `api.binance.com` 是网络容灾不足；扩展只读账户请求备用域名至 `api1/api2/api3.binance.com`，校时额外加入 `data-api.binance.vision`，均保持同一生产环境，只做幂等GET，不改变订单环境。
+- 校时单节点超时从10秒降至4.5秒，失败后继续尝试下一个只读备用域名，避免单节点长时间阻塞看板。
+- `/api/trader-status` 403 与Binance网络超时无关。路由要求 `TRADER_STATUS_API_ENABLED=1`、Host/Origin为loopback，且拒绝 forwarded/x-forwarded-* 代理头；需核对用户进程是否存在覆盖模板的 `TRADER_STATUS_API_ENABLED=0`，并确认浏览器通过 http://localhost:3000 访问而非局域网IP/反向代理。
+- 本轮提交：c294a8a569ce3c27099cb76ac90274149959e04e（增加币安只读域名容灾）、34f5fce9e9a843f2aa42d510aaea6da60307bb52（校时节点超时控制）。
+- 待本机验证：重启Next服务后确认校时能否经主域名或备用域名成功；随后必须看到 `/api/v3/account` 200，之后再验证 `/api/v3/myTrades`。若全部域名仍超时，检查本机网络/代理并配置 PROXY_URL（例如本机代理客户端实际监听地址）；不允许通过跳过校时或伪造时间偏差绕过签名安全。
