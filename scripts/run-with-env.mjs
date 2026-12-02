@@ -65,12 +65,13 @@ function loadEnvironment() {
   const mode = process.env.AUTO_TRADE_MODE ?? "off";
   const spot = process.env.BINANCE_SPOT_ENVIRONMENT ?? "unknown";
   const accountEnabled = process.env.ENABLE_ACCOUNT === "1";
-  const keyPresent = Boolean(process.env.BINANCE_API_KEY || process.env.BINANCE_TESTNET_API_KEY);
-  const secretPresent = Boolean(process.env.BINANCE_API_SECRET || process.env.BINANCE_TESTNET_API_SECRET);
+  const testnet = spot === "testnet";
+  const keyPresent = Boolean(testnet ? process.env.BINANCE_TESTNET_API_KEY : process.env.BINANCE_API_KEY);
+  const secretPresent = Boolean(testnet ? process.env.BINANCE_TESTNET_API_SECRET : process.env.BINANCE_API_SECRET);
   console.log(
     `[config] mode=${mode} spot=${spot} account=${accountEnabled ? "on" : "off"} ` +
     `apiKey=${keyPresent ? "present" : "missing"} apiSecret=${secretPresent ? "present" : "missing"} ` +
-    `source=${existsSync(localEnvPath) ? ".env" : ".env.example"}`,
+    `localEnvFile=${existsSync(localEnvPath) ? "present" : "missing"}`,
   );
 }
 
