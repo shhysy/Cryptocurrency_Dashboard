@@ -281,7 +281,10 @@ export async function runTraderCycle(
 ): Promise<TraderCycleResult> {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? (() => undefined);
-  // production 授权由启动入口 assertProductionAuthorized + isTraderOrderSubmissionAuthorized 控制
+  // 生产模式尚未完成M3-01独立验收；即使调用方绕过启动脚本，也必须在任何对账或下单动作前硬拒绝。
+  if (deps.mode === "production") {
+    throw new Error("生产模式尚未完成M3-01独立授权、自检与熔断验收，当前拒绝启动真实交易");
+  }
 
   const reconciled = await reconcileDueTasks(deps, now);
   const result: TraderCycleResult = {
