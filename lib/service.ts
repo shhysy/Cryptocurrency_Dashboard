@@ -29,6 +29,8 @@ import type { DashboardData } from "./types";
 
 const MIN = 60_000;
 const TTL = { ticker: 1 * MIN, account: 30_000, klines: 30 * MIN, trades: 60_000, fearGreed: 30 * MIN };
+// 账户诊断只展示用户指定的五种资产，避免把账户里所有币种和逐笔成交刷屏。
+const DIAGNOSTIC_ASSETS = new Set(["BTC", "PAXG", "ETH", "BNB", "UNI"]);
 
 export async function getDashboard(opts: { scenario?: string } = {}): Promise<DashboardData> {
   const forceMock = process.env.USE_MOCK === "1";
@@ -110,10 +112,11 @@ async function buildReal(): Promise<DashboardData> {
     accountErrors.push("未检测到账户 API Key；当前只显示公开真实行情，账户余额与成交记录不可用。");
   }
   if (accountDataAvailable) {
-    const positiveBalances = Object.entries(balances).filter(([, amount]) => amount > 0);
-    console.info("[dashboard-account] 真实账户余额读取成功", {
-      assetCount: positiveBalances.length,
-      balances: Object.fromEntries(positiveBalances),
+    const diagnosticBalances = Object.fromEntries(
+      Object.entries(balances).filter(([asset, amount]) => DIAGNOSTIC_ASSETS.has(asset) && amount > 0),
+    );
+    console.info("[dashboard-account] 指定币种余额读取成功", {
+      balances: diagnosticBalances,
       readAt: new Date().toISOString(),
     });
   }
@@ -164,26 +167,27 @@ async function buildReal(): Promise<DashboardData> {
       const pair = w.symbol + quote;
       const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
       weekly[w.symbol] = wk;
-      // 只有余额成功读取后才继续读取逐币成交；单个成交接口失败不应让真实行情退回示例数据。
-      if (account && accountDataAvailable) {
+      // 只有用户指定的五种资产才输出成交诊断；其他品种仍正常读取并参与看板计算。
+      if (account && accountDataAvailable && DIAGNOSTIC_ASSETS.has(w.symbol)) {
         try {
           const tr = await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track);
           apiTrades.push(...tr);
-          console.info("[dashboard-trades] Binance买入成交读取成功", {
+          console.info("[dashboard-trades] 指定币种买入成交读取成功", {
             symbol: w.symbol,
             count: tr.length,
-            latest: tr.slice(-10).map((trade) => ({
-              time: new Date(trade.time).toISOString(),
-              symbol: trade.symbol,
-              side: "BUY",
-              price: trade.price,
-              quantity: trade.qty,
-              feeUsdt: trade.fee,
-              orderId: trade.orderId,
-            })),
           });
         } catch (error) {
           console.error("[dashboard-trades] " + w.symbol + " 买入成交读取失败", error instanceof Error ? error.message : String(error));
+          accountDataAvailable = false;
+          accountErrors.push(
+            `${w.symbol} 成交记录暂不可用：${error instanceof Error ? error.message.slice(0, 100) : String(error).slice(0, 100)}`,
+          );
+        }
+      } else if (account && accountDataAvailable) {
+        try {
+          const tr = await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track);
+          apiTrades.push(...tr);
+        } catch (error) {
           accountDataAvailable = false;
           accountErrors.push(
             `${w.symbol} 成交记录暂不可用：${error instanceof Error ? error.message.slice(0, 100) : String(error).slice(0, 100)}`,
