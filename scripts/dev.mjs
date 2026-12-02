@@ -28,7 +28,11 @@ function start(name, args) {
   child.once("exit", (code, signal) => {
     children.delete(name);
     if (stopping) return;
-    if (name === "trader" && mode === "off" && code === 0 && !signal) return;
+    // Trader因STOP熔断文件或AUTO_TRADE_MODE=off而正常退出时，不应连带关闭Next看板。
+    if (name === "trader" && code === 0 && !signal) {
+      console.warn("[trader] 已正常退出；看板继续运行。若需恢复自动交易，请先处理STOP原因并重新启动。");
+      return;
+    }
     console.error(
       `[${name}] 子进程意外退出 code=${code ?? "null"} signal=${signal ?? "none"}；正在停止其他服务。`,
     );
