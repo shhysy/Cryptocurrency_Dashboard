@@ -1,5 +1,5 @@
 import type { Candle, Trade } from "@/strategy/types";
-import { isSpotOrderSubmissionEnabled, resolveServerBinanceEnvironment } from "./binance-environment";
+import { isSpotOrderSubmissionEnabled, resolvePublicMarketBases, resolveServerBinanceEnvironment } from "./binance-environment";
 import { isTraderOrderSubmissionAuthorized } from "./execution/server/auto-trade-mode";
 import { calculateLimitNotional, calculateLimitOrderPrice, floorQuantityToStep, quoteBudgetToBaseQuantity } from "./execution/server/limit-order";
 
@@ -30,10 +30,9 @@ const apiSecret = () => SPOT_ENV.apiSecret;
  * - 账户 / 成交：HMAC SHA256 签名，密钥只在服务端读取（process.env），不会进入前端包。
  * - 浏览器只读接口与服务端签名订单提交分离；提现请求不在此模块实现。
  */
-// 公开行情优先走只读行情域名 data-api.binance.vision（无需 Key，对云厂商 IP 更宽松），失败再回退
-const PUBLIC_BASES = SPOT_TESTNET
-  ? [SPOT_BASE]
-  : ["https://data-api.binance.vision", "https://api.binance.com"];
+// 签名账户/订单请求始终使用当前交易环境域名；看板行情另走正式环境公开行情域名。
+const PUBLIC_BASES = [SPOT_BASE];
+const MARKET_BASES = resolvePublicMarketBases();
 
 /** 账户余额 / 成交默认开启（需要主域名 + 签名）。设置 ENABLE_ACCOUNT=0 可关闭（如部署到受限的云环境）。 */
 export const accountEnabled = () => process.env.ENABLE_ACCOUNT !== "0";
@@ -73,6 +72,22 @@ async function publicGet<T>(path: string): Promise<T> {
     }
   }
   throw lastErr;
+}
+
+/**
+ * 看板只读市场数据固定使用币安正式环境公开接口，不随 Testnet 交易模式切换。
+ * 这样 Testnet 仍可用于模拟账户/订单，而行情、周线始终反映真实市场。
+ */
+async function marketGet<T>(path: string): Promise<T> {
+  const failures: string[] = [];
+  for (const base of MARKET_BASES) {
+    try {
+      return await getJson<T>(base + path);
+    } catch (error) {
+      failures.push(`${base}: ${error instanceof Error ? error.message.slice(0, 140) : String(error).slice(0, 140)}`);
+    }
+  }
+  throw new Error(`Binance公开行情接口全部失败：${failures.join("；")}`);
 }
 
 export interface Ticker {
@@ -182,7 +197,7 @@ export async function fetchBinanceServerTime(): Promise<{
 // ---------- 公开行情 ----------
 export async function fetchTickers(pairs: string[]): Promise<Record<string, Ticker>> {
   const symbols = encodeURIComponent(JSON.stringify(pairs));
-  const rows = await publicGet<{ symbol: string; lastPrice: string; priceChangePercent: string }[]>(
+  const rows = await marketGet<{ symbol: string; lastPrice: string; priceChangePercent: string }[]>(
     `/api/v3/ticker/24hr?symbols=${symbols}&type=MINI`,
   );
   const out: Record<string, Ticker> = {};
@@ -191,7 +206,7 @@ export async function fetchTickers(pairs: string[]): Promise<Record<string, Tick
 }
 
 export async function fetchKlines(pair: string, interval: "1w", limit: number): Promise<Candle[]> {
-  const rows = await publicGet<(string | number)[][]>(
+  const rows = await marketGet<(string | number)[][]>(
     `/api/v3/klines?symbol=${pair}&interval=${interval}&limit=${limit}`,
   );
   return rows.map((r) => ({
