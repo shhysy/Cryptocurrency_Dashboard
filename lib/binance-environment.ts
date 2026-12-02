@@ -103,6 +103,16 @@ export function isTestnetOrderSubmissionEnabled(
     : env.BINANCE_TESTNET_SELL_ENABLED === "1";
 }
 
+/** Testnet REST supports an alternate host; use it only for idempotent public/read-only GETs. */
+export function resolveServerBinanceReadBases(
+  mode: "testnet" | "production",
+  primaryBase: string,
+): readonly string[] {
+  return mode === "testnet"
+    ? [primaryBase, "https://api1.testnet.binance.vision"]
+    : [primaryBase];
+}
+
 export interface ServerSpotOrderSwitchEnvironment {
   BINANCE_TESTNET_BUY_ENABLED?: string;
   BINANCE_TESTNET_SELL_ENABLED?: string;
