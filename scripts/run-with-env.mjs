@@ -1,7 +1,7 @@
 /**
- * 加载项目唯一配置 .env.example，再执行子命令。
- * - 不使用 node --env-file（会进 NODE_OPTIONS 导致报错）
- * - 已存在的系统环境变量优先（币安 Key 等）
+ * 加载本机 .env，并以 .env.example 作为缺省模板，再执行子命令。
+ * 优先级：当前进程/系统环境变量 > .env > .env.example。
+ * 真实 API Key/Secret 只放在本机 .env，不要提交到 GitHub。
  *
  * 用法: node scripts/run-with-env.mjs <命令> [参数...]
  * 例:   node scripts/run-with-env.mjs next dev
@@ -13,31 +13,68 @@ import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const envPath = resolve(root, ".env.example");
+const examplePath = resolve(root, ".env.example");
+const localEnvPath = resolve(root, ".env");
 
-function loadEnvExample() {
-  if (!existsSync(envPath)) {
-    console.error("找不到配置文件 .env.example");
-    process.exit(1);
-  }
-  for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+function parseEnvFile(path) {
+  const values = {};
+  if (!existsSync(path)) return values;
+
+  for (const line of readFileSync(path, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    let trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    if (trimmed.startsWith("export ")) trimmed = trimmed.slice(7).trim();
     const i = trimmed.indexOf("=");
+    if (i <= 0) continue;
+
     const key = trimmed.slice(0, i).trim();
-    let val = trimmed.slice(i + 1).trim();
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1);
+    let value = trimmed.slice(i + 1).trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+
+    if ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    } else {
+      value = value.replace(/\s+#.*$/, "").trim();
     }
-    // 系统环境变量优先，不覆盖已有 Key
-    if (process.env[key] === undefined) process.env[key] = val;
+    values[key] = value;
   }
+  return values;
 }
 
-loadEnvExample();
+function loadEnvironment() {
+  if (!existsSync(examplePath)) {
+    console.error("找不到配置模板 .env.example");
+    process.exit(1);
+  }
+
+  const defaults = parseEnvFile(examplePath);
+  const local = parseEnvFile(localEnvPath);
+  const keys = new Set([...Object.keys(defaults), ...Object.keys(local)]);
+
+  for (const key of keys) {
+    // 不覆盖启动进程已有的系统环境变量；其次使用本机 .env，最后才用模板默认值。
+    if (process.env[key] !== undefined) continue;
+    if (Object.prototype.hasOwnProperty.call(local, key)) {
+      process.env[key] = local[key];
+    } else if (Object.prototype.hasOwnProperty.call(defaults, key)) {
+      process.env[key] = defaults[key];
+    }
+  }
+
+  const mode = process.env.AUTO_TRADE_MODE ?? "off";
+  const spot = process.env.BINANCE_SPOT_ENVIRONMENT ?? "unknown";
+  const accountEnabled = process.env.ENABLE_ACCOUNT === "1";
+  const keyPresent = Boolean(process.env.BINANCE_API_KEY || process.env.BINANCE_TESTNET_API_KEY);
+  const secretPresent = Boolean(process.env.BINANCE_API_SECRET || process.env.BINANCE_TESTNET_API_SECRET);
+  console.log(
+    `[config] mode=${mode} spot=${spot} account=${accountEnabled ? "on" : "off"} ` +
+    `apiKey=${keyPresent ? "present" : "missing"} apiSecret=${secretPresent ? "present" : "missing"} ` +
+    `source=${existsSync(localEnvPath) ? ".env" : ".env.example"}`,
+  );
+}
+
+loadEnvironment();
 
 const args = process.argv.slice(2);
 if (args.length === 0) {
