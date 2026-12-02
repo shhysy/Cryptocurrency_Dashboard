@@ -471,3 +471,13 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 账户余额缓存缩短至30秒，买入成交缓存缩短至60秒，提升终端数据刷新及时性，同时避免每次页面轮询都直接请求交易所。
 - 注意：此处日志输出发生在 Next.js 服务端终端窗口，不会显示在浏览器 DevTools Console；密钥本身绝不打印。
 - 代码提交：2ee7a537a875a506c1ba83b97b2124257b99f7c0、23c7dd7632bbd198a41f8981078fa54b44aafb6c，以及缓存周期提交待回填。
+
+
+## 2026-12-02｜建立运行时环境变量读取函数（Binance + 邮件）
+
+- 新增 `lib/server-env.ts`：`getRuntimeEnv()`、`getBinanceCredentials()`、`getMailConfig()`，每次调用都直接读取当前 Node `process.env`，不在模块加载时缓存 Key/Secret 或邮件凭证。
+- `lib/binance.ts` 的签名账户请求、Key/Secret 状态诊断改为调用 `getBinanceCredentials()`；交易环境的 endpoint 仍按进程启动时配置选择，修改交易环境后需重启服务。
+- `lib/mail-notify.ts` 的 SMTP 主机、端口、用户、授权码、收件人、发件人、邮件开关、评分门槛、冷却时间均统一通过 `getMailConfig()` 每次获取。
+- `.env.example` 删除空的 Binance Key/Secret 字段，明确敏感凭证只通过系统环境变量提供。
+- 安全原则：控制台仅输出 Key/Secret 是否存在，不输出实际值；真实账户余额和成交日志仅打印账户数据，不打印凭证。
+- 本轮提交：0682d3eca8b263478dbb61af45d9327e9653d252（读取函数）、aac530d50ee041a328225021dc8e36d56b4ddd73（Binance调用）、b0270bdc7321381b566f523fd37996e4c392e13d（邮件调用）、325e5075cbf6b8cde53c18170b93752d38b15269（模板）、91f859866c281dba3ee40a0ffb723041a3b75820（状态读取修正）。\n
