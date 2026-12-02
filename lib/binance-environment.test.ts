@@ -209,6 +209,9 @@ describe("Binance read-only endpoint fallback", () => {
   it("does not change production read endpoints", () => {
     expect(resolveServerBinanceReadBases("production", "https://api.binance.com")).toEqual([
       "https://api.binance.com",
+      "https://api1.binance.com",
+      "https://api2.binance.com",
+      "https://api3.binance.com",
     ]);
   });
 });
@@ -232,9 +235,7 @@ describe("Binance server-time fallback isolation", () => {
       "https://api.binance.com",
     ])).toEqual([
       "https://api.binance.com",
-      "https://api1.binance.com",
-      "https://api2.binance.com",
-      "https://api3.binance.com",
+      "https://data-api.binance.vision",
     ]);
   });
 });
