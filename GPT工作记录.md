@@ -502,3 +502,16 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - `/api/trader-status` 403 与Binance网络超时无关。路由要求 `TRADER_STATUS_API_ENABLED=1`、Host/Origin为loopback，且拒绝 forwarded/x-forwarded-* 代理头；需核对用户进程是否存在覆盖模板的 `TRADER_STATUS_API_ENABLED=0`，并确认浏览器通过 http://localhost:3000 访问而非局域网IP/反向代理。
 - 本轮提交：c294a8a569ce3c27099cb76ac90274149959e04e（增加币安只读域名容灾）、34f5fce9e9a843f2aa42d510aaea6da60307bb52（校时节点超时控制）。
 - 待本机验证：重启Next服务后确认校时能否经主域名或备用域名成功；随后必须看到 `/api/v3/account` 200，之后再验证 `/api/v3/myTrades`。若全部域名仍超时，检查本机网络/代理并配置 PROXY_URL（例如本机代理客户端实际监听地址）；不允许通过跳过校时或伪造时间偏差绕过签名安全。
+
+
+## 2026-12-02｜按用户要求统一为单一配置来源并默认使用Spot Testnet
+
+- 用户再次明确配置边界：**只保留一套配置**；Binance Key/Secret 与全部邮件配置使用 Windows 系统/进程环境变量；其余所有非敏感配置统一从仓库根目录 `.env.example` 读取，不创建或读取 `.env`、`.env.local`。
+- 修正 `scripts/run-with-env.mjs`：模板中的非敏感配置无条件写入子进程环境，确保 `.env.example` 是唯一真源；过滤所有 `SMTP_*`、`MAIL_*` 以及成交/故障邮件开关，不从模板注入；启动诊断仅显示当前模式和凭证是否存在，不打印密钥。
+- `.env.example` 默认设置 `AUTO_TRADE_MODE=testnet`、`BINANCE_SPOT_ENVIRONMENT=testnet`、`ENABLE_ACCOUNT=1`；测试网 BUY/SELL 默认仍关闭。非敏感代理、Trader、看板及订单开关仍在此模板维护。
+- `lib/server-env.ts` 仅根据 `BINANCE_SPOT_ENVIRONMENT` 选择凭证：testnet只读 `BINANCE_TESTNET_API_KEY/SECRET`，production只读 `BINANCE_API_KEY/SECRET`，不存在跨环境回退。邮件配置的SMTP主机、端口、用户、授权码、收发件人、通知门槛/冷却/开关均只读进程环境变量。
+- 新增 `lib/server-env.test.ts`：覆盖测试网Key优先、测试网缺Key不回退主网、主网只读主网Key、邮件配置从进程环境读取。
+- 更新 `docs/运维手册.md`：删除复制/维护 `.env.local` 的旧说明，统一改为唯一模板和Windows环境变量操作说明。
+- 修改文件：`scripts/run-with-env.mjs`、`.env.example`、`lib/server-env.ts`、`lib/server-env.test.ts`、`docs/运维手册.md`。
+- 提交记录：`75528ced5515df84716e1dbf705129ec083531fc`（启动器过滤敏感配置）、`917aa7bde54920d72cbefcb681383978ab960cb6`（模板唯一真源）、`4c23ece645af720a61f2710b257158d9c03cc2ff`（模板默认测试网）、`92c29295447f6e8beefc1bcab485fa84b94e45b7`（服务端凭证及邮件环境变量）、`fd162cab482a3f18fcd3598f984367f029782d10`（新增环境隔离测试）、`432c58706eaee84df18810174fe6e7f81e272d71`（更新运维手册）。
+- 验收状态：代码已推送至 `gpt`；本轮尚未在本机运行 Vitest/typecheck/build，也未访问用户本机环境变量或测试网账户，CI状态待核实。**不得声称测试网账户读取或真实测试网订单已验收。**
