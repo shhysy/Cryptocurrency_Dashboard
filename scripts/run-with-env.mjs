@@ -54,7 +54,7 @@ function loadEnvironment() {
 
   for (const key of keys) {
     // 不覆盖启动进程已有的系统环境变量；其次使用本机 .env，最后才用模板默认值。
-    if (process.env[key] !== undefined) continue;
+    if (process.env[key] !== undefined && process.env[key] !== "") continue;
     if (Object.prototype.hasOwnProperty.call(local, key)) {
       process.env[key] = local[key];
     } else if (Object.prototype.hasOwnProperty.call(defaults, key)) {
