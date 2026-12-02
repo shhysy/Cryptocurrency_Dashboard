@@ -293,10 +293,12 @@ function planBuy(c: Ctx): Action {
 
   let amount = plannedUsdt;
   if (executable) {
-    const remainingCap = Math.max(0, profile.capUsdt - input.invested);
+    // 单币额度只统计策略起算日之后的真实投入；期初导入持仓仅用于成本/仓位，不占用新策略预算。
+    const investedForCap = input.strategyInvested ?? input.invested;
+    const remainingCap = Math.max(0, profile.capUsdt - investedForCap);
     if (remainingCap < amount) {
       amount = remainingCap;
-      limits.push(`单币累计成本上限（单币成本上限）${usd(profile.capUsdt)}，已投入 ${usd(input.invested)}`);
+      limits.push(`单币累计成本上限（单币成本上限）${usd(profile.capUsdt)}，策略期已投入 ${usd(investedForCap)}`);
     }
     if (amount < cfg.minOrderUsdt) {
       blocked.push(`单币额度剩余 ${usd(amount)}，低于最小下单额 ${usd(cfg.minOrderUsdt)}`);
