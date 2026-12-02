@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { SellEventRecord } from "../sell-store.browser";
 import type { TradeLedgerEntry } from "../types";
+import { resolveTraderPaths } from "./trader-paths";
 
 export interface TraderStatusSnapshot {
   generatedAt: number;
@@ -131,9 +132,13 @@ export async function readTraderStatusSnapshot(options: {
   stopPath?: string;
   mode?: string;
 } = {}): Promise<TraderStatusSnapshot> {
-  const dbPath = resolve(options.dbPath ?? process.env.TRADER_DB_PATH ?? "data/trader.db");
-  const lockPath = resolve(options.lockPath ?? process.env.TRADER_LOCK_PATH ?? "data/trader.lock");
-  const stopPath = resolve(options.stopPath ?? "data/STOP");
+  const modeValue = options.mode ?? process.env.AUTO_TRADE_MODE ?? "off";
+  const mode = modeValue === "off" || modeValue === "dry-run" ||
+    modeValue === "testnet" || modeValue === "production" ? modeValue : "unknown";
+  const paths = resolveTraderPaths(modeValue);
+  const dbPath = resolve(options.dbPath ?? paths.dbPath);
+  const lockPath = resolve(options.lockPath ?? paths.lockPath);
+  const stopPath = resolve(options.stopPath ?? paths.stopPath);
   const [trader, stopFile, dbStat] = await Promise.all([
     readTraderLock(lockPath),
     stat(stopPath).then(() => true).catch((error) =>
@@ -141,10 +146,6 @@ export async function readTraderStatusSnapshot(options: {
     ),
     stat(dbPath).catch(() => null),
   ]);
-
-  const modeValue = options.mode ?? process.env.AUTO_TRADE_MODE ?? "off";
-  const mode = modeValue === "off" || modeValue === "dry-run" ||
-    modeValue === "testnet" || modeValue === "production" ? modeValue : "unknown";
 
   const base: TraderStatusSnapshot = {
     generatedAt: Date.now(),
@@ -275,7 +276,7 @@ export interface TraderStrategyHistory {
  * any read/schema/row-integrity error throws so strategy execution can fail closed.
  */
 export async function readTraderStrategyHistory(options: { dbPath?: string } = {}): Promise<TraderStrategyHistory | null> {
-  const dbPath = resolve(options.dbPath ?? process.env.TRADER_DB_PATH ?? "data/trader.db");
+  const dbPath = resolve(options.dbPath ?? resolveTraderPaths(process.env.AUTO_TRADE_MODE ?? "off").dbPath);
   const file = await stat(dbPath).catch(() => null);
   if (!file?.isFile()) return null;
 
