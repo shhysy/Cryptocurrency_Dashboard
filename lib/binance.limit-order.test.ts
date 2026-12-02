@@ -46,6 +46,7 @@ describe("Trader自动订单使用LIMIT GTC", () => {
     vi.resetModules();
     vi.unstubAllEnvs();
     vi.stubEnv("AUTO_TRADE_MODE", "testnet");
+    vi.stubEnv("BINANCE_SPOT_ENVIRONMENT", "testnet");
     vi.stubEnv("BINANCE_TESTNET_API_KEY", "SIMULATED_TESTNET_KEY");
     vi.stubEnv("BINANCE_TESTNET_API_SECRET", "SIMULATED_TESTNET_SECRET");
     vi.stubEnv("ENABLE_ACCOUNT", "1");
