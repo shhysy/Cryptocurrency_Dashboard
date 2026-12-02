@@ -168,6 +168,18 @@ describe("头仓", () => {
     expect(s.tag).toBe("暂缓");
     expect(s.action.blocked.join()).toContain("未企稳");
   });
+  it("关闭企稳开关后，分数达标即可买入，不再受企稳项数限制", () => {
+    vi.stubEnv("STABILITY_SIGNAL_ENABLED", "false");
+    try {
+      const s = evaluateCoin(coin(falling()), ctx({ fearGreed: 10 }));
+      expect(s.score).toBe(83);
+      expect(s.metrics.stabilitySignalEnabled).toBe(false);
+      expect(s.tag).not.toBe("暂缓");
+      expect(s.action.blocked.join()).not.toContain("未企稳");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("分数低于买入门槛 -> 观望，并写明原因", () => {
     const s = evaluateCoin(coin(calm()), ctx());
     expect(s.tag).toBe("观望");
