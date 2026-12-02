@@ -102,7 +102,7 @@ export interface CoinSignal {
     stableCount: number | null;
     stabilized: boolean | null;
     stableItems: boolean[];
-    stabilitySignalEnabled: boolean;
+    stabilitySignalEnabled?: boolean;
     btcState: MarketState | null;
     returnPct: number | null;
   };
