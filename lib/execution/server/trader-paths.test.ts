@@ -22,6 +22,7 @@ describe("Trader环境数据隔离", () => {
 
   it("显式路径配置优先于环境默认路径", () => {
     expect(resolveTraderPaths("production", {
+      NODE_ENV: "test",
       TRADER_DB_PATH: "custom/live.db",
       TRADER_LOCK_PATH: "custom/live.lock",
       TRADER_TRADE_LEDGER_CSV: "custom/live.csv",
