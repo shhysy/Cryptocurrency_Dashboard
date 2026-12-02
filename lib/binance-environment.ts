@@ -113,6 +113,20 @@ export function resolveServerBinanceReadBases(
     : [primaryBase];
 }
 
+/**
+ * Server clock endpoints used only to sign Testnet requests.
+ * Binance timestamps are epoch milliseconds; the production public time endpoint
+ * is a read-only clock fallback and is never used for Testnet account/order data.
+ */
+export function resolveServerTimeBases(
+  mode: "testnet" | "production",
+  readBases: readonly string[],
+): readonly string[] {
+  return mode === "testnet"
+    ? [...readBases, "https://api.binance.com"]
+    : [...readBases];
+}
+
 export interface ServerSpotOrderSwitchEnvironment {
   BINANCE_TESTNET_BUY_ENABLED?: string;
   BINANCE_TESTNET_SELL_ENABLED?: string;
