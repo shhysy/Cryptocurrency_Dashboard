@@ -549,3 +549,14 @@ HEAD `c1be2e818a52a88a3b6a26bc18e1932f71aa84e7`，Run `44919199265`成功：81 f
 8. 用户不要求72小时连续运行；生产模式继续硬拒绝。
 
 GPT新增测试HEAD 8539ac4a743d1184a87d6f81bc29e8673129e732，Run 44923502732成功：81文件/581测试，typecheck/build通过。移除SMTP实投测试脚本后的HEAD 2b125fed81cec1a925c2a1173386caedbdc41689，Run 44923582790成功：81文件/581测试，typecheck/build通过。后续请在最新HEAD完成独立复核并记录证据。
+
+
+## 2026-12-02｜修复测试网账户 502 连带导致真实行情降级
+
+- 用户反馈看板仍报错：`Binance 502 [testnet.binance.vision/api/v3/time]`，并在 `GET /api/dashboard 200` 后显示示例数据。
+- 进一步定位：现货行情已使用正式环境公开行情域名，但 `ENABLE_ACCOUNT=1` 时账户余额读取调用 `signedGet → serverNow → publicGet(/api/v3/time)`，该校时请求仍走测试网；原 `Promise.all` 将公开行情与账户余额强绑定，账户测试网 502 会丢弃已成功的真实行情。
+- 修改 `lib/service.ts`：只有显式 `USE_MOCK=1` 才强制示例数据；无账户 Key 时仍可加载公开真实行情。公开行情与账户余额改为隔离结算，行情成功、账户失败时继续构建真实行情看板，账户余额置空且 `accountKnown=false`，不伪造余额或成交。
+- 逐币成交读取失败也改为账户数据局部降级，不再连带回退整页示例数据；失败原因写入说明。
+- 新增 `lib/dashboard-source-settlement.ts` 及 3 项回归测试：账户失败保留真实行情、行情失败仍应报错、两路成功正常返回。
+- 本轮提交：`6d5d5fd95a9b2c4663f8af873e8a86010f5514b4`（服务层隔离）、`8f9ca948e5dde4c378b2538d90dc05c92f9a3b69`（隔离工具）、`289a58c4c6375ca4ae9e704a9e047b158f7ae8da`（回归测试）。
+- 验收边界：当前修复针对账户 Testnet 502 不应阻断公开真实行情；仍需检查最新 GitHub Actions，并由用户本机拉取最新 `gpt` 分支后确认真实行情显示。账户余额/成交读取若 Testnet 仍 502，会明确不可用；不会将测试网账户数据伪装成真实账户数据。
