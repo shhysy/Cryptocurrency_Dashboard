@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertSimpleEarnSupported, resolveBinanceSpotEnvironment, resolveBinanceSpotSubmissionSwitches, resolveServerBinanceReadBases } from "./binance-environment";
+import { assertSimpleEarnSupported, resolveBinanceSpotEnvironment, resolveBinanceSpotSubmissionSwitches, resolveServerBinanceReadBases, resolveServerTimeBases } from "./binance-environment";
 
 describe("Binance Spot environment isolation", () => {
   it("selects the Spot Testnet endpoint and only testnet credentials", () => {
@@ -210,5 +210,25 @@ describe("Binance read-only endpoint fallback", () => {
     expect(resolveServerBinanceReadBases("production", "https://api.binance.com")).toEqual([
       "https://api.binance.com",
     ]);
+  });
+});
+
+
+describe("Binance server-time fallback isolation", () => {
+  it("uses production public time only after Testnet read hosts fail", () => {
+    expect(resolveServerTimeBases("testnet", [
+      "https://testnet.binance.vision",
+      "https://api1.testnet.binance.vision",
+    ])).toEqual([
+      "https://testnet.binance.vision",
+      "https://api1.testnet.binance.vision",
+      "https://api.binance.com",
+    ]);
+  });
+
+  it("never adds another environment as a production clock fallback", () => {
+    expect(resolveServerTimeBases("production", [
+      "https://api.binance.com",
+    ])).toEqual(["https://api.binance.com"]);
   });
 });
