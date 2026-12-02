@@ -45,6 +45,8 @@ export async function getDashboard(opts: { scenario?: string } = {}): Promise<Da
     throw new Error(`真实市场数据暂不可用：${message}`);
   }
 
+}
+
 function buildMock_(scenario?: string): DashboardData {
   const { raw, scenario: sc } = buildMock(scenario);
   return buildDashboard(raw, { source: "mock", updatedAt: Date.now(), scenario: sc });
