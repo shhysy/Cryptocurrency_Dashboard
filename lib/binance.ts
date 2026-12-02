@@ -145,6 +145,17 @@ export function hasCredentials() {
   return Boolean(apiKey() && apiSecret());
 }
 
+/** 仅返回凭证存在状态，绝不返回或记录密钥内容。 */
+export function getBinanceCredentialStatus() {
+  return {
+    environment: SPOT_ENV.mode,
+    apiKeyPresent: Boolean(apiKey()),
+    apiSecretPresent: Boolean(apiSecret()),
+    accountEnabled: accountEnabled(),
+    credentialSource: "process-environment" as const,
+  };
+}
+
 async function hmacHex(secret: string, message: string) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -195,10 +206,15 @@ async function signedGet<T>(path: string, params: Record<string, string | number
   let lastError: unknown;
   // 仅对签名 GET 读取请求使用测试网备用域名；订单 POST 不走此重试路径。
   for (const base of SIGNED_READ_BASES) {
+    const startedAt = Date.now();
     try {
-      return await getJson<T>(`${base}${path}?${qs}&signature=${signature}`, { "X-MBX-APIKEY": key });
+      const result = await getJson<T>(base + path + "?" + qs + "&signature=" + signature, { "X-MBX-APIKEY": key });
+      console.info("[binance-auth] GET " + path + " -> 200 (" + (Date.now() - startedAt) + "ms) env=" + SPOT_ENV.mode);
+      return result;
     } catch (error) {
       lastError = error;
+      const message = error instanceof Error ? error.message.slice(0, 220) : "unknown error";
+      console.error("[binance-auth] GET " + path + " -> FAILED (" + (Date.now() - startedAt) + "ms) env=" + SPOT_ENV.mode + ": " + message);
     }
   }
   throw lastError;
