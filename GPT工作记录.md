@@ -526,3 +526,15 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 已修正 lib/binance.limit-order.test.ts，测试显式设置两个环境变量；修正 lib/binance-environment.test.ts，断言与当前只读备用域名列表一致。没有放宽订单授权，也没有更改交易端点或生产安全逻辑。
 - 最终代码HEAD：d40ff1c7b5eafda29cb2cad3e7c4dbee0584d281。GitHub Actions Run 46842757014 成功：85个测试文件、599项测试全部通过；TypeScript typecheck通过；Next.js production build通过。
 - 仍待用户本机设置/确认测试网Key后实测：测试网 /api/v3/time、/api/v3/account、/api/v3/myTrades 以及用户明确授权的测试网订单。CI通过不代表Binance测试网真实网络或账户验收通过。
+
+
+## 2026-12-02｜修复策略评分配置与买入企稳门槛
+
+- 复核发现：`STABILITY_SIGNAL_ENABLED=false` 原本不仅关闭企稳加分，还会跳过买入与备用金独立企稳门槛；这与配置注释和策略风控语义不符。
+- 已修复 `strategy/engine.ts`：企稳开关只控制机会指数中的企稳分贡献；买入仍需核心至少2项、山寨至少3项企稳，备用金仍需至少2项企稳。
+- 复核 `docs/策略3.3/策略3.3用户确认决策.md` 后，发现代码C2评分档位与已确认值不一致；已修正MA为30/24/18/12/6，恐惧贪婪为30/25/20/10/5（阈值10/15/25/35/40）。
+- 将买入分数门槛、企稳项数和MA/F&G评分档位放入唯一非敏感配置模板 `.env.example`；`strategy.config.ts` 读取对应配置，默认值保持策略3.3用户确认值。邮件 `MAIL_MIN_SCORE_CORE/ALT` 仍只用于邮件通知，不参与买卖决策。
+- 卖出继续独立执行策略3.3止盈、指标止盈、追踪止损和底仓减仓条件，不受买入分数门槛拦截。
+- 修改文件：`.env.example`、`strategy.config.ts`、`strategy/engine.ts`、`strategy/engine.test.ts`、`docs/策略3.3/策略3.3规则实现矩阵.md`、`GPT工作记录.md`。
+- 回归测试更新：关闭企稳加分但未企稳时仍应阻断买入；C2 MA/F&G档位断言同步修正。测试、typecheck、build尚待最新GitHub Actions结果。
+- 代码提交：`4d18de0`、`af53b04`、`b1c375b`、`650e914`；文档更新提交：`36a3861834b4e44159a00496a247c1023f2d43b9`（评分注释）、`18bac7c95723a4a8b2ad8dd5026c3fab7c3f2bf5`（规则矩阵）。
