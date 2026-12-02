@@ -276,7 +276,7 @@ function Indicators({ sig, price }: { sig: CoinSignal; price: number }) {
         </span>
         <span>{sig.group === "core" ? "积极型" : "保守型"}</span>
       </div>
-      <ScoreBar score={sig.score} group={sig.group} max={cfg.scoreMax} />
+      <ScoreBar score={sig.score} group={sig.group} threshold={sig.buyThreshold} max={cfg.scoreMax} />
       <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
         {items.map((it) => (
           <li key={it.label} className="flex items-center justify-between gap-2" title={it.hint}>
