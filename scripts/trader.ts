@@ -86,15 +86,16 @@ async function main(): Promise<void> {
     Number.isSafeInteger(failThreshold) && failThreshold > 0 ? failThreshold : 5,
   );
 
-  if (mode === "production") {
-    throw new Error("生产模式尚未完成独立验收；当前明确拒绝真实资金交易");
-  }
-  if (mode === "testnet") {
-    if (getServerBinanceSpotMode() !== "testnet") {
-      throw new Error("AUTO_TRADE_MODE=testnet时，BINANCE_SPOT_ENVIRONMENT必须为testnet");
+  // production 仅要求 I_UNDERSTAND_LIVE_TRADING=yes（见 assertProductionAuthorized）
+  if (mode === "testnet" || mode === "production") {
+    if (mode === "testnet" && getServerBinanceSpotMode() !== "testnet") {
+      throw new Error("AUTO_TRADE_MODE=testnet时，交易所环境必须为testnet");
+    }
+    if (mode === "production" && getServerBinanceSpotMode() !== "production") {
+      throw new Error("AUTO_TRADE_MODE=production时，交易所环境必须为production");
     }
     if (process.env.ENABLE_ACCOUNT === "0" || !hasCredentials()) {
-      throw new Error("Testnet自动交易需要启用账户读取并配置专用Testnet Key/Secret");
+      throw new Error("自动交易需要 ENABLE_ACCOUNT=1 并配置对应环境的 API Key/Secret");
     }
   }
 
