@@ -557,3 +557,12 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 修改文件：`.env.example`、`scripts/run-with-env.mjs`、`项目规则.md`、`docs/运维手册.md`、`GPT工作记录.md`。
 - 提交记录：`04ce637d91bc6a2770fbc954304c4431920825c6`（启动器来源调整）、`c7ee73bc292730e4e3b649b0207f1022dfa73e1a`（邮件非敏感配置模板）、`0fdccb45bf78ef52e8ac3bbc88bed7e4143a6cf9`（项目规则）、`de8a31a6bbfbb717a1ef481f02b0c3a1fd4e0e97`（运维手册）。
 - 验收边界：尚未在本机运行 Vitest/typecheck/build 或真实 SMTP 投递；必须以最新 GitHub Actions 状态为准。用户只需在 PowerShell/Windows 环境变量中设置 `SMTP_PASS`，然后完全退出并重启 Next.js 进程，新的进程才能继承授权码。`MAIL_MIN_SCORE_CORE/ALT=20` 仍仅用于邮件提醒，不影响策略买入/卖出门槛。
+
+
+## 2026-12-02｜修复根布局主题脚本错误并精简币种诊断输出
+
+- 修复 `app/layout.tsx`：将 `next/script` 的 `beforeInteractive` 主题初始化脚本放入根布局真实的 `<head>` 内，避免脚本位于 `<head />` 与 `<body>` 之间导致 Next.js 16.4.6 报“Cannot render a sync or defer <script> outside the main document”错误；保留原主题初始化逻辑。
+- 精简 `lib/service.ts` 的服务端账户诊断：余额日志只显示 BTC、PAXG、ETH、BNB、UNI；逐币成交日志只对这五种资产显示简要数量，不再打印全部币种余额和最近十笔成交明细。其他资产仍正常读取并参与看板计算，不影响策略和账户数据。
+- 提交：`720bc1835b49475c5c6f1432f2e1fd773f085757`（修复根布局主题脚本位置）；`3ecbf8c8c1d1493c50d9c194a9752c1e5c7c09ae`（精简账户币种与成交诊断日志）。
+- CI：以上两个提交对应的 GitHub Actions 运行已触发，当前状态待完成；不得将前一提交或旧CI结果视为本轮最终验收。
+- 本轮尚未在用户本机启动 Next.js 验证浏览器/终端输出；需拉取 `gpt` 最新代码后重启服务确认。
