@@ -92,6 +92,7 @@ export interface CoinSignal {
   kind: VerdictKind;
   tag: CoinTag;
   score: number; // 机会指数 0-scoreMax（默认 100）
+  buyThreshold: number; // 当前资产组实际自动买入门槛
   breakdown: ScoreBreakdown;
   reasons: Reason[];
   action: Action;
