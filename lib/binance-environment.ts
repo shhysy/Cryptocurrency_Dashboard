@@ -108,9 +108,10 @@ export function resolveServerBinanceReadBases(
   mode: "testnet" | "production",
   primaryBase: string,
 ): readonly string[] {
-  return mode === "testnet"
+  const candidates = mode === "testnet"
     ? [primaryBase, "https://api1.testnet.binance.vision"]
-    : [primaryBase];
+    : [primaryBase, "https://api1.binance.com", "https://api2.binance.com", "https://api3.binance.com"];
+  return [...new Set(candidates)];
 }
 
 /**
@@ -122,9 +123,10 @@ export function resolveServerTimeBases(
   mode: "testnet" | "production",
   readBases: readonly string[],
 ): readonly string[] {
+  // 校时是签名账户请求的前置步骤；多域名只做只读GET容灾，不改变账户/订单环境。
   return mode === "testnet"
-    ? [...readBases, "https://api.binance.com"]
-    : [...readBases];
+    ? [...new Set([...readBases, "https://api.binance.com", "https://data-api.binance.vision"])]
+    : [...new Set([...readBases, "https://data-api.binance.vision"])];
 }
 
 export interface ServerSpotOrderSwitchEnvironment {
