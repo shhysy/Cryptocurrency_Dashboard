@@ -16,10 +16,11 @@ const themeInit = `(function(){try{var t=localStorage.getItem("theme");if(t!=="l
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN" suppressHydrationWarning>
-      <head />
-      <Script id="theme-init" strategy="beforeInteractive">
-        {themeInit}
-      </Script>
+      <head>
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInit}
+        </Script>
+      </head>
       <body>{children}</body>
     </html>
   );
