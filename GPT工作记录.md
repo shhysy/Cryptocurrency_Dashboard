@@ -450,3 +450,13 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 后续补强：启动诊断按当前 Spot 环境分别检查对应凭证（生产只看 BINANCE_API_KEY/SECRET，测试网只看 BINANCE_TESTNET_API_KEY/SECRET），避免另一环境的 Key 造成误报；Trader 现要求 ENABLE_ACCOUNT 必须精确等于 1，而不只是“未设置为 0”。提交：bc57bb7fcd606b7db2f4b20d5ced657c4404f20d、0a62ef68c79b2899e9795e818126e726e2a1cf0d。
 
 - CI日志进一步发现 scripts/trader.ts 原有一处 syncRealTradeLedgerCsv 调用漏传 ledgerCsvPath，导致 typecheck 报 TS2554；已补齐 paths.ledgerCsvPath，提交 64413636ba5518f6418b45c7bf3fded5660cc522。修复后的新CI需以最新HEAD结果为准。
+
+
+## 2026-12-02｜统一为单一 .env.example + 系统环境变量凭证
+
+- 按用户最新要求，项目只保留根目录 `.env.example` 作为非敏感配置模板；不再要求创建/维护 `.env`、`.env.local` 等文件。
+- `BINANCE_API_KEY`、`BINANCE_API_SECRET`（正式环境）及 `BINANCE_TESTNET_API_KEY`、`BINANCE_TESTNET_API_SECRET`（测试网）只从 Node 进程继承的系统/进程环境变量读取。统一启动器明确跳过所有凭证变量，不从配置文件载入，也不打印凭证值，只打印 present/missing。
+- 看板 `npm run dev` 与本地 Trader `npm run trader` 继续经过同一启动器，使用相同环境变量。正式模式由 `AUTO_TRADE_MODE=production` / `BINANCE_SPOT_ENVIRONMENT=production` 选择，账户读取需 `ENABLE_ACCOUNT=1`，生产 Trader 需 `I_UNDERSTAND_LIVE_TRADING=yes`。
+- `.env.example` 删除空白的 Binance Key/Secret 项；README 增加 Windows 环境变量说明。仓库根目录当前只有 `.env.example` 作为环境配置文件，没有提交其他 `.env*` 文件。
+- 真实账户数据读取依赖正式 Key 具有 Spot 读取权限；历史买入记录依赖 `myTrades` 读取权限。当前无法从 GitHub 远程环境访问用户 Windows 的私有环境变量或 Binance 账户，不能宣称余额/成交已经实测成功，也未提交真实订单。
+- 提交：bceec0dd446753a725889c49ed54e64c67fca6f2（启动器仅系统环境变量读取密钥）；4dc99f51650c59383a9f5d2a16263d881eda865b（模板删除密钥字段）；0dc24ff3dfa7545f8e2dffb262b3418a9a24c8aa（README配置说明）。
