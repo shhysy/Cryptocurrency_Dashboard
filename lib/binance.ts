@@ -152,7 +152,7 @@ export function getBinanceCredentialStatus() {
     environment: SPOT_ENV.mode,
     apiKeyPresent: Boolean(apiKey()),
     apiSecretPresent: Boolean(apiSecret()),
-    accountEnabled: accountEnabled(),
+    accountEnabled: getBinanceCredentials().accountEnabled,
     credentialSource: "process-environment" as const,
   };
 }
