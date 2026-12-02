@@ -4,9 +4,9 @@ export function getRuntimeEnv(name: string, fallback = ""): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
 }
 
-/** Binance 账户凭证环境只由 BINANCE_SPOT_ENVIRONMENT 决定，不与 Trader 开关混用。 */
+/** Binance 账户凭证环境只由唯一配置模板中的 BINANCE_SPOT_ENVIRONMENT 决定。 */
 export function getBinanceCredentials() {
-  const mode = getRuntimeEnv("BINANCE_SPOT_ENVIRONMENT", "production");
+  const mode = getRuntimeEnv("BINANCE_SPOT_ENVIRONMENT", "testnet");
   if (mode !== "testnet" && mode !== "production") {
     throw new Error("BINANCE_SPOT_ENVIRONMENT 只能是 testnet 或 production");
   }
@@ -23,10 +23,11 @@ export function getBinanceCredentials() {
   };
 }
 
+/** 邮件账号、服务器、收件人及邮件行为参数全部只从系统/进程环境变量读取。 */
 export function getMailConfig() {
   const user = getRuntimeEnv("SMTP_USER");
   return {
-    host: getRuntimeEnv("SMTP_HOST", "smtp.qq.com"),
+    host: getRuntimeEnv("SMTP_HOST"),
     port: Number(getRuntimeEnv("SMTP_PORT", "465")),
     user,
     pass: getRuntimeEnv("SMTP_PASS"),
@@ -36,6 +37,6 @@ export function getMailConfig() {
     minScoreCore: Number(getRuntimeEnv("MAIL_MIN_SCORE_CORE", "55")),
     minScoreAlt: Number(getRuntimeEnv("MAIL_MIN_SCORE_ALT", "75")),
     requireStable: getRuntimeEnv("MAIL_REQUIRE_STABLE") === "1",
-    cooldownHours: Number(getRuntimeEnv("MAIL_COOLDOWN_HOURS", "24")),
+    cooldownHours: Number(getRuntimeEnv("MAIL_COOLDOWN_HOURS", "12")),
   };
 }
