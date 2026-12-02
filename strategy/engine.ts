@@ -159,7 +159,7 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const { kind, tag } = classify(action, score, profile);
 
   return {
-    symbol: input.symbol, group, kind, tag, score, breakdown, reasons, action,
+    symbol: input.symbol, group, kind, tag, score, buyThreshold: profile.minScore, breakdown, reasons, action,
     metrics: { weeklyRsi, ma200, fearGreed: fg, stableCount, stabilized: stableCount === null ? null : stabilized, stableItems: items ?? [false, false, false], stabilitySignalEnabled, btcState: ctx.btcState, returnPct },
   };
 }
@@ -247,7 +247,7 @@ function planBuy(c: Ctx): Action {
   if (ctx.btcState === null) blocked.push("BTC 市场状态无法判断");
   if (score < profile.minScore) return none({ notes: [`分数 ${score} 低于${profile.label}买入门槛 ${profile.minScore}`] });
   if (overheat) blocked.push("市场过热，暂停买入");
-  if (!stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
+  if (isStabilitySignalEnabled() && !stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
   if (group === "alt" && profile.bearBlocks && ctx.btcState === "bear") blocked.push("BTC 熊市，山寨币禁止新增");
 
   const real = input.buys.filter((t) => !isSynthetic(t)).sort((a, b) => a.time - b.time);
