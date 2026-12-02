@@ -85,7 +85,7 @@ export function buildDashboard(
         symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested,
         // 历史/期初持仓保留真实成本与数量，但不占用策略3.3起算后的自动买入额度。
         strategyInvested: trades
-          .filter((t) => t.time >= Date.parse(trackingStart + "T00:00:00Z") && !t.id.startsWith("opening-"))
+          .filter((t) => t.time >= Date.parse(trackingStart + "T00:00:00+08:00") && !t.id.startsWith("opening-"))
           .reduce((sum, t) => sum + t.price * t.qty + t.fee, 0),
         marketValue, buys: trades, signalOnly: isSignalOnly(w),
       },
