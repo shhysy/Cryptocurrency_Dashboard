@@ -101,12 +101,12 @@ describe("打分", () => {
   it("MA200五档分值与策略3.3工作簿一致", () => {
     const closes = [...flat(199, 100), 95];
     const signal = evaluateCoin(coin(closes), ctx({ fearGreed: null }));
-    expect(signal.breakdown.ma).toBe(15); // 价格/MA200约0.95，命中≤1.00档
+    expect(signal.breakdown.ma).toBe(12); // 价格/MA200约0.95，命中≤1.00档（C2）
   });
   it("恐惧贪婪五档分值与策略3.3工作簿一致", () => {
     const atForty = evaluateCoin(coin(flat(200, 100)), ctx({ fearGreed: 40 }));
     const aboveForty = evaluateCoin(coin(flat(200, 100)), ctx({ fearGreed: 41 }));
-    expect(atForty.breakdown.sentiment).toBe(15);
+    expect(atForty.breakdown.sentiment).toBe(5);
     expect(aboveForty.breakdown.sentiment).toBe(0);
   });
   it("策略评分不受周内实时现价影响，只使用最后已收盘周线", () => {
@@ -168,14 +168,14 @@ describe("头仓", () => {
     expect(s.tag).toBe("暂缓");
     expect(s.action.blocked.join()).toContain("未企稳");
   });
-  it("关闭企稳开关后，分数达标即可买入，不再受企稳项数限制", () => {
+  it("关闭企稳加分后，买入仍必须满足独立企稳门槛", () => {
     vi.stubEnv("STABILITY_SIGNAL_ENABLED", "false");
     try {
       const s = evaluateCoin(coin(falling()), ctx({ fearGreed: 10 }));
       expect(s.score).toBe(83);
       expect(s.metrics.stabilitySignalEnabled).toBe(false);
-      expect(s.tag).not.toBe("暂缓");
-      expect(s.action.blocked.join()).not.toContain("未企稳");
+      expect(s.tag).toBe("暂缓");
+      expect(s.action.blocked.join()).toContain("未企稳");
     } finally {
       vi.unstubAllEnvs();
     }
