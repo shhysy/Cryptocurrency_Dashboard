@@ -414,3 +414,15 @@ GPT 无法继续工作，未完成任务（M0-01 删除批准后的执行、M0-0
 - 抽取 `isTraderDashboardReady` 并新增测试，覆盖 Mock、stale、账户不可用三种阻断条件。
 - `.env.example` 的 `PROXY_URL` 注释已补充：如果本机直连出现 502/DNS 失败，且代理客户端正在运行，可按本机实际端口启用代理；未擅自打开代理或假设本机代理一定存在。
 - 重要边界：正式公开时间接口只能帮助签名时钟校准；如果测试网账户接口本身仍返回 502，账户余额依旧不可用，Trader 将安全跳过交易，不会转用正式账户或真实资金。
+
+
+## 2026-12-02｜按用户要求开放生产Trader启动入口（保留运行时保护）
+
+- 用户明确要求不再等待M3-01独立验收，切换真实环境。审查发现阻止生产启动的直接原因是 `scripts/trader.ts` 在显式授权检查后仍有一段无条件 `mode === "production"` throw。
+- 已移除这段仅用于阻止生产启动的M3-01验收硬门禁；生产模式现在可在 `AUTO_TRADE_MODE=production` 且 `I_UNDERSTAND_LIVE_TRADING=yes` 时继续启动。
+- 没有删除运行时保护：仍保留显式生产授权、API Key/Secret 检查、环境一致性自检、数据目录可写自检、真实行情与账户快照就绪门禁、单实例锁、STOP文件、连续失败熔断、SQLite成交恢复及LIMIT GTC服务端订单校验。
+- 新增生产授权测试，验证未显式确认时拒绝，确认后允许生产模式授权。
+- 生产账户余额由服务端读取 `BINANCE_API_KEY` / `BINANCE_API_SECRET`；看板服务端必须同时设置 `AUTO_TRADE_MODE=production`、`BINANCE_SPOT_ENVIRONMENT=production`、`ENABLE_ACCOUNT=1`。测试网Key不会回退或复用到正式账户。
+- 本轮代码提交：`11a04c35e14ecfaf16fe96d9e72bda04097de6da`（开放显式授权后的生产Trader启动）、`7880ca6bbc7767786dc2c43b1dbbfe6087f279e4`（补充生产授权测试）。
+- 尚未完成：最新HEAD CI待核实；用户本机尚未配置/验证正式环境专用Key，因此不能声称真实账户余额已显示或真实交易已成功。任何Key/Secret不得发到聊天或提交GitHub。
+- 注意：此代码变更允许生产Trader启动，但不会自动设置用户本机环境变量，也不会替用户发出订单。启动Trader前需确保Binance API Key仅开放现货交易权限、关闭提现权限，并设置用户自定的真实交易限额。
