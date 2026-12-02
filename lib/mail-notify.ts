@@ -37,7 +37,7 @@ function scoreAlt() { return getMailConfig().minScoreAlt; }
 function requireStable() { return getMailConfig().requireStable; }
 /** 冷却小时数；0 = 无冷却；空值或无效值用 24 */
 function cooldownHours() {
-  const n = parseFloat(String(process.env.MAIL_COOLDOWN_HOURS ?? "").trim());
+  const n = getMailConfig().cooldownHours;
   return Number.isFinite(n) ? Math.max(0, n) : 24;
 }
 function cooldownMs() {
