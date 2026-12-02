@@ -1,4 +1,5 @@
 import type { Candle, Trade } from "@/strategy/types";
+import { getBinanceCredentials } from "./server-env";
 import { isSpotOrderSubmissionEnabled, resolvePublicMarketBases, resolveServerBinanceEnvironment, resolveServerBinanceReadBases, resolveServerTimeBases } from "./binance-environment";
 import { isTraderOrderSubmissionAuthorized } from "./execution/server/auto-trade-mode";
 import { calculateLimitNotional, calculateLimitOrderPrice, floorQuantityToStep, quoteBudgetToBaseQuantity } from "./execution/server/limit-order";
@@ -21,8 +22,8 @@ export function getServerBinanceSpotMode(): "testnet" | "production" {
   return SPOT_ENV.mode;
 }
 const SPOT_BASE = SPOT_ENV.apiBase;
-const apiKey = () => SPOT_ENV.apiKey;
-const apiSecret = () => SPOT_ENV.apiSecret;
+const apiKey = () => getBinanceCredentials().apiKey;
+const apiSecret = () => getBinanceCredentials().apiSecret;
 
 /**
  * 币安接口封装。
