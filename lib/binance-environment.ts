@@ -128,3 +128,13 @@ export function isSpotOrderSubmissionEnabled(
     ? env.BINANCE_PRODUCTION_BUY_ENABLED === "1"
     : env.BINANCE_PRODUCTION_SELL_ENABLED === "1";
 }
+
+
+/**
+ * Dashboard market data always uses Binance production public market endpoints.
+ * This is intentionally independent from the account/order environment: Testnet
+ * is only for signed account operations and simulated order submission.
+ */
+export function resolvePublicMarketBases(): readonly string[] {
+  return ["https://data-api.binance.vision", "https://api.binance.com"];
+}
