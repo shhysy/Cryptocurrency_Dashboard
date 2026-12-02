@@ -114,11 +114,11 @@ export default function CoinCardCompact({ coin }: { coin: CoinCard }) {
       <div className="mt-1 border-t border-line pt-1">
         <div className="flex items-center justify-between gap-2 text-[10px]">
           <span className="shrink-0 text-mute">
-            机会 <b className="num text-xs text-fg">{sig.score}</b>/90
+            机会 <b className="num text-xs text-fg">{sig.score}</b>/100
           </span>
           <span className="text-mute">{sig.group === "core" ? "积极" : "保守"}</span>
         </div>
-        <ScoreBar score={sig.score} group={sig.group} />
+        <ScoreBar score={sig.score} group={sig.group} threshold={sig.buyThreshold} />
         <div className="mt-1 flex min-w-0 flex-wrap justify-end gap-x-2 gap-y-0 text-[10px]">
           {items.map((it) => (
             <span
