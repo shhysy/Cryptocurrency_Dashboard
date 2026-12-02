@@ -247,7 +247,7 @@ function planBuy(c: Ctx): Action {
   if (ctx.btcState === null) blocked.push("BTC 市场状态无法判断");
   if (score < profile.minScore) return none({ notes: [`分数 ${score} 低于${profile.label}买入门槛 ${profile.minScore}`] });
   if (overheat) blocked.push("市场过热，暂停买入");
-  if (isStabilitySignalEnabled() && !stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
+  if (!stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
   if (group === "alt" && profile.bearBlocks && ctx.btcState === "bear") blocked.push("BTC 熊市，山寨币禁止新增");
 
   const real = input.buys.filter((t) => !isSynthetic(t)).sort((a, b) => a.time - b.time);
@@ -277,7 +277,7 @@ function planBuy(c: Ctx): Action {
       kind = "reserve"; label = "备用金"; planned = profile.reserve.usdt;
       if (input.price > trigger) return none({ blocked, notes: [`4 档补仓已用完；备用金触发价 ${usd(trigger)}（下跌 ${pct(profile.reserve.drop)}），当前 ${usd(input.price)} 未到`] });
       if (ctx.fearGreed === null || ctx.fearGreed > cfg.fearGreed.extremeFear) blocked.push(`备用金需极度恐惧（恐惧贪婪 ≤ ${cfg.fearGreed.extremeFear}）`);
-      if (isStabilitySignalEnabled() && (stableCount ?? 0) < cfg.reserveStableMin) blocked.push(`备用金需企稳 ≥ ${cfg.reserveStableMin} 项`);
+      if ((stableCount ?? 0) < cfg.reserveStableMin) blocked.push(`备用金需企稳 ≥ ${cfg.reserveStableMin} 项`);
     }
   }
 
