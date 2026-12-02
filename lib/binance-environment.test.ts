@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertSimpleEarnSupported, resolveBinanceSpotEnvironment, resolveBinanceSpotSubmissionSwitches } from "./binance-environment";
+import { assertSimpleEarnSupported, resolveBinanceSpotEnvironment, resolveBinanceSpotSubmissionSwitches, resolveServerBinanceReadBases } from "./binance-environment";
 
 describe("Binance Spot environment isolation", () => {
   it("selects the Spot Testnet endpoint and only testnet credentials", () => {
@@ -192,6 +192,22 @@ describe("公开市场行情域名与交易环境隔离", () => {
     const { resolvePublicMarketBases } = await import("./binance-environment");
     expect(resolvePublicMarketBases()).toEqual([
       "https://data-api.binance.vision",
+      "https://api.binance.com",
+    ]);
+  });
+});
+
+
+describe("Binance read-only endpoint fallback", () => {
+  it("uses the documented alternate Testnet host for public and signed GET requests", () => {
+    expect(resolveServerBinanceReadBases("testnet", "https://testnet.binance.vision")).toEqual([
+      "https://testnet.binance.vision",
+      "https://api1.testnet.binance.vision",
+    ]);
+  });
+
+  it("does not change production read endpoints", () => {
+    expect(resolveServerBinanceReadBases("production", "https://api.binance.com")).toEqual([
       "https://api.binance.com",
     ]);
   });
