@@ -4,9 +4,8 @@ import { isSpotOrderSubmissionEnabled, resolvePublicMarketBases, resolveServerBi
 import { isTraderOrderSubmissionAuthorized } from "./execution/server/auto-trade-mode";
 import { calculateLimitNotional, calculateLimitOrderPrice, floorQuantityToStep, quoteBudgetToBaseQuantity } from "./execution/server/limit-order";
 
-const AUTO_TRADE_SPOT_ENVIRONMENT = process.env.AUTO_TRADE_MODE === "testnet" || process.env.AUTO_TRADE_MODE === "production"
-  ? process.env.AUTO_TRADE_MODE
-  : process.env.BINANCE_SPOT_ENVIRONMENT;
+// Binance账户/订单环境只由BINANCE_SPOT_ENVIRONMENT决定；AUTO_TRADE_MODE只控制Trader是否运行。 
+const AUTO_TRADE_SPOT_ENVIRONMENT = process.env.BINANCE_SPOT_ENVIRONMENT;
 const SPOT_ENV = resolveServerBinanceEnvironment({
   BINANCE_SPOT_ENVIRONMENT: AUTO_TRADE_SPOT_ENVIRONMENT,
   BINANCE_TESTNET_API_KEY: process.env.BINANCE_TESTNET_API_KEY,
