@@ -2,9 +2,6 @@
  * 统一加载仓库唯一配置模板 .env.example，并执行本地命令。
  * 非敏感配置：由 .env.example 提供默认值；当前进程/系统环境变量优先。
  * Binance API Key/Secret：只从系统环境变量读取，绝不从任何文件读取。
- *
- * 用法: node scripts/run-with-env.mjs next dev
- *       node scripts/run-with-env.mjs scripts/trader.mjs
  */
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -14,17 +11,15 @@ import { spawn } from "node:child_process";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const templatePath = resolve(root, ".env.example");
 const SECRET_ENV_KEYS = new Set([
-  "BINANCE_API_KEY",
-  "BINANCE_API_SECRET",
-  "BINANCE_TESTNET_API_KEY",
-  "BINANCE_TESTNET_API_SECRET",
-  "SMTP_PASS",
+  "BINANCE_API_KEY", "BINANCE_API_SECRET",
+  "BINANCE_TESTNET_API_KEY", "BINANCE_TESTNET_API_SECRET", "SMTP_PASS",
 ]);
 
 function parseTemplate(path) {
   const values = {};
   if (!existsSync(path)) return values;
-  for (const line of readFileSync(path, "utf8").replace(/^\\uFEFF/, "").split(/\\r?\\n/)) {
+  const source = readFileSync(path, "utf8").replace(/^\uFEFF/, "");
+  for (const line of source.split(/\r?\n/)) {
     let trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     if (trimmed.startsWith("export ")) trimmed = trimmed.slice(7).trim();
@@ -35,7 +30,7 @@ function parseTemplate(path) {
     let value = trimmed.slice(i + 1).trim();
     if ((value.startsWith('"') && value.endsWith('"')) ||
         (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
-    else value = value.replace(/\\s+#.*$/, "").trim();
+    else value = value.replace(/\s+#.*$/, "").trim();
     values[key] = value;
   }
   return values;
@@ -47,17 +42,16 @@ if (!existsSync(templatePath)) {
 }
 const defaults = parseTemplate(templatePath);
 for (const [key, value] of Object.entries(defaults)) {
-  // 空系统变量视为未设置；模板只补非敏感默认值。
   if (process.env[key] === undefined || process.env[key] === "") process.env[key] = value;
 }
 
 const mode = process.env.AUTO_TRADE_MODE ?? "off";
-const spot = process.env.BINANCE_SPOT_ENVIRONMENT ?? "unknown";
-const useTestnet = spot === "testnet" || mode === "testnet";
+const spot = process.env.BINANCE_SPOT_ENVIRONMENT ?? "production";
+const useTestnet = spot === "testnet";
 const keyName = useTestnet ? "BINANCE_TESTNET_API_KEY" : "BINANCE_API_KEY";
 const secretName = useTestnet ? "BINANCE_TESTNET_API_SECRET" : "BINANCE_API_SECRET";
-const keyPresent = Boolean(process.env[keyName]);
-const secretPresent = Boolean(process.env[secretName]);
+const keyPresent = Boolean(process.env[keyName]?.trim());
+const secretPresent = Boolean(process.env[secretName]?.trim());
 console.log(
   `[config] mode=${mode} spot=${spot} account=${process.env.ENABLE_ACCOUNT === "1" ? "on" : "off"} ` +
   `apiKey=${keyPresent ? "present" : "missing"} apiSecret=${secretPresent ? "present" : "missing"} ` +
@@ -79,10 +73,7 @@ if (command === "next") {
   commandArgs = [resolve(root, command), ...commandArgs];
 }
 const child = spawn(command, commandArgs, {
-  cwd: root,
-  env: process.env,
-  stdio: "inherit",
-  shell: false,
+  cwd: root, env: process.env, stdio: "inherit", shell: false,
 });
 child.on("exit", (code, signal) => {
   if (signal) process.kill(process.pid, signal);
