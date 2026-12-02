@@ -168,14 +168,15 @@ describe("头仓", () => {
     expect(s.tag).toBe("暂缓");
     expect(s.action.blocked.join()).toContain("未企稳");
   });
-  it("关闭企稳加分后，买入仍必须满足独立企稳门槛", () => {
+  it("关闭企稳评分后，不再因常规企稳项不足而阻止买入", () => {
     vi.stubEnv("STABILITY_SIGNAL_ENABLED", "false");
     try {
       const s = evaluateCoin(coin(falling()), ctx({ fearGreed: 10 }));
       expect(s.score).toBe(83);
       expect(s.metrics.stabilitySignalEnabled).toBe(false);
-      expect(s.tag).toBe("暂缓");
-      expect(s.action.blocked.join()).toContain("未企稳");
+      expect(s.tag).toBe("头仓");
+      expect(s.action.side).toBe("buy");
+      expect(s.action.blocked.join()).not.toContain("未企稳");
     } finally {
       vi.unstubAllEnvs();
     }
