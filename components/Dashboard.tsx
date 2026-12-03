@@ -224,11 +224,11 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   const symbols = data.coins.map((c) => c.symbol);
 
   const header = (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-mute">
+    <header className="flex shrink-0 flex-col items-start justify-between gap-2 text-xs text-mute sm:flex-row sm:items-center">
       <span className="tracking-[0.25em]">
         <b className="text-gold">◆</b> 长期持有 · 信号看板 <em className="ml-1 not-italic opacity-60">只读</em>
       </span>
-      <span className="num flex flex-wrap items-center gap-2">
+      <span className="num flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
         {data.source === "mock" && (
           <span className="flex flex-wrap items-center gap-1">
             {SCENARIOS.map(([k, label]) => (
@@ -340,7 +340,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
   /* ================= 普通模式（手机 / 小窗口）：向下滚动 ================= */
   return (
-    <main className="mx-auto w-full max-w-[1480px] space-y-5 px-4 pb-16 pt-5 sm:px-6 sm:pt-8 lg:px-10">
+    <main className="mx-auto w-full max-w-[1480px] space-y-4 px-3 pb-12 pt-4 sm:space-y-5 sm:px-6 sm:pb-16 sm:pt-8 lg:px-10">
       {header}
       {banner}
       <Hero data={data} />
@@ -349,7 +349,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
       <section aria-label="持仓卡片">
         <h2 className="mb-3 px-1 text-sm font-medium tracking-wide text-sub">我的持仓</h2>
-        <div className="grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 min-[1280px]:grid-cols-3">
           {data.coins.map((c) => (
             <CoinCardView key={c.symbol} coin={c} />
           ))}
