@@ -49,15 +49,19 @@ describe("Binance服务端只读对账适配器", () => {
     expect(() => normalizeBinanceReadTrade({ ...trade, isBuyer: "true" as unknown as boolean })).toThrow("身份");
   });
 
-  it("解析账户余额并将重复资产精确合并，仍拒绝缺失代码或非法数字", () => {
+  it("解析账户余额并将重复资产精确合并；非法资产代码跳过，非法数字仍拒绝", () => {
     expect(normalizeBinanceReadBalances({ balances: [{ asset: "USDT", free: "12.50", locked: "1" }] }))
       .toEqual([{ asset: "USDT", free: "12.50", locked: "1" }]);
     expect(normalizeBinanceReadBalances({ balances: [
       { asset: "USDT", free: "1.25", locked: "0.1" },
       { asset: "USDT", free: "2.75", locked: "0.2" },
     ] })).toEqual([{ asset: "USDT", free: "4", locked: "0.3" }]);
-    expect(() => normalizeBinanceReadBalances({ balances: [{ asset: "", free: "1", locked: "0" }] }))
-      .toThrow("第0条资产代码无效");
+    // 测试网/脏数据中的中文或空资产名跳过，不影响 USDT 等合法余额
+    expect(normalizeBinanceReadBalances({ balances: [
+      { asset: "这是测试币", free: "1", locked: "0" },
+      { asset: "", free: "1", locked: "0" },
+      { asset: "USDT", free: "10", locked: "0" },
+    ] })).toEqual([{ asset: "USDT", free: "10", locked: "0" }]);
     expect(() => normalizeBinanceReadBalances({ balances: [{ asset: "BTC", free: "Infinity", locked: "0" }] }))
       .toThrow("free");
   });
