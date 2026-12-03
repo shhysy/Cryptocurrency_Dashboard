@@ -272,6 +272,8 @@ let inflight: Promise<NotifyResult> | null = null;
 export function runScoreMailNotify(data: DashboardData): Promise<NotifyResult> {
   if (inflight) return inflight;
   inflight = (async () => {
+    // 先让出当前调用栈，确保 inflight 已赋值，避免无命中时遗留已完成 Promise。
+    await Promise.resolve();
     try {
       const config = getMailConfig();
       if (!config.auto) return { ok: true, sent: false, reason: "MAIL_AUTO=0，自动邮件已关闭", hits: [] };
