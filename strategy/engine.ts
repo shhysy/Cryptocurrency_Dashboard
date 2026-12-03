@@ -207,16 +207,14 @@ function planSell(c: any): Action {
 }
 
 function planBuy(c: any): Action {
-  const { input, ctx, cfg, profile, group, score, stableCount, stabilized, overheat } = c;
+  const { input, ctx, cfg, profile, group, score, stableCount, stabilized } = c;
   const blocked: string[] = [];
   const acc = ctx.account;
 
   if (input.weekly.length < cfg.ma.weeklyPeriod || c.weeklyRsi === null) blocked.push("周线数据不足 200 根，无法评分");
   if (ctx.btcState === null) blocked.push("BTC 市场状态无法判断");
   if (score < profile.minScore) return none({ notes: [`分数 ${score} 低于${profile.label}买入门槛 ${profile.minScore}`] });
-  if (overheat) blocked.push("市场过热，暂停买入");
   if (isStabilitySignalEnabled() && !stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
-  if (group === "alt" && profile.bearBlocks && ctx.btcState === "bear") blocked.push("BTC 熊市，山寨币禁止新增");
 
   const real = input.buys.filter((t: Trade) => !isSynthetic(t)).sort((a: Trade, b: Trade) => a.time - b.time);
   const all = [...input.buys].sort((a: Trade, b: Trade) => a.time - b.time);
@@ -231,9 +229,6 @@ function planBuy(c: any): Action {
   }
 
   const head = hasPosition ? findHead(all, input.price, cfg) : null;
-  if (!hasPosition && group === "alt" && acc.known && acc.altHeldCount >= cfg.portfolio.altMaxCount) {
-    blocked.push(`山寨币已持有 ${acc.altHeldCount} 个，达到上限`);
-  }
 
   let kind: "head" | "add" | "reserve" = "head";
   let label = "头仓";
@@ -250,7 +245,6 @@ function planBuy(c: any): Action {
       const trigger = basePrice * (1 - profile.reserve.drop);
       kind = "reserve"; label = "备用金"; planned = profile.reserve.usdt;
       if (input.price > trigger) return none({ blocked, notes: [`备用金触发价 ${usd(trigger)}，当前未到`] });
-      if (ctx.fearGreed === null || ctx.fearGreed > cfg.fearGreed.extremeFear) blocked.push(`备用金需极度恐惧`);
     }
   }
 
