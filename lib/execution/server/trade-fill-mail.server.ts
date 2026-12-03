@@ -6,7 +6,6 @@ import { sendSmtpTextMail } from "@/lib/mail-notify";
 import { redactSecrets } from "./safe-log";
 
 export function isTradeFillMailEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  // 默认：SMTP 配齐即发成交邮件；仅当 TRADE_FILL_MAIL_ENABLED=0 时关闭
   if (env.TRADE_FILL_MAIL_ENABLED === "0") return false;
   return Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS && (env.MAIL_TO || env.SMTP_USER));
 }
@@ -63,27 +62,12 @@ export function buildTradeFillMailBody(events: TradeFillMailPayload[]): string {
         `本订单累计成交金额：${event.businessSnapshot.cumulativeQuoteQty} USDT`,
         `累计USDT手续费：${event.businessSnapshot.cumulativeCommissionUsdt} USDT`,
         `本订单累计成交均价：${event.businessSnapshot.averageFillPrice}`,
-        ...(event.businessSnapshot.remainingBudgetUsdt !== undefined
-          ? [`本订单剩余买入预算：${event.businessSnapshot.remainingBudgetUsdt} USDT`] : []),
-      ] : []),
-      ...(event.businessSnapshot?.side === "SELL" ? [
-        `卖出类型：${event.businessSnapshot.sellKind ?? "未知"}`,
-        `本订单累计卖出数量：${event.businessSnapshot.cumulativeFilledQty}`,
-        `本订单累计卖出金额：${event.businessSnapshot.cumulativeQuoteQty} USDT`,
-        `累计USDT手续费：${event.businessSnapshot.cumulativeCommissionUsdt} USDT`,
-        `本订单累计成交均价：${event.businessSnapshot.averageFillPrice}`,
-        ...(event.businessSnapshot.accountingAvailable
-          ? [
-            `已实现盈亏：${event.businessSnapshot.realizedPnlUsdt ?? "未知"} USDT`,
-            `剩余持仓数量：${event.businessSnapshot.remainingPositionQty ?? "未知"}`,
-          ]
-          : ["本地账本尚未入账，暂不展示盈亏与剩余持仓"]),
       ] : []),
       "",
     ];
   });
   return [
-    "自动交易成交通知（测试网/实盘以实际环境为准）",
+    "【交易通知】自动交易成交回执（测试网/实盘以实际环境为准）",
     "",
     ...lines,
     "本邮件由本地 Trader 在订单终态对账成功后发送。",
@@ -104,7 +88,7 @@ export async function dispatchTradeFillMail(events: TradeFillMailPayload[]): Pro
     return { ok: false, sent: false, reason: "SMTP_HOST/SMTP_USER/SMTP_PASS/MAIL_TO未完整配置" };
   }
 
-  const subject = `【自动交易成交确认】${events.length}笔成交`;
+  const subject = `【交易通知】成交确认 ${events.length}笔`;
   const body = redactSecrets(buildTradeFillMailBody(events));
   try {
     await sendSmtpTextMail(subject, body);
@@ -115,12 +99,10 @@ export async function dispatchTradeFillMail(events: TradeFillMailPayload[]): Pro
   }
 }
 
-
 export function isTraderAlertMailEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.TRADER_ALERT_MAIL_ENABLED === "1";
 }
 
-/** 只发送Trader自身的关键安全告警；独立开关，不受成交邮件开关影响。 */
 export async function dispatchTraderAlertMail(event: {
   id: string;
   severity: "critical";
@@ -149,10 +131,8 @@ export async function dispatchTraderAlertMail(event: {
       `事件ID：${event.id}`,
       "",
       event.message,
-      "",
-      "系统已写入 data/STOP；请先检查本地Trader日志和订单对账状态，确认安全后再人工恢复。",
     ].join("\n");
-    await sendSmtpTextMail(`【自动交易紧急告警】${event.title}`, redactSecrets(body));
+    await sendSmtpTextMail(`【交易通知】紧急告警 ${event.title}`, redactSecrets(body));
     return { ok: true, sent: true };
   } catch (error) {
     return {
