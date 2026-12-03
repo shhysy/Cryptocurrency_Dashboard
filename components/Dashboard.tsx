@@ -69,6 +69,39 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     return () => clearInterval(id);
   }, [data.source, refresh]);
 
+  // 分数邮件通知：页面启动后立即检查，之后每分钟检查一次；服务端按币种冷却去重。
+  useEffect(() => {
+    let busy = false;
+    const check = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const response = await fetch("/api/notify", { method: "POST", cache: "no-store" });
+        const result = await response.json();
+        if (result?.sent) {
+          console.info(
+            "[mail-notify] 已发送",
+            result.hits?.map((hit: { symbol: string; score: number }) => `${hit.symbol}=${hit.score}`).join(", "),
+          );
+        } else if (result?.reason) {
+          console.info("[mail-notify]", result.reason);
+        } else if (result?.error) {
+          console.warn("[mail-notify]", result.error);
+        }
+      } catch (error) {
+        console.warn("[mail-notify] 检查失败", error);
+      } finally {
+        busy = false;
+      }
+    };
+    const first = window.setTimeout(() => void check(), 1_500);
+    const interval = window.setInterval(() => void check(), 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+    };
+  }, []);
+
   const stale = data.stale || err;
   const symbols = data.coins.map((c) => c.symbol);
 
@@ -80,19 +113,19 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       <span className="num flex flex-wrap items-center gap-2">
         {data.source === "mock" && (
           <span className="flex flex-wrap items-center gap-1">
-     {SCENARIOS.map(([k, label]) => (
-       <button
-         key={k}
-  onClick={() => refresh(k)}
-         className={`rounded-full border px-2 py-0.5 text-[11px] transition ${
-    scenario === k ? "border-gold/60 bg-gold/10 text-gold" : "border-line hover:text-fg"
-         }`}
-       >
-         {label}
-       </button>
-     ))}
+            {SCENARIOS.map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => refresh(k)}
+                className={`rounded-full border px-2 py-0.5 text-[11px] transition ${
+                  scenario === k ? "border-gold/60 bg-gold/10 text-gold" : "border-line hover:text-fg"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </span>
- )}
+        )}
         <i className={`inline-block h-1.5 w-1.5 rounded-full ${stale ? "bg-warn" : "bg-up"}`} />
         数据更新时间 {dateTime(data.updatedAt)}
         {data.source === "mock" && <span className="rounded border border-gold/40 px-1.5 text-gold">示例数据</span>}
@@ -125,7 +158,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   if (fit) {
     return (
       <main className="mx-auto flex h-dvh w-full max-w-[1800px] flex-col gap-2 overflow-hidden px-4 py-2.5 lg:px-6">
- {header}
+        {header}
         {banner}
         <Hero data={data} />
         <SummaryStrip data={data} />
@@ -133,51 +166,51 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(320px,26%)] gap-2">
           {/* 左：持仓卡片，自动按币种数量排列 */}
           <section
-     aria-label="持仓卡片"
-     className="grid min-h-0 gap-2"
-     style={{
-       gridTemplateColumns: `repeat(${data.coins.length > 6 ? 4 : data.coins.length > 4 ? 3 : 2}, minmax(0, 1fr))`,
-       gridAutoRows: "minmax(0, 1fr)",
-     }}
-   >
-     {data.coins.map((c) => (
-<CoinCardCompact key={c.symbol} coin={c} />
-     ))}
-   </section>
+            aria-label="持仓卡片"
+            className="grid min-h-0 gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${data.coins.length > 6 ? 4 : data.coins.length > 4 ? 3 : 2}, minmax(0, 1fr))`,
+              gridAutoRows: "minmax(0, 1fr)",
+            }}
+          >
+            {data.coins.map((c) => (
+              <CoinCardCompact key={c.symbol} coin={c} />
+            ))}
+          </section>
 
           {/* 右：曲线、占比、以及可切换的面板 */}
           <aside className="flex min-h-0 flex-col gap-2">
             <div className="glass shrink-0 p-3">
-       <p className="mb-1 text-[11px] text-sub">资产增长曲线 · 按周</p>
-       <EquityChart data={data.equityCurve} height={110} />
-     </div>
-     <div className="glass shrink-0 p-3">
-       <p className="mb-1.5 text-[11px] text-sub">持仓占比</p>
-<Donut items={data.allocation} compact />
+              <p className="mb-1 text-[11px] text-sub">资产增长曲线 · 按周</p>
+              <EquityChart data={data.equityCurve} height={110} />
             </div>
-     <div className="glass flex min-h-0 flex-1 flex-col p-3">
-       <div className="mb-2 flex shrink-0 gap-1" role="tablist">
-         {TABS.map(([k, label]) => (
-    <button
-      key={k}
-      role="tab"
-      aria-selected={tab === k}
-      onClick={() => setTab(k)}
-      className={`rounded-full border px-3 py-0.5 text-xs transition ${
-        tab === k ? "border-gold/60 bg-gold/10 text-gold" : "border-line text-mute hover:text-fg"
-      }`}
-    >
-      {label}
-    </button>
-  ))}
-</div>
-       {/* 内容放不下时，这里出现滚动条 */}
-       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-  {tab === "trades" && <Timeline trades={data.trades} symbols={symbols} bare />}
-  {tab === "balance" && <Balances data={data} bare />}
-  {tab === "strategy" && <StrategyInfo bare />}
-       </div>
-     </div>
+            <div className="glass shrink-0 p-3">
+              <p className="mb-1.5 text-[11px] text-sub">持仓占比</p>
+              <Donut items={data.allocation} compact />
+            </div>
+            <div className="glass flex min-h-0 flex-1 flex-col p-3">
+              <div className="mb-2 flex shrink-0 gap-1" role="tablist">
+                {TABS.map(([k, label]) => (
+                  <button
+                    key={k}
+                    role="tab"
+                    aria-selected={tab === k}
+                    onClick={() => setTab(k)}
+                    className={`rounded-full border px-3 py-0.5 text-xs transition ${
+                      tab === k ? "border-gold/60 bg-gold/10 text-gold" : "border-line text-mute hover:text-fg"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {/* 内容放不下时，这里出现滚动条 */}
+              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                {tab === "trades" && <Timeline trades={data.trades} symbols={symbols} bare />}
+                {tab === "balance" && <Balances data={data} bare />}
+                {tab === "strategy" && <StrategyInfo bare />}
+              </div>
+            </div>
           </aside>
         </div>
 
@@ -199,10 +232,10 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       <section aria-label="持仓卡片">
         <h2 className="mb-3 px-1 text-sm font-medium tracking-wide text-sub">我的持仓</h2>
         <div className="grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-3">
-   {data.coins.map((c) => (
-     <CoinCardView key={c.symbol} coin={c} />
-   ))}
- </div>
+          {data.coins.map((c) => (
+            <CoinCardView key={c.symbol} coin={c} />
+          ))}
+        </div>
       </section>
 
       <Timeline trades={data.trades} symbols={symbols} />
