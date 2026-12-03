@@ -138,11 +138,11 @@ export default function Hero({ data }: { data: DashboardData }) {
 
   return (
     <section
-      className={`hero hero-${verdict.kind} fade-in px-6 py-10 sm:px-12 sm:py-16 fit:grid fit:shrink-0 fit:grid-cols-[1.15fr_1fr] fit:items-center fit:gap-6 fit:px-7! fit:py-4!`}
+      className={`hero hero-${verdict.kind} fade-in px-4 py-6 sm:px-8 sm:py-10 lg:px-12 lg:py-14 fit:grid fit:shrink-0 fit:grid-cols-[1.15fr_1fr] fit:items-center fit:gap-6 fit:px-7! fit:py-4!`}
       aria-live="polite"
     >
       <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-10 fit:gap-5!">
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-stretch fit:flex-col fit:gap-1.5">
+        <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-stretch fit:flex-col fit:gap-1.5">
           <FearGreedBadge value={data.market.fearGreed} />
           <BtcStateBadge state={data.market.btcState} />
         </div>
@@ -152,7 +152,7 @@ export default function Hero({ data }: { data: DashboardData }) {
         <div className="min-w-0 flex-1">
           <p className="text-xs tracking-[0.3em] text-mute fit:text-[10px]">今日结论 · 周线</p>
           <h1
-            className={`hero-title-${verdict.kind} mt-2 text-[44px] font-extrabold leading-[1.08] sm:text-7xl lg:text-[84px] fit:mt-0.5! fit:text-[clamp(32px,3.3vw,60px)]!`}
+            className={`hero-title-${verdict.kind} mt-2 text-[clamp(2rem,9vw,3.5rem)] font-extrabold leading-[1.08] sm:text-7xl lg:text-[84px] fit:mt-0.5! fit:text-[clamp(32px,3.3vw,60px)]!`}
           >
             {m.title}
           </h1>
@@ -161,9 +161,9 @@ export default function Hero({ data }: { data: DashboardData }) {
         </div>
       </div>
 
-      <div className="mt-8 border-t border-line pt-5 fit:mt-0 fit:border-l fit:border-t-0 fit:pl-6 fit:pt-0">
+      <div className="mt-5 border-t border-line pt-4 sm:mt-8 sm:pt-5 fit:mt-0 fit:border-l fit:border-t-0 fit:pl-6 fit:pt-0">
         {verdict.reasons.length > 0 ? (
-          <ul className="space-y-1.5 text-sm text-sub fit:space-y-0.5 fit:text-[13px]">
+          <ul className="space-y-1.5 text-xs leading-relaxed text-sub sm:text-sm fit:space-y-0.5 fit:text-[13px]">
             {verdict.reasons.map((r) => (
               <li key={r.key} className="flex gap-2">
                 <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
