@@ -71,6 +71,10 @@ function pickHits(data: DashboardData): NotifyHit[] {
     const score = c.signal?.score ?? 0;
     if (score < minScore) continue;
     if (requireStable() && !c.signal?.metrics?.stabilized) continue;
+    // 只报分数够且当前可执行买入的币（冷却/上限等拦住的不发）
+    const action = c.signal?.action;
+    if (!action || action.side !== "buy") continue;
+    if (Array.isArray(action.blocked) && action.blocked.length > 0) continue;
     hits.push({
       symbol: c.symbol,
       name: CN[c.symbol] || c.name || c.symbol,
@@ -80,8 +84,8 @@ function pickHits(data: DashboardData): NotifyHit[] {
       tag: c.signal?.tag || "",
       stabilized: c.signal?.metrics?.stabilized,
       stableCount: c.signal?.metrics?.stableCount,
-      blocked: c.signal?.action?.blocked || [],
-      actionLabel: c.signal?.action?.label || "",
+      blocked: action.blocked || [],
+      actionLabel: action.label || "",
       reasons: (c.signal?.reasons || []).map((r) => r.text).slice(0, 6),
     });
   }
@@ -100,57 +104,19 @@ function filterCooldown(hits: NotifyHit[]) {
 }
 
 function buildMail(hits: NotifyHit[]) {
-  const subject = `【信号看板】` + hits.map((h) => `${h.name}到${h.score}分`).join("、");
-  const core = scoreCore();
-  const alt = scoreAlt();
-  const summary = hits.map(
+  const names = hits.map((h) => `${h.symbol}${h.score}分`).join("、");
+  const subject = `【看板通知】分数达标可买：${names}`;
+  const lines = hits.map(
     (h) =>
-      `  · ${h.name}（${h.symbol}）当前 ${h.score} 分，已达到${h.group === "core" ? "核心" : "山寨"}门槛 ${h.minScore} 分`,
+      `· ${h.name}（${h.symbol}） ${h.score}分 / 门槛${h.minScore} · ${h.actionLabel || h.tag || "可买"}`,
   );
-  const blocks = hits.map((h, i) => {
-    const stable =
-      h.stabilized === true
-        ? `已企稳（${h.stableCount ?? "?"} 项）`
-        : h.stabilized === false
-          ? `尚未企稳（${h.stableCount ?? "?"} 项）`
-          : "企稳数据不足";
-    const why = h.reasons.length
-      ? h.reasons.map((r) => `      · ${r}`).join("\n")
-      : "      · （暂无明细依据）";
-    return [
-      `【${i + 1}】${h.name}（代码 ${h.symbol}）`,
-      `      当前机会指数：${h.score} 分（满分 100）`,
-      `      本次触发门槛：${h.minScore} 分（${h.group === "core" ? "核心" : "山寨"}）`,
-      `      超出门槛：${Math.max(0, h.score - h.minScore)} 分`,
-      `      信号状态：${h.tag || "—"} · ${stable}`,
-      h.actionLabel ? `      建议动作：${h.actionLabel}` : null,
-      h.blocked.length ? `      暂缓原因：${h.blocked.join("；")}` : null,
-      `      评分依据：`,
-      why,
-    ]
-      .filter(Boolean)
-      .join("\n");
-  });
   const text = [
-    "长期投资信号看板 — 分数达标通知（页面加载自动检测）",
+    "【看板通知】信号分数达标（可执行买入）",
     "",
-    "【一句话摘要】",
-    ...summary,
-    "",
-    `（配置：MAIL_MIN_SCORE_CORE=${core}，MAIL_MIN_SCORE_ALT=${alt}` +
-      (requireStable() ? "，需企稳" : "") +
-      "）",
-    "",
-    "【详细说明】",
-    "────────────────",
-    ...blocks.flatMap((b) => [b, "────────────────"]),
+    ...lines,
     "",
     `时间：${new Date().toLocaleString("zh-CN", { hour12: false })}`,
-    cooldownHours() > 0
-      ? `同一币种约 ${cooldownHours()} 小时内不重复发送。`
-      : "当前未设置冷却，每次检查达标都会发送。",
-    "",
-    "信号仅供参考，不构成投资建议。",
+    "说明：本邮件为看板分数提醒，不是成交回执。成交回执标题为【交易通知】。",
   ].join("\n");
   return { subject, text };
 }
@@ -200,30 +166,33 @@ function sendSmtp(subject: string, text: string): Promise<void> {
               send("DATA");
               step = 7;
             } else if (step === 7 && code === "354") {
-              send(
-                `From: ${from}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${b64(subject)}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n` +
-                  text.replace(/\r?\n/g, "\r\n") +
-                  "\r\n.",
-              );
+              const body =
+                `From: ${from}\r\n` +
+                `To: ${to}\r\n` +
+                `Subject: =?UTF-8?B?${b64(subject)}?=\r\n` +
+                `MIME-Version: 1.0\r\n` +
+                `Content-Type: text/plain; charset=UTF-8\r\n` +
+                `Content-Transfer-Encoding: base64\r\n` +
+                `\r\n` +
+                b64(text) +
+                `\r\n.`;
+              send(body);
               step = 8;
             } else if (step === 8 && code === "250") {
               send("QUIT");
               step = 9;
-            } else if (step === 9 && (code === "221" || code === "250")) {
               socket.end();
               resolvePromise();
-            } else if (code[0] === "4" || code[0] === "5") {
+            } else if (code.startsWith("4") || code.startsWith("5")) {
               reject(new Error(`SMTP ${line}`));
-              socket.end();
             }
           } catch (e) {
             reject(e);
-            socket.end();
           }
         }
       });
       socket.on("error", reject);
-      socket.on("end", () => {
+      socket.on("close", () => {
         if (step < 9) reject(new Error("SMTP 连接意外关闭"));
       });
     });
@@ -233,68 +202,49 @@ function sendSmtp(subject: string, text: string): Promise<void> {
 
 /** 供服务端成交Outbox复用的纯文本SMTP发送入口；不暴露SMTP凭证。 */
 export async function sendSmtpTextMail(subject: string, text: string): Promise<void> {
-  const normalizedSubject = String(subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 180);
-  const body = String(text ?? "");
-  if (!normalizedSubject || !body || body.length > 20_000) {
+  if (!subject.trim() || !text.trim()) {
     throw new Error("SMTP邮件主题或正文无效");
   }
-  const mail = getMailConfig();
-  const { host, port, to, from } = mail;
-  if (!/^[A-Za-z0-9.-]{1,253}$/.test(host) || !Number.isSafeInteger(port) || port < 1 || port > 65535) {
-    throw new Error("SMTP主机或端口配置无效");
-  }
-  if (!to || !from || /[\r\n<>]/.test(to) || /[\r\n<>]/.test(from) ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) {
-    throw new Error("SMTP收件人或发件人地址无效");
-  }
-  await sendSmtp(normalizedSubject, body);
+  await sendSmtp(subject, text);
 }
-
-let inFlight: Promise<NotifyResult> | null = null;
 
 /** 根据看板数据检测分数并按需发邮件（含冷却去重）。多个标签页同时请求时共用同一次检查，避免重复发信。 */
+let inflight: Promise<NotifyResult> | null = null;
+
 export function runScoreMailNotify(data: DashboardData): Promise<NotifyResult> {
-  if (inFlight) return inFlight;
-  inFlight = doScoreMailNotify(data).finally(() => {
-    inFlight = null;
-  });
-  return inFlight;
+  if (inflight) return inflight;
+  inflight = (async () => {
+    try {
+      return await runScoreMailNotifyInner(data);
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
 }
 
-async function doScoreMailNotify(data: DashboardData): Promise<NotifyResult> {
-  if (!getMailConfig().auto) {
-    return { ok: true, sent: false, reason: "MAIL_AUTO=0 已关闭自动邮件", hits: [] };
-  }
-  if (!getMailConfig().pass || !getMailConfig().user) {
-    return { ok: true, sent: false, reason: "未配置 SMTP，跳过发信", hits: [] };
-  }
-
-  const hits = pickHits(data);
-  if (!hits.length) {
-    return { ok: true, sent: false, reason: "无币种达到邮件门槛", hits: [] };
-  }
-  const toSend = filterCooldown(hits);
-  if (!toSend.length) {
-    return { ok: true, sent: false, reason: "达标币种仍在冷却期内", hits };
-  }
-
-  const { subject, text } = buildMail(toSend);
+async function runScoreMailNotifyInner(data: DashboardData): Promise<NotifyResult> {
   try {
+    if (getMailConfig().auto === false) {
+      return { ok: true, sent: false, reason: "MAIL_AUTO=0 已关闭自动邮件", hits: [] };
+    }
+    const hits = pickHits(data);
+    if (!hits.length) {
+      return { ok: true, sent: false, reason: "无币种达到可买条件", hits: [] };
+    }
+    const toSend = filterCooldown(hits);
+    if (!toSend.length) {
+      return { ok: true, sent: false, reason: "达标币种仍在冷却期内", hits };
+    }
+    const { subject, text } = buildMail(toSend);
     await sendSmtp(subject, text);
     const state = readState();
     const now = Date.now();
-    state.last = state.last || {};
     for (const h of toSend) {
       state.last[h.symbol] = { at: now, score: h.score };
     }
     writeState(state);
-    return {
-      ok: true,
-      sent: true,
-      hits: toSend,
-      to: getMailConfig().to,
-    };
+    return { ok: true, sent: true, hits: toSend, to: getMailConfig().to };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
