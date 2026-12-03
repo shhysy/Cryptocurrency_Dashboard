@@ -52,9 +52,12 @@ loadConfigFile(configPath);
 loadConfigFile(localConfigPath, true, inheritedEnvKeys);
 
 console.log(
-  \`[config] configFile=.env.example mailAuto=\${process.env.MAIL_AUTO === "0" ? "off" : "on"} \` +
-  \`smtpUser=\${process.env.SMTP_USER?.trim() ? "present" : "missing"} \` +
-  \`smtpPass=\${process.env.SMTP_PASS?.trim() ? "present" : "missing"}\`,
+  "[config] configFile=.env.example mailAuto=" +
+    (process.env.MAIL_AUTO === "0" ? "off" : "on") +
+    " smtpUser=" +
+    (process.env.SMTP_USER?.trim() ? "present" : "missing") +
+    " smtpPass=" +
+    (process.env.SMTP_PASS?.trim() ? "present" : "missing"),
 );
 
 const args = process.argv.slice(2);
