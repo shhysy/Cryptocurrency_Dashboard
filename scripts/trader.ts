@@ -39,6 +39,8 @@ async function writeStopFile(reason: string, path: string): Promise<void> {
 }
 
 async function syncRealTradeLedgerCsv(store: LocalExecutionStore, path: string): Promise<void> {
+  // 默认不写 data/trades.csv；仅当 TRADER_WRITE_LEDGER_CSV=1 时导出
+  if (process.env.TRADER_WRITE_LEDGER_CSV !== "1") return;
   await mkdir(join(path, ".."), { recursive: true, mode: 0o700 });
   const rows = await store.tradeLedger.listTradeLedger();
   const tmp = `${path}.tmp`;
