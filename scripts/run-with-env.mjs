@@ -1,6 +1,6 @@
 /**
  * 加载仓库唯一普通配置文件 .env.example，再启动 Next.js。
- * 系统环境变量优先；API Key/Secret 与 SMTP_PASS 仅允许来自进程环境。
+ * 系统环境变量优先；API Key/Secret 仅允许来自进程环境，SMTP_PASS 可从配置文件读取。
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configPath = resolve(root, ".env.example");
-const processOnly = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET", "SMTP_PASS"]);
+const processOnly = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET"]);
 
 if (!existsSync(configPath)) {
   console.error("[config] 找不到项目配置文件 .env.example");
