@@ -1,1 +1,1 @@
-RESTORE_FAILED_SEE_INSTRUCTIONS
+import type { DashboardData } from "@/lib/types";
