@@ -9,6 +9,12 @@ import {
   type ServerExecutionIntent,
 } from "../server-execution-core";
 import type { IntentClaimResult, LocalExecutionStore } from "./store";
+import {
+  createPrepPlanAfterHeadFill,
+  listPrepPlans,
+  loadPrepPlan,
+  markPrepOrderDone,
+} from "./prep-plan-store";
 
 export type TraderMode = "off" | "dry-run" | "testnet" | "production";
 type ReconcileAdapter = ReturnType<typeof createBinanceReconcileAdapter>;
@@ -96,8 +102,90 @@ export function buildServerBuyIntents(
   return intents;
 }
 
+/** 已有预备计划的币种：按触发价生成补仓/备用金 BUY 意图（余额足够时由后续 claim 扣款）。 */
+export async function buildPrepBuyIntents(
+  data: DashboardData,
+): Promise<ServerExecutionIntent[]> {
+  if (data.source !== "binance" || !data.market.accountKnown) return [];
+  const plans = await listPrepPlans();
+  const intents: ServerExecutionIntent[] = [];
+  const priceBySymbol = new Map(data.coins.map((c) => [c.symbol, c.price]));
+
+  for (const plan of plans) {
+    const price = priceBySymbol.get(plan.symbol);
+    if (!Number.isFinite(price) || (price as number) <= 0) continue;
+    for (const row of plan.orders) {
+      if (row.status !== "pending" || row.side !== "BUY") continue;
+      if (row.kind !== "add" && row.kind !== "reserve" && row.kind !== "replenish") continue;
+      if (!Number.isFinite(row.triggerPrice) || row.triggerPrice <= 0) continue;
+      if ((price as number) > row.triggerPrice) continue;
+      const usdt = row.plannedUsdt;
+      if (!Number.isFinite(usdt) || (usdt as number) <= 0) continue;
+
+      const strategyEventId = `prep:${row.id}:${plan.generatedAt}`;
+      const tier = row.kind === "reserve" ? "reserve" as const : "add" as const;
+      intents.push({
+        intentId: serverExecutionIntentId(strategyEventId),
+        strategyEventId,
+        strategyVersion: "3.3",
+        strategyTier: tier,
+        symbol: `${plan.symbol}USDT`,
+        side: "BUY",
+        quoteAsset: "USDT",
+        amount: String(usdt),
+        baseRatioAtSignal: plan.baseRatio,
+        state: "queued",
+        attempt: 0,
+        createdAt: data.updatedAt,
+        updatedAt: data.updatedAt,
+        exchangeOrderId: null,
+        clientOrderId: null,
+        exchangeTerminalAt: null,
+        fillsReconciledAt: null,
+        lastError: null,
+      });
+    }
+  }
+  return intents;
+}
+
 function isTerminalState(state: string): boolean {
   return TERMINAL_STATES.has(state);
+}
+
+async function onBuyFillMaybeUpdatePrep(
+  intent: ServerExecutionIntent,
+  executedQty: string,
+  cumulativeQuoteQty: string,
+  nowMs: number,
+  log: (message: string) => void,
+): Promise<void> {
+  if (intent.side !== "BUY") return;
+  const base = intent.symbol.replace(/USDT$/i, "").toUpperCase();
+  const qty = Number(executedQty);
+  const quote = Number(cumulativeQuoteQty);
+  const fillPrice = qty > 0 && Number.isFinite(qty) && Number.isFinite(quote) ? quote / qty : 0;
+
+  if (intent.strategyTier === "head" && fillPrice > 0) {
+    const plan = await createPrepPlanAfterHeadFill({
+      symbol: base,
+      headPrice: fillPrice,
+      avgCost: fillPrice,
+      now: nowMs,
+    });
+    const pendingAdds = plan.orders.filter((o) => o.status === "pending" && o.side === "BUY").length;
+    log(`头仓成交 ${base} @ ${fillPrice}：已生成预备计划（待触发买入 ${pendingAdds} 档），见 data/prep-plans/`);
+    return;
+  }
+
+  if (intent.strategyEventId.startsWith("prep:")) {
+    const parts = intent.strategyEventId.split(":");
+    if (parts.length >= 5) {
+      const orderId = parts.slice(1, 5).join(":");
+      await markPrepOrderDone({ symbol: base, orderId, now: nowMs });
+      log(`预备订单已成交并标记完成：${orderId}`);
+    }
+  }
 }
 
 async function reconcileDueTasks(
@@ -242,7 +330,7 @@ async function reconcileDueTasks(
     }
 
     try {
-      await deps.store.finalizeReconciledOrder({
+      const finalized = await deps.store.finalizeReconciledOrder({
         intentId,
         attempt: accountLease.attempt,
         leaseToken: accountLease.token,
@@ -255,6 +343,12 @@ async function reconcileDueTasks(
         schedulerLease: task,
         fills: plan.fills,
       });
+      try {
+        const prepLog = deps.log ?? (() => undefined);
+        await onBuyFillMaybeUpdatePrep(finalized, plan.executedQty, plan.cumulativeQuoteQty, now(), prepLog);
+      } catch (prepErr) {
+        (deps.log ?? (() => undefined))(`预备订单更新失败（不影响已成交）：${prepErr instanceof Error ? prepErr.message : "未知错误"}`);
+      }
       if (await deps.store.scheduler.ack(task, now())) reconciled += 1;
       else retried += 1;
     } catch (error) {
@@ -281,7 +375,6 @@ export async function runTraderCycle(
 ): Promise<TraderCycleResult> {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? (() => undefined);
-  // 生产模式尚未完成M3-01独立验收；即使调用方绕过启动脚本，也必须在任何对账或下单动作前硬拒绝。
   if (deps.mode === "production") {
     throw new Error("生产模式尚未完成M3-01独立授权、自检与熔断验收，当前拒绝启动真实交易");
   }
@@ -310,7 +403,15 @@ export async function runTraderCycle(
     return result;
   }
 
-  for (const intent of buildServerBuyIntents(dashboard)) {
+  const strategyIntents = buildServerBuyIntents(dashboard);
+  const symbolsWithPrep = new Set((await listPrepPlans()).map((p) => p.symbol));
+  const filteredStrategy = strategyIntents.filter((intent) => {
+    const base = intent.symbol.replace(/USDT$/i, "");
+    if (!symbolsWithPrep.has(base)) return true;
+    return intent.strategyTier === "head";
+  });
+  const prepIntents = await buildPrepBuyIntents(dashboard);
+  for (const intent of [...filteredStrategy, ...prepIntents]) {
     const created = await deps.store.createIntent(intent);
     if (created.created) result.signalsCreated += 1;
     else result.existingSignals += 1;
