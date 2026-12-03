@@ -14,25 +14,21 @@ const localConfigPath = resolve(root, ".env.local");
 const processOnly = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET"]);
 const inheritedEnvKeys = new Set(Object.keys(process.env));
 
-function parseValue(raw: string) {
+function parseValue(raw) {
   let value = raw.trim();
   if ((value.startsWith('"') && value.endsWith('"')) ||
       (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1);
   } else {
-    value = value.replace(/\s+#.*$/, "").trim();
+    value = value.replace(/\\s+#.*$/, "").trim();
   }
   return value;
 }
 
-function loadConfigFile(
-  path: string,
-  override = false,
-  protectedKeys?: Set<string>,
-) {
+function loadConfigFile(path, override = false, protectedKeys) {
   if (!existsSync(path)) return;
-  const source = readFileSync(path, "utf8").replace(/^\uFEFF/, "");
-  for (const line of source.split(/\r?\n/)) {
+  const source = readFileSync(path, "utf8").replace(/^\\uFEFF/, "");
+  for (const line of source.split(/\\r?\\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const index = trimmed.indexOf("=");
