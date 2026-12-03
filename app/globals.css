@@ -299,3 +299,72 @@ html[data-theme="light"] .flash-down { animation-name: flash-down-light; }
   color: var(--c-fg);
   border-color: var(--c-gold);
 }
+
+
+/* ---------- 手机端适配：窄屏不横向溢出，卡片与文字按视口收缩 ---------- */
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  overflow-x: clip;
+}
+
+@media (max-width: 640px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .glass {
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .glass-hover:hover {
+    transform: none;
+  }
+
+  main {
+    min-width: 0;
+  }
+
+  section,
+  article,
+  header,
+  footer,
+  aside {
+    min-width: 0;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    min-height: 34px;
+  }
+
+  svg {
+    max-width: 100%;
+  }
+
+  .hero {
+    border-radius: 20px;
+  }
+
+  .hero h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .num {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .theme-toggle {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+}
