@@ -198,8 +198,9 @@ export function normalizeBinanceReadTrade(raw: RawTrade): BinanceReadTrade {
 export function normalizeBinanceReadBalances(raw: RawAccount): BinanceReadBalance[] {
   if (!raw || !Array.isArray(raw.balances)) throw new Error("Binance账户余额响应缺少balances");
 
-  // Binance余额以asset为键。为兼容测试网/代理层返回的重复行，按资产安全累加；
-  // 不跳过空代码或非法数字，避免把未知资金静默漏算。
+  // Binance余额以asset为键。为兼容测试网/代理层返回的重复行，按资产安全累加。
+  // 非法资产代码（如测试网中文占位名）跳过并告警，不中断整轮读余额/下单。
+  // 合法资产的 free/locked 仍严格校验，非法数字继续抛错。
   const byAsset = new Map<string, { free: string; locked: string }>();
   raw.balances.forEach((item, index) => {
     const asset = typeof item?.asset === "string" ? item.asset.trim().toUpperCase() : "";
@@ -207,7 +208,8 @@ export function normalizeBinanceReadBalances(raw: RawAccount): BinanceReadBalanc
       const received = item?.asset === undefined ? "undefined"
         : item?.asset === null ? "null"
         : JSON.stringify(item.asset).slice(0, 40);
-      throw new Error(`Binance账户余额第${index}条资产代码无效（asset=${received}）`);
+      console.warn(`[binance-reconcile] 跳过第${index}条非法资产代码（asset=${received}）`);
+      return;
     }
     const free = validDecimal(item.free, `balance[${index}].free`);
     const locked = validDecimal(item.locked, `balance[${index}].locked`);
