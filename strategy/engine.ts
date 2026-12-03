@@ -126,8 +126,10 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
     const hit = cfg.fearGreed.tiers.find((t) => fg <= t.max);
     if (hit) { sentiment = hit.points; reasons.push({ key: "fg", text: `恐惧贪婪指数 ${fg} ≤ ${hit.max}（+${hit.points}）` }); }
   }
-  const trend = (stableCount ?? 0) * cfg.score.trendPerItem;
-  if (stableCount) reasons.push({ key: "trend", text: `企稳 ${stableCount} 项（+${trend}）` });
+  // 企稳评分可独立关闭；关闭时不计入机会指数，但仍保留企稳指标展示。
+  const stabilitySignalEnabled = process.env.STABILITY_SIGNAL_ENABLED !== "false" && process.env.STABILITY_SIGNAL_ENABLED !== "0";
+  const trend = stabilitySignalEnabled ? (stableCount ?? 0) * cfg.score.trendPerItem : 0;
+  if (stabilitySignalEnabled && stableCount) reasons.push({ key: "trend", text: `企稳 ${stableCount} 项（+${trend}）` });
   const score = Math.round(Math.min(cfg.scoreMax, pricePosition + sentiment + trend));
   const breakdown: ScoreBreakdown = { pricePosition: Math.round(pricePosition), sentiment, trend, rsi: rsiPts, ma: maPts };
 
@@ -239,7 +241,8 @@ function planBuy(c: Ctx): Action {
   if (ctx.btcState === null) blocked.push("BTC 市场状态无法判断");
   if (score < profile.minScore) return none({ notes: [`分数 ${score} 低于${profile.label}买入门槛 ${profile.minScore}`] });
   if (overheat) blocked.push("市场过热，暂停买入");
-  if (!stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
+  const stabilitySignalEnabled = process.env.STABILITY_SIGNAL_ENABLED !== "false" && process.env.STABILITY_SIGNAL_ENABLED !== "0";
+  if (stabilitySignalEnabled && !stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
   if (group === "alt" && profile.bearBlocks && ctx.btcState === "bear") blocked.push("BTC 熊市，山寨币禁止新增");
 
   const real = input.buys.filter((t) => !isSynthetic(t)).sort((a, b) => a.time - b.time);
