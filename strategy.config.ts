@@ -49,7 +49,7 @@ export interface Profile {
 
 export function isStabilitySignalEnabled(): boolean {
   const value = process.env.STABILITY_SIGNAL_ENABLED?.trim().toLowerCase();
-  return value !== "false" && value !== "0" && value !== "off";
+  return value === "true" || value === "1" || value === "on";
 }
 
 export const strategyConfig = {
@@ -99,7 +99,7 @@ export const strategyConfig = {
       capUsdt: 1000,
       headHigh: 200,
       headNormal: 150,
-      minScore: strategyNumber("STRATEGY_CORE_BUY_MIN_SCORE", 20),
+      minScore: strategyNumber("STRATEGY_BUY_MIN_SCORE", 20),
       highScore: 89,
       stabilizeMin: strategyNumber("STRATEGY_CORE_STABILITY_MIN", 2),
       cooldownWeeks: 0,
@@ -128,7 +128,7 @@ export const strategyConfig = {
       capUsdt: 500,
       headHigh: 100,
       headNormal: 75,
-      minScore: strategyNumber("STRATEGY_ALT_BUY_MIN_SCORE", 20),
+      minScore: strategyNumber("STRATEGY_BUY_MIN_SCORE", 20),
       highScore: 100,
       stabilizeMin: strategyNumber("STRATEGY_ALT_STABILITY_MIN", 3),
       cooldownWeeks: 0,
