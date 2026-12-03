@@ -13,6 +13,7 @@ const configPath = resolve(root, ".env.example");
 const localConfigPath = resolve(root, ".env.local");
 const processOnly = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET"]);
 const localMailKeys = new Set(["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM", "MAIL_TO"]);
+const inheritedEnvKeys = new Set(Object.keys(process.env));
 
 function parseValue(raw: string) {
   let value = raw.trim();
@@ -25,7 +26,12 @@ function parseValue(raw: string) {
   return value;
 }
 
-function loadConfigFile(path: string, allowedKeys?: Set<string>, fillEmpty = false) {
+function loadConfigFile(
+  path: string,
+  allowedKeys?: Set<string>,
+  override = false,
+  protectedKeys?: Set<string>,
+) {
   if (!existsSync(path)) return;
   const source = readFileSync(path, "utf8").replace(/^\uFEFF/, "");
   for (const line of source.split(/\r?\n/)) {
@@ -36,9 +42,8 @@ function loadConfigFile(path: string, allowedKeys?: Set<string>, fillEmpty = fal
     const key = trimmed.slice(0, index).trim();
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
     if (allowedKeys && !allowedKeys.has(key)) continue;
-    if (processOnly.has(key)) continue;
-    const existing = process.env[key];
-    if (existing !== undefined && (!fillEmpty || existing !== "")) continue;
+    if (processOnly.has(key) || protectedKeys?.has(key)) continue;
+    if (!override && process.env[key] !== undefined) continue;
     process.env[key] = parseValue(trimmed.slice(index + 1));
   }
 }
@@ -48,10 +53,10 @@ if (!existsSync(configPath)) {
   process.exit(1);
 }
 
-// 普通项目配置由 .env.example 提供，系统环境变量优先。
+// 普通项目配置由 .env.example 提供，原有系统环境变量优先。
 loadConfigFile(configPath);
-// 本机邮箱凭证放在 .env.local（Git 忽略）；只允许覆盖邮件连接配置，不加载其他项目参数。
-loadConfigFile(localConfigPath, localMailKeys, true);
+// 本机私有邮件配置可覆盖模板值，但不能覆盖启动前已设置的系统环境变量。
+loadConfigFile(localConfigPath, localMailKeys, true, inheritedEnvKeys);
 
 console.log(
   `[config] configFile=.env.example mailAuto=${process.env.MAIL_AUTO === "0" ? "off" : "on"} ` +
