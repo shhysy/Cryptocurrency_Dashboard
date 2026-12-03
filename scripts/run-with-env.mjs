@@ -20,15 +20,15 @@ function parseValue(raw) {
       (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1);
   } else {
-    value = value.replace(/\\s+#.*$/, "").trim();
+    value = value.replace(/\s+#.*$/, "").trim();
   }
   return value;
 }
 
 function loadConfigFile(path, override = false, protectedKeys) {
   if (!existsSync(path)) return;
-  const source = readFileSync(path, "utf8").replace(/^\\uFEFF/, "");
-  for (const line of source.split(/\\r?\\n/)) {
+  const source = readFileSync(path, "utf8").replace(/^\uFEFF/, "");
+  for (const line of source.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const index = trimmed.indexOf("=");
@@ -52,9 +52,9 @@ loadConfigFile(configPath);
 loadConfigFile(localConfigPath, true, inheritedEnvKeys);
 
 console.log(
-  `[config] configFile=.env.example mailAuto=${process.env.MAIL_AUTO === "0" ? "off" : "on"} ` +
-  `smtpUser=${process.env.SMTP_USER?.trim() ? "present" : "missing"} ` +
-  `smtpPass=${process.env.SMTP_PASS?.trim() ? "present" : "missing"}`,
+  \`[config] configFile=.env.example mailAuto=\${process.env.MAIL_AUTO === "0" ? "off" : "on"} \` +
+  \`smtpUser=\${process.env.SMTP_USER?.trim() ? "present" : "missing"} \` +
+  \`smtpPass=\${process.env.SMTP_PASS?.trim() ? "present" : "missing"}\`,
 );
 
 const args = process.argv.slice(2);
