@@ -1,6 +1,7 @@
 /**
  * 成交通知直发邮件适配器（本地SMTP，不经Cloudflare Worker）。
  * SMTP 配齐默认发送；TRADE_FILL_MAIL_ENABLED=0 可关闭。未启用不会谎报 sent。
+ * 挂单受理与成交终态各发一封，标题区分。
  */
 import { sendSmtpTextMail } from "@/lib/mail-notify";
 import { redactSecrets } from "./safe-log";
@@ -90,8 +91,8 @@ export async function dispatchTradeFillMail(events: TradeFillMailPayload[]): Pro
 
   const sides = [...new Set(events.map((e) => e.side).filter(Boolean))];
   const symbols = [...new Set(events.map((e) => e.symbol).filter(Boolean))];
-  const sideHint = sides.length === 1 && sides[0] === "BUY" ? "买入"
-    : sides.length === 1 && sides[0] === "SELL" ? "卖出" : "成交";
+  const sideHint = sides.length === 1 && sides[0] === "BUY" ? "买入成交"
+    : sides.length === 1 && sides[0] === "SELL" ? "卖出成交" : "成交";
   const symbolHint = symbols.length === 1 ? ` ${symbols[0]}` : symbols.length > 1 ? ` ${symbols.length}个币` : "";
   const subject = `【交易通知】${sideHint}确认${symbolHint}`
     + (events.length > 1 ? `（${events.length}笔）` : "");
@@ -102,6 +103,47 @@ export async function dispatchTradeFillMail(events: TradeFillMailPayload[]): Pro
   } catch (error) {
     const reason = redactSecrets(error instanceof Error ? error.message : "SMTP发送失败");
     return { ok: false, sent: false, reason };
+  }
+}
+
+/** 挂单被交易所受理后立即发送（尚未成交）。 */
+export async function dispatchOrderAcceptedMail(input: {
+  side: "BUY" | "SELL";
+  symbol: string;
+  clientOrderId: string;
+  amount?: string;
+  strategyTier?: string | null;
+}): Promise<{ ok: boolean; sent: boolean; reason?: string }> {
+  if (!isTradeFillMailEnabled()) {
+    return { ok: true, sent: false, reason: "成交邮件未启用或SMTP尚未完整配置" };
+  }
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS ||
+      !(process.env.MAIL_TO || process.env.SMTP_USER)) {
+    return { ok: false, sent: false, reason: "SMTP_HOST/SMTP_USER/SMTP_PASS/MAIL_TO未完整配置" };
+  }
+  const sideLabel = input.side === "BUY" ? "买入挂单" : "卖出挂单";
+  const subject = `【交易通知】${sideLabel}已受理 ${input.symbol}`;
+  const body = [
+    "【交易通知】限价单已提交并被交易所受理（尚未成交）",
+    "",
+    `方向：${sideLabel}`,
+    `交易对：${input.symbol}`,
+    `clientOrderId：${input.clientOrderId}`,
+    `计划金额/数量：${input.amount ?? "未知"}`,
+    `策略档位：${input.strategyTier ?? "未知"}`,
+    `时间：${new Date().toISOString()}`,
+    "",
+    "说明：本邮件表示挂单成功。成交后会再发一封「成交确认」邮件。",
+  ].join("\n");
+  try {
+    await sendSmtpTextMail(subject, redactSecrets(body));
+    return { ok: true, sent: true };
+  } catch (error) {
+    return {
+      ok: false,
+      sent: false,
+      reason: redactSecrets(error instanceof Error ? error.message : "SMTP发送失败"),
+    };
   }
 }
 
