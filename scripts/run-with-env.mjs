@@ -1,7 +1,7 @@
 /**
- * 加载仓库公开配置模板 .env.example，再加载本机私有邮件配置 .env.local。
- * 系统环境变量优先；币安 API Key/Secret 仅允许来自进程环境。
- * .env.local 已被 Git 忽略，只读取 SMTP_HOST/PORT/USER/PASS 与 MAIL_FROM/TO。
+ * 加载公开配置模板 .env.example，再加载本机私有覆盖配置 .env.local。
+ * 系统环境变量优先；币安 API Key/Secret 仅允许来自进程环境，不从任何配置文件读取。
+ * .env.local 已被 Git 忽略，可存放本机私有配置和 SMTP 授权码。
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -12,7 +12,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configPath = resolve(root, ".env.example");
 const localConfigPath = resolve(root, ".env.local");
 const processOnly = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET"]);
-const localMailKeys = new Set(["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM", "MAIL_TO"]);
 const inheritedEnvKeys = new Set(Object.keys(process.env));
 
 function parseValue(raw: string) {
@@ -28,7 +27,6 @@ function parseValue(raw: string) {
 
 function loadConfigFile(
   path: string,
-  allowedKeys?: Set<string>,
   override = false,
   protectedKeys?: Set<string>,
 ) {
@@ -41,7 +39,6 @@ function loadConfigFile(
     if (index <= 0) continue;
     const key = trimmed.slice(0, index).trim();
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
-    if (allowedKeys && !allowedKeys.has(key)) continue;
     if (processOnly.has(key) || protectedKeys?.has(key)) continue;
     if (!override && process.env[key] !== undefined) continue;
     process.env[key] = parseValue(trimmed.slice(index + 1));
@@ -55,8 +52,8 @@ if (!existsSync(configPath)) {
 
 // 普通项目配置由 .env.example 提供，原有系统环境变量优先。
 loadConfigFile(configPath);
-// 本机私有邮件配置可覆盖模板值，但不能覆盖启动前已设置的系统环境变量。
-loadConfigFile(localConfigPath, localMailKeys, true, inheritedEnvKeys);
+// 本机私有配置可覆盖模板值，但不能覆盖启动前已设置的系统环境变量。
+loadConfigFile(localConfigPath, true, inheritedEnvKeys);
 
 console.log(
   `[config] configFile=.env.example mailAuto=${process.env.MAIL_AUTO === "0" ? "off" : "on"} ` +
