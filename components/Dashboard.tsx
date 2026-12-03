@@ -27,6 +27,63 @@ const TABS: [Tab, string][] = [
   ["strategy", "策略说明"],
 ];
 
+type MailSettings = {
+  enabled: boolean;
+  minScoreCore: number;
+  minScoreAlt: number;
+  requireStable: boolean;
+  cooldownHours: number;
+};
+
+const MAIL_STATE_KEY = "signal-dashboard-mail-state-v1";
+const MAIL_LOCK_KEY = "signal-dashboard-mail-lock-v1";
+
+function readMailState(): Record<string, number> {
+  try {
+    const value = JSON.parse(localStorage.getItem(MAIL_STATE_KEY) || "{}");
+    if (value && typeof value === "object" && value.last && typeof value.last === "object") {
+      return value.last as Record<string, number>;
+    }
+  } catch {
+    // 浏览器存储不可用时退化为不启用本地冷却。
+  }
+  return {};
+}
+
+function writeMailState(last: Record<string, number>) {
+  try {
+    localStorage.setItem(MAIL_STATE_KEY, JSON.stringify({ last }));
+  } catch {
+    // 浏览器存储不可用时不影响邮件投递。
+  }
+}
+
+function acquireMailLock(owner: string): boolean {
+  try {
+    const now = Date.now();
+    const current = JSON.parse(localStorage.getItem(MAIL_LOCK_KEY) || "null") as
+      | { owner?: string; at?: number }
+      | null;
+    if (current?.owner && typeof current.at === "number" && now - current.at < 30_000) {
+      return current.owner === owner;
+    }
+    localStorage.setItem(MAIL_LOCK_KEY, JSON.stringify({ owner, at: now }));
+    const confirmed = JSON.parse(localStorage.getItem(MAIL_LOCK_KEY) || "null") as { owner?: string } | null;
+    return confirmed?.owner === owner;
+  } catch {
+    return true;
+  }
+}
+
+function releaseMailLock(owner: string) {
+  try {
+    const current = JSON.parse(localStorage.getItem(MAIL_LOCK_KEY) || "null") as { owner?: string } | null;
+    if (current?.owner === owner) localStorage.removeItem(MAIL_LOCK_KEY);
+  } catch {
+    // 忽略浏览器存储错误。
+  }
+}
+
 export default function Dashboard({ initial }: { initial: DashboardData }) {
   const [data, setData] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
@@ -69,38 +126,99 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     return () => clearInterval(id);
   }, [data.source, refresh]);
 
-  // 分数邮件通知：页面启动后立即检查，之后每分钟检查一次；服务端按币种冷却去重。
+  // 邮件触发使用当前浏览器已取得的真实评分；Worker 不再重新请求币安。
+  // 冷却状态保存在浏览器本地，多标签页通过短租约锁避免同时重复投递。
   useEffect(() => {
     let busy = false;
+    const owner = typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`;
+
     const check = async () => {
-      if (busy) return;
+      if (busy || data.source !== "binance" || data.stale) return;
       busy = true;
+      let locked = false;
       try {
-        const response = await fetch("/api/notify", { method: "POST", cache: "no-store" });
+        const settingsResponse = await fetch("/api/notify", { cache: "no-store" });
+        if (!settingsResponse.ok) throw new Error(`邮件配置读取失败：${settingsResponse.status}`);
+        const settings = (await settingsResponse.json()) as MailSettings;
+        if (!settings.enabled) return;
+
+        const candidates = data.coins.filter((coin) => {
+          const signal = coin.signal;
+          const minScore = signal.group === "core" ? settings.minScoreCore : settings.minScoreAlt;
+          return signal.score >= minScore && (!settings.requireStable || signal.metrics.stabilized === true);
+        });
+        if (!candidates.length) return;
+
+        const last = readMailState();
+        const now = Date.now();
+        const cooldownMs = Math.max(0, settings.cooldownHours) * 3_600_000;
+        const eligible = candidates.filter((coin) => {
+          const sentAt = last[coin.symbol];
+          return cooldownMs === 0 || !Number.isFinite(sentAt) || now - sentAt >= cooldownMs;
+        });
+        if (!eligible.length) return;
+
+        locked = acquireMailLock(owner);
+        if (!locked) return;
+
+        const payload = {
+          source: data.source,
+          stale: data.stale,
+          updatedAt: data.updatedAt,
+          coins: eligible.map((coin) => ({
+            symbol: coin.symbol,
+            score: coin.signal.score,
+            tag: coin.signal.tag,
+            stabilized: coin.signal.metrics.stabilized,
+            stableCount: coin.signal.metrics.stableCount,
+            actionLabel: coin.signal.action.label,
+            blocked: coin.signal.action.blocked,
+            reasons: coin.signal.reasons.map((reason) => reason.text).slice(0, 6),
+          })),
+        };
+
+        const response = await fetch("/api/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          cache: "no-store",
+        });
         const result = await response.json();
+        if (!response.ok || result?.ok === false) {
+          throw new Error(result?.error || `邮件发送接口错误：${response.status}`);
+        }
+
         if (result?.sent) {
+          const next = readMailState();
+          const sentAt = Date.now();
+          for (const hit of result.hits as { symbol: string }[]) next[hit.symbol] = sentAt;
+          writeMailState(next);
           console.info(
             "[mail-notify] 已发送",
-            result.hits?.map((hit: { symbol: string; score: number }) => `${hit.symbol}=${hit.score}`).join(", "),
+            (result.hits as { symbol: string; score: number }[])
+              .map((hit) => `${hit.symbol}=${hit.score}`)
+              .join(", "),
           );
         } else if (result?.reason) {
           console.info("[mail-notify]", result.reason);
-        } else if (result?.error) {
-          console.warn("[mail-notify]", result.error);
         }
       } catch (error) {
         console.warn("[mail-notify] 检查失败", error);
       } finally {
+        if (locked) releaseMailLock(owner);
         busy = false;
       }
     };
+
     const first = window.setTimeout(() => void check(), 1_500);
     const interval = window.setInterval(() => void check(), 60_000);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(interval);
     };
-  }, []);
+  }, [data]);
 
   const stale = data.stale || err;
   const symbols = data.coins.map((c) => c.symbol);
