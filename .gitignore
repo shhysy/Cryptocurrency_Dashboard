@@ -29,3 +29,6 @@ logs/
 
 # 本地Trader编译产物
 .trader/
+# 成交台账 CSV 默认不提交、不生成
+data/trades.csv
+data/trades-production.csv
