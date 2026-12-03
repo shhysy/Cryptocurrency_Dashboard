@@ -150,23 +150,28 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const action = planAction(c);
   const { kind, tag } = tagFromAction(action, score, profile);
 
+  const breakdown = { pricePosition: Math.round(pricePosition), sentiment, trend, rsi: rsiPts, ma: maPts };
+  const returnPct = input.qty > 0 && input.avgCost ? price / input.avgCost - 1 : null;
+
   return {
     symbol: input.symbol,
     group,
     score,
+    buyThreshold: profile.minScore,
     tag,
     kind,
+    breakdown,
     reasons,
     metrics: {
-      rsi: weeklyRsi,
+      weeklyRsi,
       ma200,
       fearGreed: ctx.fearGreed,
       stableCount,
-      stabilized,
-      pricePosition,
-      sentiment,
-      trend,
-      overheat,
+      stabilized: stableCount === null ? null : stabilized,
+      stableItems: items ?? [false, false, false],
+      stabilitySignalEnabled,
+      btcState: ctx.btcState,
+      returnPct,
     },
     action,
   };

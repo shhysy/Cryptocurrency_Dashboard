@@ -10,7 +10,7 @@ export default function Balances({ data, bare = false }: { data: DashboardData; 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
    <h2 className="text-lg font-semibold">账户余额</h2>
-          <p className="mt-1 text-xs text-mute">当前列表展示现货账户资产；Simple Earn USDT 在买入资金规划时单独读取{data.source === "mock" ? "，示例数据" : ""}，不含合约和其他交易所</p>
+          <p className="mt-1 text-xs text-mute">当前列表展示现货账户资产；Simple Earn USDT 在买入资金规划时单独读取，不含合约和其他交易所</p>
  </div>
         <p className="num text-sm text-sub">
    现金估值（当前账户数据）<b className="text-fg">{usd(cashUsdt, 2)}</b>

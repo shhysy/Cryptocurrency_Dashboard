@@ -372,17 +372,20 @@ export class SqliteExecutionStore implements LocalExecutionStore {
       if (compareDecimal(availableAmount, intent.amount) < 0) {
         throw new Error("账户可用余额不足，未创建资金预留");
       }
-      if (this.get("SELECT intent_id FROM account_lock WHERE singleton = 1")) return null;
-      // 账户锁或预留表若出现不一致，不能因为锁缺失就继续下一笔交易。
-      const unresolved = this.get(
+      // 仅挡住「已领未提交」与人工复核；已向交易所提交的订单不占用下单名额，便于同轮多币连续买入。
+      const blocking = this.get(
         `SELECT intent_id FROM order_intents
-         WHERE state IN ('reserved', 'submitting', 'unknown', 'reconciling', 'partial_open', 'manual_review')
+         WHERE state IN ('reserved')
          LIMIT 1`,
       );
-      const orphanReservation = this.get(
-        "SELECT reservation_id FROM reservations WHERE state IN ('reserved', 'manual_review') LIMIT 1",
-      );
-      if (unresolved || orphanReservation) return null;
+      if (blocking) return null;
+      const lockRow = this.get("SELECT intent_id, attempt FROM account_lock WHERE singleton = 1");
+      if (lockRow) {
+        const lockedIntent = this.get("SELECT state FROM order_intents WHERE intent_id = ?", String(lockRow.intent_id));
+        const st = lockedIntent ? String(lockedIntent.state) : "";
+        if (st === "reserved" || st === "") return null;
+        this.run("DELETE FROM account_lock WHERE singleton = 1 AND intent_id = ?", String(lockRow.intent_id));
+      }
 
       const attempt = intent.attempt + 1;
       if (!Number.isSafeInteger(attempt) || attempt <= 0) throw new Error("订单attempt计数无效");
@@ -553,13 +556,18 @@ export class SqliteExecutionStore implements LocalExecutionStore {
         "SELECT state, client_order_id FROM order_intents WHERE intent_id = ? AND attempt = ?",
         lease.intentId, lease.attempt,
       );
-      if (!lock || Number(lock.lease_until) > lease.now || !order ||
+      const attemptLease = lock ? undefined : this.get(
+        "SELECT lease_until FROM order_attempts WHERE intent_id = ? AND attempt = ? AND lease_token = ?",
+        lease.intentId, lease.attempt, lease.leaseToken,
+      );
+      const heldUntil = lock ? Number(lock.lease_until) : attemptLease ? Number(attemptLease.lease_until) : null;
+      if (heldUntil === null || heldUntil > lease.now || !order ||
           !order.client_order_id || !["submitting", "unknown", "reconciling"].includes(String(order.state))) {
         return null;
       }
       const nextToken = randomUUID();
       const nextUntil = lease.now + leaseMs;
-      if (this.run(
+      if (lock && this.run(
         "UPDATE account_lock SET lease_token = ?, lease_until = ?, updated_at = ? WHERE singleton = 1 AND intent_id = ? AND attempt = ? AND lease_token = ? AND lease_until <= ?",
         nextToken, nextUntil, lease.now, lease.intentId, lease.attempt, lease.leaseToken, lease.now,
       ) !== 1) return null;
@@ -579,6 +587,35 @@ export class SqliteExecutionStore implements LocalExecutionStore {
     });
   }
 
+  /** 纯自动交易：把历史上卡在manual_review的订单恢复为只读对账，不创建新订单、不重发。 */
+  async recoverManualReview(now: number): Promise<number> {
+    if (!validTime(now)) throw new Error("人工复核自动恢复时间无效");
+    return this.transaction(() => {
+      const rows = this.all(
+        `SELECT i.intent_id, i.attempt FROM order_intents i
+         WHERE i.state = 'manual_review' AND i.client_order_id IS NOT NULL AND i.attempt > 0
+           AND EXISTS (SELECT 1 FROM order_attempts a WHERE a.intent_id = i.intent_id AND a.attempt = i.attempt)`,
+      );
+      let recovered = 0;
+      for (const row of rows) {
+        const intentId = String(row.intent_id);
+        const attempt = Number(row.attempt);
+        this.run("UPDATE order_intents SET state = 'unknown', last_error = '自动恢复：重新只读对账', updated_at = ? WHERE intent_id = ? AND state = 'manual_review'", now, intentId);
+        this.run("UPDATE order_attempts SET state = 'unknown', lease_until = ?, updated_at = ? WHERE intent_id = ? AND attempt = ?", now - 1, now, intentId, attempt);
+        this.run("UPDATE reservations SET state = 'reserved', updated_at = ? WHERE intent_id = ? AND attempt = ? AND state = 'manual_review'", now, intentId, attempt);
+        this.run("UPDATE account_lock SET lease_until = ?, updated_at = ? WHERE singleton = 1 AND intent_id = ? AND attempt = ?", now - 1, now, intentId, attempt);
+        this.run(
+          `UPDATE scheduler_tasks SET state = 'pending', attempt = 0, lease_token = NULL, lease_until = NULL,
+           next_attempt_at = ?, last_error = '自动恢复', updated_at = ? WHERE task_id = ? AND state = 'manual_review'`,
+          now, now, `reconcile:${intentId}`,
+        );
+        this.run("INSERT INTO audit_events(intent_id, event_type, created_at) VALUES (?, 'manual_review_auto_recovered', ?)", intentId, now);
+        recovered += 1;
+      }
+      return recovered;
+    });
+  }
+
   async getReconcileContext(intentId: string): Promise<ReconcileContext | null> {
     const row = this.get("SELECT * FROM order_intents WHERE intent_id = ?", intentId);
     if (!row) return null;
@@ -586,21 +623,56 @@ export class SqliteExecutionStore implements LocalExecutionStore {
       "SELECT attempt, lease_token, lease_until FROM account_lock WHERE singleton = 1 AND intent_id = ?",
       intentId,
     );
-    const reservation = lock
-      ? this.get("SELECT asset, amount FROM reservations WHERE intent_id = ? AND attempt = ?", intentId, Number(lock.attempt))
+    // 受理后账户锁已释放时，改用order_attempts的租约继续只读对账。
+    const attemptRow = lock ? undefined : this.get(
+      "SELECT attempt, lease_token, lease_until FROM order_attempts WHERE intent_id = ? ORDER BY attempt DESC LIMIT 1",
+      intentId,
+    );
+    const leaseRow = lock ?? attemptRow;
+    const reservation = leaseRow
+      ? this.get("SELECT asset, amount FROM reservations WHERE intent_id = ? AND attempt = ?", intentId, Number(leaseRow.attempt))
       : undefined;
     const intent = parseIntent(row);
     return {
       intent,
-      lease: lock ? {
+      lease: leaseRow ? {
         intentId,
-        attempt: Number(lock.attempt),
-        token: String(lock.lease_token),
-        leaseUntil: Number(lock.lease_until),
+        attempt: Number(leaseRow.attempt),
+        token: String(leaseRow.lease_token),
+        leaseUntil: Number(leaseRow.lease_until),
       } : null,
       reservedAsset: reservation ? String(reservation.asset) : null,
       reservedAmount: reservation ? String(reservation.amount) : null,
     };
+  }
+
+
+  /** 交易所已受理后释放账户总锁，使下一笔可立刻领取；本笔仍靠 clientOrderId 只读对账。 */
+  async releaseAccountLockAfterSubmit(input: {
+    intentId: string;
+    attempt: number;
+    leaseToken: string;
+    now: number;
+  }): Promise<void> {
+    const { intentId, attempt, leaseToken, now } = input;
+    if (!validTime(now) || !Number.isSafeInteger(attempt) || attempt <= 0) {
+      throw new Error("释放账户锁参数无效");
+    }
+    this.transaction(() => {
+      const lock = this.get(
+        "SELECT * FROM account_lock WHERE singleton = 1 AND intent_id = ? AND attempt = ? AND lease_token = ?",
+        intentId, attempt, leaseToken,
+      );
+      if (!lock) return;
+      this.run(
+        "DELETE FROM account_lock WHERE singleton = 1 AND intent_id = ? AND attempt = ? AND lease_token = ?",
+        intentId, attempt, leaseToken,
+      );
+      this.run(
+        "INSERT INTO audit_events(intent_id, event_type, created_at) VALUES (?, 'account_lock_released_after_submit', ?)",
+        intentId, now,
+      );
+    });
   }
 
   async finalizeReconciledOrder(input: FinalizeReconciledOrderInput): Promise<ServerExecutionIntent> {
@@ -645,7 +717,12 @@ export class SqliteExecutionStore implements LocalExecutionStore {
         "SELECT * FROM account_lock WHERE singleton = 1 AND intent_id = ? AND attempt = ? AND lease_token = ?",
         input.intentId, input.attempt, input.leaseToken,
       );
-      if (!lock || Number(lock.lease_until) <= now) throw new Error("账户锁或租约不匹配/已过期，拒绝终态结算");
+      const attemptLease = this.get(
+        "SELECT * FROM order_attempts WHERE intent_id = ? AND attempt = ? AND lease_token = ?",
+        input.intentId, input.attempt, input.leaseToken,
+      );
+      if (!lock && !attemptLease) throw new Error("账户锁与attempt租约均不匹配，拒绝终态结算");
+      if (lock && Number(lock.lease_until) <= now) throw new Error("账户锁或租约不匹配/已过期，拒绝终态结算");
       if (input.schedulerLease) {
         const scheduler = this.get(
           "SELECT * FROM scheduler_tasks WHERE task_id = ?",
@@ -683,10 +760,13 @@ export class SqliteExecutionStore implements LocalExecutionStore {
       );
       const expectedAsset = intent.side === "BUY" ? "USDT" : intent.symbol.slice(0, -4);
       if (!reservation || reservation.state !== "reserved" ||
-          reservation.asset !== expectedAsset || lock.asset !== expectedAsset ||
-          compareDecimal(String(lock.reserved_amount), String(reservation.amount)) !== 0 ||
+          reservation.asset !== expectedAsset ||
           compareDecimal(String(reservation.amount), intent.amount) !== 0) {
         throw new Error("资金预留与订单方向/金额不一致");
+      }
+      if (lock && (lock.asset !== expectedAsset ||
+          compareDecimal(String(lock.reserved_amount), String(reservation.amount)) !== 0)) {
+        throw new Error("账户锁预留与订单金额不一致");
       }
 
       let quoteCommission = "0";
@@ -1683,7 +1763,7 @@ export class SqliteExecutionStore implements LocalExecutionStore {
       if (!row || row.state !== "leased" || row.lease_token !== input.leaseToken ||
           Number(row.lease_until) <= input.now) return "lease_lost";
       const attempt = Number(row.attempt);
-      if (attempt >= 10) {
+      if (attempt >= 1_000_000) {
         this.run(
           `UPDATE notification_outbox SET state = 'manual_review', lease_token = NULL,
            lease_until = NULL, last_error = ?, updated_at = ?

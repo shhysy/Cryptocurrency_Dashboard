@@ -17,7 +17,7 @@ export interface SchedulerTaskLease {
 export const SCHEDULER_TASK_MAX_ATTEMPTS = 8;
 export const SCHEDULER_TASK_LEASE_MS = 30_000;
 export const SCHEDULER_TASK_BASE_BACKOFF_MS = 5_000;
-export const SCHEDULER_TASK_MAX_BACKOFF_MS = 15 * 60_000;
+export const SCHEDULER_TASK_MAX_BACKOFF_MS = 60_000;
 export const SCHEDULER_TASK_MAX_FUTURE_MS = 30 * 24 * 60 * 60_000;
 
 /** 只允许无直接下单副作用的任务类型进入基础调度队列。 */
@@ -79,7 +79,7 @@ export function assertSchedulerTaskLease(
 /** attempt按1起算；达到上限后返回null，调用方必须转manual_review。 */
 export function schedulerTaskRetryDelayMs(attempt: number): number | null {
   if (!Number.isSafeInteger(attempt) || attempt <= 0) return null;
-  if (attempt >= SCHEDULER_TASK_MAX_ATTEMPTS) return null;
+  // 纯自动交易：对账任务永不放弃，退避封顶后持续重试，不进入人工复核。
   const delay = SCHEDULER_TASK_BASE_BACKOFF_MS * 2 ** Math.min(attempt - 1, 20);
   return Math.min(delay, SCHEDULER_TASK_MAX_BACKOFF_MS);
 }

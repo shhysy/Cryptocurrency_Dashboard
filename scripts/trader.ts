@@ -116,6 +116,7 @@ async function main(): Promise<void> {
           await runTraderCycle({
             mode,
             store,
+            log: safeLog,
             getDashboard: async () => dashboard,
             adapter: binanceReconcileAdapter,
             submitOrder: submitTraderSpotLimitOrder,

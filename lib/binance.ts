@@ -446,6 +446,11 @@ export async function fetchSignedBinanceRead<T>(
       throw new Error("Binance signed-read parameter is too long");
     }
   }
+  // exchangeInfo 是公开接口，附带 timestamp/signature 会被币安以 -1104 拒绝，必须走公开请求。
+  if (path === "/api/v3/exchangeInfo") {
+    const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
+    return marketGet<T>(`${path}${query ? `?${query}` : ""}`);
+  }
   return signedGet<T>(path, params);
 }
 

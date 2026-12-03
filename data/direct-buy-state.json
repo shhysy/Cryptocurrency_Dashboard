@@ -1,0 +1,64 @@
+{
+  "records": {
+    "BTCUSDT:head:entry": {
+      "key": "BTCUSDT:head:entry",
+      "clientOrderId": "gptdea7f2703cd24017b756e8c8dd388901",
+      "symbol": "BTCUSDT",
+      "tier": "head",
+      "amountUsdt": "127.5",
+      "status": "done",
+      "submittedAt": 1796279708061,
+      "updatedAt": 1796279711018,
+      "settled": true,
+      "exchangeOrderId": 288695
+    },
+    "ETHUSDT:head:entry": {
+      "key": "ETHUSDT:head:entry",
+      "clientOrderId": "gpt9bed9791a09c4990825c9fd7d75ad8d7",
+      "symbol": "ETHUSDT",
+      "tier": "head",
+      "amountUsdt": "37.5",
+      "status": "done",
+      "submittedAt": 1796279708061,
+      "updatedAt": 1796279714224,
+      "settled": true,
+      "exchangeOrderId": 191102
+    },
+    "BNBUSDT:head:entry": {
+      "key": "BNBUSDT:head:entry",
+      "clientOrderId": "gpt02808e26c5d041a5b5f12aa58e817bf1",
+      "symbol": "BNBUSDT",
+      "tier": "head",
+      "amountUsdt": "37.5",
+      "status": "done",
+      "submittedAt": 1796279708061,
+      "updatedAt": 1796279716934,
+      "settled": true,
+      "exchangeOrderId": 154998
+    },
+    "UNIUSDT:head:entry": {
+      "key": "UNIUSDT:head:entry",
+      "clientOrderId": "gpt063f20dd7790416c9f3886684b5ed745",
+      "symbol": "UNIUSDT",
+      "tier": "head",
+      "amountUsdt": "37.5",
+      "status": "done",
+      "submittedAt": 1796279708061,
+      "updatedAt": 1796279719943,
+      "settled": true,
+      "exchangeOrderId": 34953
+    },
+    "PAXGUSDT:head:entry": {
+      "key": "PAXGUSDT:head:entry",
+      "clientOrderId": "gpt753ee44cad9b42ddab111f462fb51252",
+      "symbol": "PAXGUSDT",
+      "tier": "head",
+      "amountUsdt": "127.5",
+      "status": "open",
+      "submittedAt": 1796279318663,
+      "updatedAt": 1796279318663,
+      "settled": false,
+      "exchangeOrderId": 131101
+    }
+  }
+}

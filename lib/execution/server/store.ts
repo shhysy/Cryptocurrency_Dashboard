@@ -48,6 +48,8 @@ export interface MarkUnknownInput extends ExecutionLeaseInput {
 export interface ReconcileContext {
   intent: ServerExecutionIntent;
   lease: ExecutionLease | null;
+  reservedAsset: string | null;
+  reservedAmount: string | null;
 }
 
 export interface FinalizeReconciledOrderInput extends ExecutionLeaseInput {
@@ -56,12 +58,7 @@ export interface FinalizeReconciledOrderInput extends ExecutionLeaseInput {
   executedQty: string;
   cumulativeQuoteQty: string;
   exchangeTerminalAt: number;
-  schedulerLease?: {
-    taskId: string;
-    taskType: string;
-    attempt: number;
-    leaseToken: string;
-  };
+  schedulerLease?: SchedulerTaskLease;
   fills: Array<{
     tradeId: string;
     orderId: string;
@@ -75,59 +72,95 @@ export interface FinalizeReconciledOrderInput extends ExecutionLeaseInput {
 }
 
 export interface SchedulerTaskInput {
-  now: number;
-  leaseMs: number;
-  limit: number;
-  taskType: string;
+  taskId: string;
+  taskType: "reconcile_intent" | "health_check";
+  dueAt: number;
 }
 
-export interface SchedulerTaskLease {
-  taskId: string;
-  taskType: string;
+export interface SchedulerTaskLease extends SchedulerTaskInput {
   attempt: number;
   leaseToken: string;
   leaseUntil: number;
 }
 
 export interface SchedulerTaskRepository {
-  recoverExpired(now: number): Promise<void>;
-  claimDue(input: SchedulerTaskInput): Promise<SchedulerTaskLease[]>;
-  renew(task: SchedulerTaskLease, now: number, leaseMs: number): Promise<boolean>;
-  defer(task: SchedulerTaskLease, now: number, delayMs: number, reason: string): Promise<boolean>;
-  retry(task: SchedulerTaskLease, now: number, reason: string): Promise<"retried" | "manual_review">;
-  ack(task: SchedulerTaskLease, now: number): Promise<boolean>;
+  enqueue(input: SchedulerTaskInput, now: number): Promise<{ created: boolean }>;
+  claimDue(input: {
+    now: number;
+    leaseMs: number;
+    limit: number;
+    taskType?: SchedulerTaskInput["taskType"];
+  }): Promise<SchedulerTaskLease[]>;
+  renew(lease: SchedulerTaskLease, now: number, leaseMs: number): Promise<boolean>;
+  ack(lease: SchedulerTaskLease, now: number): Promise<boolean>;
+  retry(lease: SchedulerTaskLease, now: number, reason: string): Promise<"pending" | "manual_review" | "lease_lost">;
+  /** 交易所订单仍为NEW/PARTIALLY_FILLED时按固定间隔重排，不累计故障重试次数。 */
+  defer(lease: SchedulerTaskLease, now: number, delayMs: number, reason: string): Promise<boolean>;
+  recoverExpired(now: number): Promise<number>;
 }
 
 export interface SellEventRepository {
-  // 占位：与浏览器卖出事件存储对齐的服务端接口
-  listPending?(limit: number): Promise<SellEventRecord[]>;
+  reserveSellEvent(record: SellEventRecord): Promise<{ record: SellEventRecord; created: boolean }>;
+  updateSellEvent(record: SellEventRecord): Promise<void>;
+  listSellEvents(): Promise<SellEventRecord[]>;
+  claimSellEventForSubmission(eventKey: string, clientOrderId: string, now?: number): Promise<SellEventRecord>;
+  bindSellEventToExchangeOrder(eventKey: string, exchangeOrderId: string, now?: number): Promise<SellEventRecord>;
 }
 
 export interface TradeLedgerRepository {
+  listTradeLedger(): Promise<TradeLedgerEntry[]>;
+  /** BUY GTC开放订单逐笔真实成交入账，保留交易所原始十进制字符串。 */
   recordConfirmedBuyFill(input: {
-    fill: FinalizeReconciledOrderInput["fills"][number];
+    fill: {
+      tradeId: string;
+      orderId: string;
+      symbol: string;
+      price: string;
+      qty: string;
+      quoteQty: string;
+      commission: string;
+      commissionUsdt: string;
+      commissionAsset: string;
+      filledAt: number;
+    };
     intentId: string;
     attempt: number;
     leaseToken: string;
     schedulerLease: SchedulerTaskLease;
     now: number;
-  }): Promise<void>;
+  }): Promise<{ recorded: boolean; ledger: TradeLedgerEntry }>;
+  /** 成交fill、台账与通知Outbox必须在同一事务内写入。 */
+  recordConfirmedSellFill(
+    fill: ExecutionFill,
+    sellKind: NonNullable<TradeLedgerEntry["sellKind"]>,
+  ): Promise<{ recorded: boolean; ledger: TradeLedgerEntry }>;
 }
 
 export interface NotificationOutboxLease {
-  id: string;
+  event: TradeNotificationOutboxEvent;
   leaseToken: string;
-  leaseUntil: number;
 }
 
 export interface NotificationOutboxRepository {
-  // 占位接口，具体实现见 sqlite-store
+  enqueueSystemAlert(event: SystemAlertNotificationEvent): Promise<{ created: boolean }>;
+  claimDue(input: { now: number; leaseMs: number; limit: number; eventTypes?: Array<TradeNotificationOutboxEvent["type"]> }): Promise<NotificationOutboxLease[]>;
+  markSent(input: { id: string; leaseToken: string; now: number }): Promise<boolean>;
+  markFailed(input: { id: string; leaseToken: string; now: number; reason: string }): Promise<"pending" | "manual_review" | "lease_lost">;
 }
 
 export interface LocalExecutionStore {
+  countExecutionManualReview(): Promise<number>;
+  readonly scheduler: SchedulerTaskRepository;
+  readonly sellEvents: SellEventRepository;
+  readonly tradeLedger: TradeLedgerRepository;
+  readonly notificationOutbox: NotificationOutboxRepository;
+
   createIntent(intent: ServerExecutionIntent): Promise<CreateIntentResult>;
+  getIntent(intentId: string): Promise<ServerExecutionIntent | null>;
   listRunnableIntents(now: number, limit: number): Promise<ServerExecutionIntent[]>;
+  /** 余额快照、账户锁、reservation、attempt和lease必须原子领取。 */
   claimIntent(input: IntentClaimInput): Promise<IntentClaimResult | null>;
+  renewExecutionLease(lease: ExecutionLeaseInput, leaseMs: number): Promise<boolean>;
   /** 交易所受理后释放账户总锁，允许同轮连续领取下一笔。 */
   releaseAccountLockAfterSubmit(input: {
     intentId: string;
@@ -135,17 +168,17 @@ export interface LocalExecutionStore {
     leaseToken: string;
     now: number;
   }): Promise<void>;
-  markSubmitting(input: MarkSubmittingInput): Promise<void>;
-  markUnknown(input: MarkUnknownInput): Promise<void>;
-  markManualReview(input: ExecutionLeaseInput & { reason: string }): Promise<void>;
-  finalizeReconciledOrder(input: FinalizeReconciledOrderInput): Promise<ServerExecutionIntent>;
+  /** POST之前持久化clientOrderId和submitting；同一attempt不可再次提交。 */
+  markSubmitting(input: MarkSubmittingInput): Promise<ServerExecutionIntent>;
+  /** 结果不明只冻结并排队对账，绝不创建新attempt或盲目重发。 */
+  markUnknown(input: MarkUnknownInput): Promise<ServerExecutionIntent>;
+  /** 过期账户租约只允许reconcile-only接管，不恢复POST权限。 */
+  takeoverForReconciliation(lease: ExecutionLeaseInput, leaseMs: number): Promise<ExecutionLease | null>;
   getReconcileContext(intentId: string): Promise<ReconcileContext | null>;
-  getIntent?(intentId: string): Promise<ServerExecutionIntent | null>;
-  renewExecutionLease(input: ExecutionLeaseInput, leaseMs: number): Promise<boolean>;
-  takeoverForReconciliation(
-    input: ExecutionLeaseInput,
-    leaseMs: number,
-  ): Promise<ExecutionLease | null>;
-  tradeLedger: TradeLedgerRepository;
-  scheduler: SchedulerTaskRepository;
+  /** fill唯一性、成交核对、reservation结算、订单终态、账户锁释放必须同事务。 */
+  finalizeReconciledOrder(input: FinalizeReconciledOrderInput): Promise<ServerExecutionIntent>;
+  markManualReview(input: ExecutionLeaseInput & { reason: string }): Promise<void>;
+  /** 纯自动交易：把卡在manual_review的订单恢复为只读对账。 */
+  recoverManualReview?(now: number): Promise<number>;
+  close(): void;
 }
