@@ -62,6 +62,8 @@ export interface DirectBuyDeps {
 export const DIRECT_BUY_GIVEUP_MS = 90_000;
 /** 完成后的保护窗口，需长于余额(30s)与成交(60s)缓存，避免看板尚未刷新时重复开仓。 */
 export const DIRECT_BUY_DONE_GUARD_MS = 120_000;
+/** 限价单挂着未成交超过该时间：结束跟踪，允许重新评估下单（避免永久卡住）。 */
+export const DIRECT_BUY_OPEN_TIMEOUT_MS = 180_000;
 const TERMINAL = new Set(["FILLED", "CANCELED", "REJECTED", "EXPIRED", "EXPIRED_IN_MATCH"]);
 
 function defaultStatePath(): string {
@@ -77,7 +79,7 @@ export async function loadDirectBuyState(path = defaultStatePath()): Promise<Dir
   }
 }
 
-async function saveDirectBuyState(state: DirectBuyState, path: string): Promise<void> {
+async function saveDirectBuyState(state: DirectBuyState, path = defaultStatePath()): Promise<void> {
   await mkdir(join(path, ".."), { recursive: true });
   const tmp = `${path}.tmp`;
   await writeFile(tmp, JSON.stringify(state, null, 2), "utf8");
@@ -85,7 +87,7 @@ async function saveDirectBuyState(state: DirectBuyState, path: string): Promise<
 }
 
 function newClientOrderId(): string {
-  return `gpt${randomUUID().replaceAll("-", "").slice(0, 32)}`;
+  return `db${randomUUID().replace(/-/g, "").slice(0, 30)}`;
 }
 
 async function settleIfFilled(
@@ -95,7 +97,7 @@ async function settleIfFilled(
   deps: DirectBuyDeps,
 ): Promise<void> {
   if (record.settled || !(Number(executedQty) > 0)) return;
-  record.settled = true; // 先置位，保证成交邮件/补仓计划只处理一次
+  record.settled = true;
   try {
     await deps.onFill(record, { executedQty, cumulativeQuoteQty });
   } catch (error) {
@@ -128,6 +130,16 @@ async function trackOpenOrders(state: DirectBuyState, deps: DirectBuyDeps, now: 
     if (TERMINAL.has(snap.status)) {
       record.status = "done";
       record.updatedAt = now;
+      continue;
+    }
+    // NEW / PARTIALLY_FILLED 等非终态：超时后结束跟踪，避免头仓信号永久被跳过
+    if (now - record.submittedAt > DIRECT_BUY_OPEN_TIMEOUT_MS) {
+      record.status = "done";
+      record.updatedAt = now;
+      record.lastError = `限价单跟踪超时（状态 ${snap.status}），已放行重新下单；若交易所仍有挂单请手动取消`;
+      deps.log?.(
+        `${record.symbol} 限价单跟踪超时 status=${snap.status}，已放行；请在币安取消未成交挂单以免重复`,
+      );
     }
   }
 }
@@ -155,9 +167,17 @@ export async function runDirectBuys(
     if (existing) {
       const guarded = existing.status === "open" ||
         now - existing.updatedAt < DIRECT_BUY_DONE_GUARD_MS ||
-        // 补仓/备用金同一计划行成交过就不再买（计划行会被标记完成）
         (candidate.tier !== "head" && existing.settled);
-      if (guarded) { result.skipped += 1; continue; }
+      if (guarded) {
+        result.skipped += 1;
+        const why = existing.status === "open"
+          ? "进行中订单跟踪中"
+          : now - existing.updatedAt < DIRECT_BUY_DONE_GUARD_MS
+            ? "完成保护窗口内"
+            : "补仓行已成交";
+        deps.log?.(`BUY跳过 ${candidate.symbol}：${why}${existing.lastError ? `（${existing.lastError.slice(0, 80)}）` : ""}`);
+        continue;
+      }
     }
 
     const clientOrderId = newClientOrderId();
@@ -173,7 +193,6 @@ export async function runDirectBuys(
       updatedAt: now,
       settled: false,
     };
-    // 先落盘再下单：即使进程在POST途中退出，下一轮也能按clientOrderId查到并接管，不会重复下单。
     state.records[candidate.key] = record;
     await saveDirectBuyState(state, path);
 
@@ -195,13 +214,10 @@ export async function runDirectBuys(
     } catch (error) {
       const message = error instanceof Error ? error.message : "下单失败";
       record.lastError = message.slice(0, 300);
-      // 交易所明确拒绝（HTTP 4xx）或本地预检失败：订单一定没成交，立即放行下一轮重试。
-      // 其他情况（超时、响应无法解析）订单可能已送达，保持open，由查单接管。
       const definite = /LIMIT order 4\d\d|已阻止|无效|不足|未开放|缺少|不符合|超出|低于|超过|未授权|未开启/.test(message);
       if (definite) {
         record.status = "done";
         record.updatedAt = (deps.now ?? Date.now)();
-        // 保留记录：保护窗口内不再重复下单，避免持续被拒时每个周期都请求交易所。
       }
       result.failed += 1;
       deps.log?.(`BUY提交失败 ${candidate.symbol}：${message.slice(0, 200)}${definite ? "" : "（结果不明，按clientOrderId跟踪）"}`);
