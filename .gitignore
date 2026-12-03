@@ -9,6 +9,9 @@ node_modules
 # 本地通知状态（记录每个币种上次发信时间）
 data/notify-state.json
 
+# 本地邮件通知冷却状态（不提交）
+data/notify-state.json
+
 # 构建缓存与本地临时文件
 *.tsbuildinfo
 dash.tmp.json
