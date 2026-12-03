@@ -1,13 +1,14 @@
 /**
  * 成交通知直发邮件适配器（本地SMTP，不经Cloudflare Worker）。
- * 只有TRADE_FILL_MAIL_ENABLED=1时才会发送；未启用不会谎报sent。
+ * SMTP 配齐默认发送；TRADE_FILL_MAIL_ENABLED=0 可关闭。未启用不会谎报 sent。
  */
 import { sendSmtpTextMail } from "@/lib/mail-notify";
 import { redactSecrets } from "./safe-log";
 
 export function isTradeFillMailEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.TRADE_FILL_MAIL_ENABLED === "1" &&
-    Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS && (env.MAIL_TO || env.SMTP_USER));
+  // 默认：SMTP 配齐即发成交邮件；仅当 TRADE_FILL_MAIL_ENABLED=0 时关闭
+  if (env.TRADE_FILL_MAIL_ENABLED === "0") return false;
+  return Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS && (env.MAIL_TO || env.SMTP_USER));
 }
 
 export type TradeFillMailPayload = {
@@ -61,22 +62,32 @@ export function buildTradeFillMailBody(events: TradeFillMailPayload[]): string {
         `本订单累计成交数量：${event.businessSnapshot.cumulativeFilledQty}`,
         `本订单累计成交金额：${event.businessSnapshot.cumulativeQuoteQty} USDT`,
         `累计USDT手续费：${event.businessSnapshot.cumulativeCommissionUsdt} USDT`,
-        `本订单累计成交均价：${event.businessSnapshot.averageFillPrice} USDT`,
-        `剩余计划预算：${event.businessSnapshot.remainingBudgetUsdt ?? "未知"} USDT`,
+        `本订单累计成交均价：${event.businessSnapshot.averageFillPrice}`,
+        ...(event.businessSnapshot.remainingBudgetUsdt !== undefined
+          ? [`本订单剩余买入预算：${event.businessSnapshot.remainingBudgetUsdt} USDT`] : []),
       ] : []),
       ...(event.businessSnapshot?.side === "SELL" ? [
         `卖出类型：${event.businessSnapshot.sellKind ?? "未知"}`,
         `本订单累计卖出数量：${event.businessSnapshot.cumulativeFilledQty}`,
         `本订单累计卖出金额：${event.businessSnapshot.cumulativeQuoteQty} USDT`,
         `累计USDT手续费：${event.businessSnapshot.cumulativeCommissionUsdt} USDT`,
-        `本订单累计卖出均价：${event.businessSnapshot.averageFillPrice} USDT`,
-        `累计实现盈亏：${event.businessSnapshot.realizedPnlUsdt ?? "无法核算，请检查成交台账"} USDT`,
-        `剩余持仓数量：${event.businessSnapshot.remainingPositionQty ?? "无法核算，请检查成交台账"}`,
+        `本订单累计成交均价：${event.businessSnapshot.averageFillPrice}`,
+        ...(event.businessSnapshot.accountingAvailable
+          ? [
+            `已实现盈亏：${event.businessSnapshot.realizedPnlUsdt ?? "未知"} USDT`,
+            `剩余持仓数量：${event.businessSnapshot.remainingPositionQty ?? "未知"}`,
+          ]
+          : ["本地账本尚未入账，暂不展示盈亏与剩余持仓"]),
       ] : []),
       "",
     ];
   });
-  return ["成交确认通知（仅包含Binance已确认并写入SQLite台账的真实fill）", "", ...lines].join("\n");
+  return [
+    "自动交易成交通知（测试网/实盘以实际环境为准）",
+    "",
+    ...lines,
+    "本邮件由本地 Trader 在订单终态对账成功后发送。",
+  ].join("\n");
 }
 
 export async function dispatchTradeFillMail(events: TradeFillMailPayload[]): Promise<{
