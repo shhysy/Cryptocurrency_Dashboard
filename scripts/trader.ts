@@ -6,8 +6,6 @@ import { binanceReconcileAdapter } from "@/lib/execution/binance-reconcile.serve
 import { openLocalExecutionStore } from "@/lib/execution/server/sqlite-store";
 import { acquireTraderLock } from "@/lib/execution/server/trader-lock";
 import { runTraderCycle } from "@/lib/execution/server/trader-loop";
-import { enqueueServerSellSignals } from "@/lib/execution/server/sell-enqueue";
-import { runServerSellCycle } from "@/lib/execution/server/sell-execution";
 import { runNotificationOutboxCycle } from "@/lib/execution/server/notification-outbox-dispatcher";
 import { parseAutoTradeMode, assertProductionAuthorized } from "@/lib/execution/server/auto-trade-mode";
 import { runStartupSelfCheck } from "@/lib/execution/server/startup-self-check";
@@ -123,14 +121,7 @@ async function main(): Promise<void> {
             adapter: binanceReconcileAdapter,
             submitOrder: submitTraderSpotLimitOrder,
           });
-          await enqueueServerSellSignals(dashboard, store);
-          await runServerSellCycle({
-            mode,
-            store,
-            dashboard,
-            adapter: binanceReconcileAdapter,
-            submitOrder: submitTraderSpotLimitOrder,
-          });
+          // 卖出已并入 runTraderCycle（按计划止盈行直接下单），不再走台账/对账卖出链路。
           await runNotificationOutboxCycle(store);
           try {
             await runScoreMailNotify(dashboard);

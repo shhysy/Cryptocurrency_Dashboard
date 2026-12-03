@@ -638,9 +638,10 @@ export async function submitTraderSpotLimitOrder(
     quantity = quoteBudgetToBaseQuantity(input.amount, price, lotFilter.stepSize);
   } else {
     const freeBase = baseBalance?.free ?? "0";
-    if (Number(input.amount) > Number(freeBase)) throw new Error(`${symbol.baseAsset}可用余额不足，已阻止SELL订单`);
-    quantity = floorQuantityToStep(input.amount, lotFilter.stepSize);
-    if (quantity !== input.amount) throw new Error("SELL数量不符合LOT_SIZE步长，已阻止下单");
+    if (!(Number(freeBase) > 0)) throw new Error(`${symbol.baseAsset}可用余额不足，已阻止SELL订单`);
+    // 自动卖出：数量不超过可用余额，并向下取整到步长（计划数量来自看板持仓，可能略大于可用或不是步长整数倍）。
+    const wanted = Math.min(Number(input.amount), Number(freeBase));
+    quantity = floorQuantityToStep(wanted.toFixed(12).replace(/0+$/, "").replace(/\.$/, ""), lotFilter.stepSize);
   }
   if (Number(quantity) <= 0) throw new Error("按LOT_SIZE取整后订单数量为0，已阻止下单");
   const minQty = Number(lotFilter.minQty ?? "0");

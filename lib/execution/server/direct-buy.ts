@@ -15,9 +15,12 @@ export interface DirectBuyCandidate {
   key: string;
   symbol: string; // 如 ETHUSDT
   tier: "head" | "add" | "reserve";
+  /** BUY: USDT 金额；SELL: 基础币数量。 */
   amountUsdt: string;
+  /** 默认 BUY。SELL 用于按计划 CSV 的止盈档卖出。 */
+  side?: "BUY" | "SELL";
   baseRatio?: number;
-  /** 补仓计划行 ID，成交后用于标记完成。 */
+  /** 补仓/止盈计划行 ID，成交后用于标记完成。 */
   prepOrderId?: string;
 }
 
@@ -26,6 +29,7 @@ export interface DirectBuyRecord {
   clientOrderId: string;
   symbol: string;
   tier: "head" | "add" | "reserve";
+  side?: "BUY" | "SELL";
   amountUsdt: string;
   prepOrderId?: string;
   status: "open" | "done";
@@ -48,7 +52,7 @@ export interface OrderSnapshot {
 }
 
 export interface DirectBuyDeps {
-  submitOrder: (input: { side: "BUY"; symbol: string; amount: string; clientOrderId: string }) => Promise<SpotMarketOrderResponse>;
+  submitOrder: (input: { side: "BUY" | "SELL"; symbol: string; amount: string; clientOrderId: string }) => Promise<SpotMarketOrderResponse>;
   /** 只读按 clientOrderId 查单；未查到返回 null。 */
   lookupOrder: (symbol: string, clientOrderId: string) => Promise<OrderSnapshot | null>;
   /** 成交（含部分成交）后的副作用：发成交邮件、生成/更新补仓计划。失败不影响买入结果。 */
@@ -167,7 +171,7 @@ export async function runDirectBuys(
     if (existing) {
       const guarded = existing.status === "open" ||
         now - existing.updatedAt < DIRECT_BUY_DONE_GUARD_MS ||
-        (candidate.tier !== "head" && existing.settled);
+        ((candidate.tier !== "head" || candidate.side === "SELL") && existing.settled);
       if (guarded) {
         result.skipped += 1;
         const why = existing.status === "open"
@@ -186,6 +190,7 @@ export async function runDirectBuys(
       clientOrderId,
       symbol: candidate.symbol,
       tier: candidate.tier,
+      side: candidate.side ?? "BUY",
       amountUsdt: candidate.amountUsdt,
       prepOrderId: candidate.prepOrderId,
       status: "open",
@@ -198,14 +203,14 @@ export async function runDirectBuys(
 
     try {
       const response = await deps.submitOrder({
-        side: "BUY",
+        side: record.side ?? "BUY",
         symbol: candidate.symbol,
         amount: candidate.amountUsdt,
         clientOrderId,
       });
       record.exchangeOrderId = response.orderId;
       result.submitted += 1;
-      deps.log?.(`BUY已提交 ${candidate.symbol} ${candidate.tier} ${candidate.amountUsdt}USDT status=${response.status}`);
+      deps.log?.(`${record.side}已提交 ${candidate.symbol} ${candidate.tier} ${candidate.amountUsdt}${record.side === "SELL" ? "个" : "USDT"} status=${response.status}`);
       await settleIfFilled(record, response.executedQty, response.cummulativeQuoteQty, deps);
       if (TERMINAL.has(response.status)) {
         record.status = "done";
@@ -220,7 +225,7 @@ export async function runDirectBuys(
         record.updatedAt = (deps.now ?? Date.now)();
       }
       result.failed += 1;
-      deps.log?.(`BUY提交失败 ${candidate.symbol}：${message.slice(0, 200)}${definite ? "" : "（结果不明，按clientOrderId跟踪）"}`);
+      deps.log?.(`${record.side}提交失败 ${candidate.symbol}：${message.slice(0, 200)}${definite ? "" : "（结果不明，按clientOrderId跟踪）"}`);
     }
     await saveDirectBuyState(state, path);
   }

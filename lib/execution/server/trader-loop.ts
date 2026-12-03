@@ -14,7 +14,10 @@ import {
   listPrepPlans,
   loadPrepPlan,
   markPrepOrderDone,
+  savePrepPlan,
 } from "./prep-plan-store";
+import { rebuildPrepPlanAfterTakeProfit, type PrepPlan } from "../prep-orders";
+import { calculateTakeProfitQty } from "@/strategy/engine";
 import { dispatchTradeFillMail } from "./trade-fill-mail.server";
 import { runDirectBuys, type DirectBuyCandidate } from "./direct-buy";
 
@@ -116,6 +119,10 @@ export async function buildPrepBuyIntents(
   for (const plan of plans) {
     const price = priceBySymbol.get(plan.symbol);
     if (!Number.isFinite(price) || (price as number) <= 0) continue;
+    // 已清仓（持仓市值低于 dust）的旧计划不再补仓，等头仓重新成交后会生成新计划。
+    const held = data.coins.find((c) => c.symbol === plan.symbol);
+    const dust = Number.isFinite(strategyConfig.dustUsdt) ? strategyConfig.dustUsdt : 10;
+    if (!held || held.qty * (price as number) < dust) continue;
     for (const row of plan.orders) {
       if (row.status !== "pending" || row.side !== "BUY") continue;
       if (row.kind !== "add" && row.kind !== "reserve" && row.kind !== "replenish") continue;
@@ -149,6 +156,53 @@ export async function buildPrepBuyIntents(
     }
   }
   return intents;
+}
+
+/**
+ * 按计划 CSV/JSON 的止盈行生成 SELL 候选：现价 ≥ 触发价才卖，且档位严格按顺序（前一档未完成不卖后一档）。
+ * 数量 = min(本轮初始周期仓 × 档位比例, 剩余周期仓)，与看板止盈口径一致，不依赖台账。
+ */
+export function buildPrepSellCandidates(
+  data: DashboardData,
+  plans: PrepPlan[],
+): DirectBuyCandidate[] {
+  if (data.source !== "binance" || !data.market.accountKnown) return [];
+  const dust = Number.isFinite(strategyConfig.dustUsdt) ? strategyConfig.dustUsdt : 10;
+  const out: DirectBuyCandidate[] = [];
+  for (const plan of plans) {
+    const coin = data.coins.find((c) => c.symbol === plan.symbol);
+    if (!coin || !(coin.price > 0) || !(coin.qty > 0) || coin.qty * coin.price < dust) continue;
+    const profile = strategyConfig.profiles[plan.group];
+    const next = plan.orders
+      .filter((r) => r.side === "SELL" && r.kind === "takeProfit" && r.status === "pending")
+      .sort((a, b) => a.tierIndex - b.tierIndex)[0];
+    if (!next || !(next.triggerPrice > 0) || coin.price < next.triggerPrice) continue;
+    const tp = profile.takeProfit[next.tierIndex - 1];
+    if (!tp) continue;
+
+    // 本轮买入总量：计划生成时间之后的买入；取不到时退回全部买入，再退回当前持仓。
+    const since = plan.generatedAt - 5 * 60_000;
+    let bought = coin.buys.filter((b) => b.t >= since).reduce((s, b) => s + b.qty, 0);
+    if (!(bought > 0)) bought = coin.buys.reduce((s, b) => s + b.qty, 0);
+    if (!(bought > 0)) bought = coin.qty;
+    // 已完成档位卖出的数量已不在持仓里，初始周期仓以「买入总量」为准。
+    const initialCycleQty = bought * (1 - profile.baseRatio);
+    const protectedBase = bought * profile.baseRatio;
+    const remainingCycle = Math.max(0, coin.qty - protectedBase);
+    const qty = calculateTakeProfitQty(initialCycleQty, remainingCycle, tp.ratio);
+    if (!(qty > 0)) continue;
+    const amount = qty.toFixed(12).replace(/0+$/, "").replace(/\.$/, "");
+    out.push({
+      key: `prep:${next.id}:${plan.generatedAt}`,
+      symbol: `${plan.symbol}USDT`,
+      tier: "add",
+      side: "SELL",
+      amountUsdt: amount,
+      baseRatio: plan.baseRatio,
+      prepOrderId: next.id,
+    });
+  }
+  return out;
 }
 
 function isTerminalState(state: string): boolean {
@@ -222,7 +276,30 @@ async function onBuyFillMaybeUpdatePrep(
     log(`成交邮件异常：${e instanceof Error ? e.message : "未知"}`);
   }
 
-  if (intent.side !== "BUY") return;
+  if (intent.side === "SELL") {
+    // 止盈档成交：标记该行完成；首次止盈后按计划规则关闭头仓补仓、生成回补档。
+    const parts = intent.strategyEventId.split(":");
+    if (intent.strategyEventId.startsWith("prep:") && parts.length >= 5) {
+      const orderId = parts.slice(1, 5).join(":");
+      const marked = await markPrepOrderDone({ symbol: base, orderId, now: nowMs });
+      log(`止盈档已成交并标记完成：${orderId}`);
+      if (marked && !marked.hasTakenProfit) {
+        const doneTiers = marked.orders
+          .filter((o) => o.kind === "takeProfit" && o.status === "done")
+          .map((o) => o.tierIndex);
+        // 沿用原 generatedAt，保证已有回补/止盈行的触发键不变。
+        await savePrepPlan(rebuildPrepPlanAfterTakeProfit({
+          symbol: base,
+          headPrice: marked.headPrice,
+          avgCost: marked.avgCost,
+          completedTakeProfitTiers: doneTiers,
+          now: marked.generatedAt,
+        }));
+        log(`${base} 首次止盈：已关闭头仓价补仓，按均价生成回补档`);
+      }
+    }
+    return;
+  }
 
   const existing = await loadPrepPlan(base);
   const shouldBuildPrep =
@@ -531,6 +608,7 @@ export async function runTraderCycle(
       prepOrderId: parts.length >= 5 ? parts.slice(1, 5).join(":") : undefined,
     });
   }
+  candidates.push(...buildPrepSellCandidates(dashboard, await listPrepPlans()));
   result.signalsCreated = candidates.length;
 
   if (deps.mode === "dry-run") {
@@ -540,7 +618,7 @@ export async function runTraderCycle(
   if (candidates.length === 0) return result;
 
   const direct = await runDirectBuys(candidates, {
-    submitOrder: deps.submitOrder as (i: { side: "BUY"; symbol: string; amount: string; clientOrderId: string }) => Promise<SpotMarketOrderResponse>,
+    submitOrder: deps.submitOrder,
     lookupOrder: async (symbol, clientOrderId) => {
       const found = await deps.adapter.findOrderByClientOrderId(symbol, clientOrderId);
       if (found.kind !== "found") return null;
@@ -559,7 +637,7 @@ export async function runTraderCycle(
           strategyVersion: "3.3",
           strategyTier: record.tier,
           symbol: record.symbol,
-          side: "BUY",
+          side: record.side ?? "BUY",
           quoteAsset: "USDT",
           amount: record.amountUsdt,
           state: "filled",
