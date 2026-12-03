@@ -88,7 +88,13 @@ export async function dispatchTradeFillMail(events: TradeFillMailPayload[]): Pro
     return { ok: false, sent: false, reason: "SMTP_HOST/SMTP_USER/SMTP_PASS/MAIL_TO未完整配置" };
   }
 
-  const subject = `【交易通知】成交确认 ${events.length}笔`;
+  const sides = [...new Set(events.map((e) => e.side).filter(Boolean))];
+  const symbols = [...new Set(events.map((e) => e.symbol).filter(Boolean))];
+  const sideHint = sides.length === 1 && sides[0] === "BUY" ? "买入"
+    : sides.length === 1 && sides[0] === "SELL" ? "卖出" : "成交";
+  const symbolHint = symbols.length === 1 ? ` ${symbols[0]}` : symbols.length > 1 ? ` ${symbols.length}个币` : "";
+  const subject = `【交易通知】${sideHint}确认${symbolHint}`
+    + (events.length > 1 ? `（${events.length}笔）` : "");
   const body = redactSecrets(buildTradeFillMailBody(events));
   try {
     await sendSmtpTextMail(subject, body);
