@@ -114,7 +114,7 @@ export default function CoinCardView({ coin }: { coin: CoinCard }) {
   const hasPos = coin.qty > 0 && coin.avgCost !== null;
 
   return (
-    <article id={`coin-${coin.symbol}`} className="glass glass-hover fade-in scroll-mt-6 p-5 sm:p-6">
+    <article id={`coin-${coin.symbol}`} className="glass glass-hover fade-in min-w-0 scroll-mt-6 p-4 sm:p-6">
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div
@@ -139,7 +139,7 @@ export default function CoinCardView({ coin }: { coin: CoinCard }) {
         <div>
           <p className="text-[11px] tracking-widest text-mute">相对平均成本</p>
           {hasPos && ret !== null ? (
-            <p className={`num text-5xl font-extrabold leading-none ${tone(ret)}`}>{pct(ret, 1)}</p>
+            <p className={`num text-4xl font-extrabold leading-none sm:text-5xl ${tone(ret)}`}>{pct(ret, 1)}</p>
           ) : (
             <p className="text-2xl font-semibold text-mute">未持仓</p>
           )}
@@ -157,7 +157,7 @@ export default function CoinCardView({ coin }: { coin: CoinCard }) {
         </div>
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
+      <dl className="mt-5 grid grid-cols-3 gap-2 text-xs sm:gap-3 sm:text-sm">
         <div>
           <dt className="text-[11px] text-mute">持仓数量</dt>
           <dd className="num text-fg">{fmtQty(coin.qty)}</dd>
