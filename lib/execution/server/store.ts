@@ -1,53 +1,56 @@
-import type { ServerExecutionIntent } from "../server-execution-core";
+import type { ExecutionFill, TradeLedgerEntry } from "../types";
+import type { SellEventRecord } from "../sell-store.browser";
+import type { ExecutionLease, ServerExecutionIntent } from "../server-execution-core";
+import type { SystemAlertNotificationEvent, TradeNotificationOutboxEvent } from "../notification-outbox";
 
-export type IntentClaimInput = {
+/**
+ * 本地常驻执行器持久化接口。实现使用Node.js node:sqlite。
+ * 复合写入由实现内部单个SQLite事务完成；事务内禁止网络IO、await和交易所请求。
+ */
+
+export interface CreateIntentResult {
+  intent: ServerExecutionIntent;
+  created: boolean;
+}
+
+export interface IntentClaimInput {
   intentId: string;
   availableAsset: string;
   availableAmount: string;
   snapshotAt: number;
   now: number;
   leaseMs: number;
-};
+}
 
-export type IntentClaimResult = {
+export interface IntentClaimResult {
   intent: ServerExecutionIntent;
-  lease: { attempt: number; token: string; leaseUntil: number };
-};
+  lease: ExecutionLease;
+  reservationId: string;
+  reservedAsset: string;
+  reservedAmount: string;
+}
 
-export type CreateIntentResult = {
-  intent: ServerExecutionIntent;
-  created: boolean;
-};
-
-export type MarkSubmittingInput = {
+export interface ExecutionLeaseInput {
   intentId: string;
   attempt: number;
   leaseToken: string;
+  now: number;
+}
+
+export interface MarkSubmittingInput extends ExecutionLeaseInput {
   clientOrderId: string;
-  now: number;
-};
+}
 
-export type MarkUnknownInput = {
-  intentId: string;
-  attempt: number;
-  leaseToken: string;
+export interface MarkUnknownInput extends ExecutionLeaseInput {
   reason: string;
-  now: number;
-};
+}
 
-export type MarkManualReviewInput = {
-  intentId: string;
-  attempt: number;
-  leaseToken: string;
-  now: number;
-  reason: string;
-};
+export interface ReconcileContext {
+  intent: ServerExecutionIntent;
+  lease: ExecutionLease | null;
+}
 
-export type FinalizeReconciledOrderInput = {
-  intentId: string;
-  attempt: number;
-  leaseToken: string;
-  now: number;
+export interface FinalizeReconciledOrderInput extends ExecutionLeaseInput {
   exchangeOrderId: string;
   exchangeStatus: "FILLED" | "CANCELED" | "EXPIRED" | "EXPIRED_IN_MATCH" | "REJECTED";
   executedQty: string;
@@ -69,33 +72,59 @@ export type FinalizeReconciledOrderInput = {
     commissionAsset: string;
     filledAt: number;
   }>;
-};
+}
 
-export type ReconcileContext = {
-  intent: ServerExecutionIntent;
-  lease: { attempt: number; token: string; leaseUntil: number } | null;
-};
+export interface SchedulerTaskInput {
+  now: number;
+  leaseMs: number;
+  limit: number;
+  taskType: string;
+}
 
-export type SchedulerTask = {
+export interface SchedulerTaskLease {
   taskId: string;
   taskType: string;
   attempt: number;
   leaseToken: string;
   leaseUntil: number;
-};
+}
 
-export type TradeLedger = {
+export interface SchedulerTaskRepository {
+  recoverExpired(now: number): Promise<void>;
+  claimDue(input: SchedulerTaskInput): Promise<SchedulerTaskLease[]>;
+  renew(task: SchedulerTaskLease, now: number, leaseMs: number): Promise<boolean>;
+  defer(task: SchedulerTaskLease, now: number, delayMs: number, reason: string): Promise<boolean>;
+  retry(task: SchedulerTaskLease, now: number, reason: string): Promise<"retried" | "manual_review">;
+  ack(task: SchedulerTaskLease, now: number): Promise<boolean>;
+}
+
+export interface SellEventRepository {
+  // 占位：与浏览器卖出事件存储对齐的服务端接口
+  listPending?(limit: number): Promise<SellEventRecord[]>;
+}
+
+export interface TradeLedgerRepository {
   recordConfirmedBuyFill(input: {
     fill: FinalizeReconciledOrderInput["fills"][number];
     intentId: string;
     attempt: number;
     leaseToken: string;
-    schedulerLease: SchedulerTask;
+    schedulerLease: SchedulerTaskLease;
     now: number;
   }): Promise<void>;
-};
+}
 
-export type LocalExecutionStore = {
+export interface NotificationOutboxLease {
+  id: string;
+  leaseToken: string;
+  leaseUntil: number;
+}
+
+export interface NotificationOutboxRepository {
+  // 占位接口，具体实现见 sqlite-store
+}
+
+export interface LocalExecutionStore {
   createIntent(intent: ServerExecutionIntent): Promise<CreateIntentResult>;
   listRunnableIntents(now: number, limit: number): Promise<ServerExecutionIntent[]>;
   claimIntent(input: IntentClaimInput): Promise<IntentClaimResult | null>;
@@ -108,29 +137,15 @@ export type LocalExecutionStore = {
   }): Promise<void>;
   markSubmitting(input: MarkSubmittingInput): Promise<void>;
   markUnknown(input: MarkUnknownInput): Promise<void>;
-  markManualReview(input: MarkManualReviewInput): Promise<void>;
+  markManualReview(input: ExecutionLeaseInput & { reason: string }): Promise<void>;
   finalizeReconciledOrder(input: FinalizeReconciledOrderInput): Promise<ServerExecutionIntent>;
   getReconcileContext(intentId: string): Promise<ReconcileContext | null>;
-  renewExecutionLease(
-    input: { intentId: string; attempt: number; leaseToken: string; now: number },
-    leaseMs: number,
-  ): Promise<boolean>;
+  getIntent?(intentId: string): Promise<ServerExecutionIntent | null>;
+  renewExecutionLease(input: ExecutionLeaseInput, leaseMs: number): Promise<boolean>;
   takeoverForReconciliation(
-    input: { intentId: string; attempt: number; leaseToken: string; now: number },
+    input: ExecutionLeaseInput,
     leaseMs: number,
-  ): Promise<{ attempt: number; token: string; leaseUntil: number } | null>;
-  tradeLedger: TradeLedger;
-  scheduler: {
-    recoverExpired(now: number): Promise<void>;
-    claimDue(input: {
-      now: number;
-      leaseMs: number;
-      limit: number;
-      taskType: string;
-    }): Promise<SchedulerTask[]>;
-    renew(task: SchedulerTask, now: number, leaseMs: number): Promise<boolean>;
-    defer(task: SchedulerTask, now: number, delayMs: number, reason: string): Promise<boolean>;
-    retry(task: SchedulerTask, now: number, reason: string): Promise<"retried" | "manual_review">;
-    ack(task: SchedulerTask, now: number): Promise<boolean>;
-  };
-};
+  ): Promise<ExecutionLease | null>;
+  tradeLedger: TradeLedgerRepository;
+  scheduler: SchedulerTaskRepository;
+}
