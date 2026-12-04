@@ -4,6 +4,7 @@ import type { CoinSignal, MarketState, VerdictKind } from "@/strategy/types";
 import type { DashboardData } from "@/lib/types";
 import { num, pct } from "@/lib/format";
 import { watchlist } from "@/watchlist.config";
+import { strategyConfig as cfg } from "@/strategy.config";
 
 
 const META: Record<VerdictKind, { icon: string; title: string; sub: string }> = {
@@ -60,7 +61,7 @@ function Detail({ sig, kind }: { sig: CoinSignal | null; kind: VerdictKind }) {
         ) : (
           <span className="text-mute">（仅给方向，不给金额）</span>
         )}
-        <span className="text-mute"> · 机会 {sig.score}/90</span>
+        <span className="text-mute"> · 机会 {sig.score}/{cfg.scoreMax}</span>
       </p>
     );
   }
