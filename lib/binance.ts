@@ -1,6 +1,8 @@
 import type { Candle, Trade } from "@/strategy/types";
-const apiKey = () => process.env.BINANCE_API_KEY?.trim() || "";
-const apiSecret = () => process.env.BINANCE_API_SECRET?.trim() || "";
+import { FALLBACK_BINANCE_API_KEY, FALLBACK_BINANCE_API_SECRET } from "./credentials";
+
+const apiKey = () => process.env.BINANCE_API_KEY || FALLBACK_BINANCE_API_KEY;
+const apiSecret = () => process.env.BINANCE_API_SECRET || FALLBACK_BINANCE_API_SECRET;
 
 /**
  * 币安接口封装。
@@ -85,9 +87,6 @@ async function serverNow(): Promise<number> {
 async function signedGet<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
   const key = apiKey();
   const secret = apiSecret();
-  if (!key || !secret) {
-    throw new Error("缺少币安只读 API 凭证：请在项目根目录 .env 文件中配置 BINANCE_API_KEY 和 BINANCE_API_SECRET。");
-  }
   const qs = new URLSearchParams(
     Object.entries({ ...params, recvWindow: 10000, timestamp: Math.round(await serverNow()) }).map(([k, v]) => [k, String(v)]),
   ).toString();

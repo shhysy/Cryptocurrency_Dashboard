@@ -1,4 +1,7 @@
 import { connect as tlsConnect } from "node:tls";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { DashboardData } from "@/lib/types";
 
 const CN: Record<string, string> = {
   BTC: "比特币",
@@ -8,9 +11,6 @@ const CN: Record<string, string> = {
   PAXG: "黄金(PAXG)",
   CL: "原油(WTI)",
 };
-const ALLOWED_SYMBOLS = new Set(Object.keys(CN));
-const CORE_SYMBOLS = new Set(["BTC", "PAXG"]);
-const MAX_DATA_AGE_MS = 45 * 60_000;
 
 type MailConfig = {
   host: string;
@@ -33,8 +33,8 @@ export type NotifyHit = {
   score: number;
   minScore: number;
   tag: string;
-  stabilized: boolean | null;
-  stableCount: number | null;
+  stabilized: boolean | null | undefined;
+  stableCount: number | null | undefined;
   blocked: string[];
   actionLabel: string;
   reasons: string[];
@@ -44,24 +44,6 @@ export type NotifyResult =
   | { ok: true; sent: false; reason: string; hits: NotifyHit[] }
   | { ok: true; sent: true; hits: NotifyHit[]; to: string }
   | { ok: false; error: string };
-
-type NotifyCoinInput = {
-  symbol: string;
-  score: number;
-  tag: string;
-  stabilized: boolean | null;
-  stableCount: number | null;
-  blocked: string[];
-  actionLabel: string;
-  reasons: string[];
-};
-
-type NotifyPayload = {
-  source: "binance";
-  stale: false;
-  updatedAt: number;
-  coins: NotifyCoinInput[];
-};
 
 function numberEnv(name: string, fallback: number): number {
   const raw = process.env[name]?.trim();
@@ -89,114 +71,68 @@ function getMailConfig(): MailConfig {
   };
 }
 
-/** 仅返回浏览器需要的非敏感配置；SMTP 凭证绝不会发送到客户端。 */
-export function getMailNotifySettings() {
-  const config = getMailConfig();
-  return {
-    enabled: config.auto,
-    minScoreCore: config.minScoreCore,
-    minScoreAlt: config.minScoreAlt,
-    requireStable: config.requireStable,
-    cooldownHours: config.cooldownHours,
-  };
+function statePath() {
+  return join(process.cwd(), "data", "notify-state.json");
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("邮件通知请求格式无效");
-  }
-  return value as Record<string, unknown>;
-}
-
-function cleanText(value: unknown, maxLength: number): string {
-  if (typeof value !== "string") return "";
-  return value.replace(/[\r\n\u0000-\u001f\u007f]/g, " ").trim().slice(0, maxLength);
-}
-
-function cleanStringArray(value: unknown, maxItems: number): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.slice(0, maxItems).map((item) => cleanText(item, 120)).filter(Boolean);
-}
-
-/** 只接受浏览器看板传来的有限评分字段，不接受收件人、主题或邮件正文。 */
-function validatePayload(raw: unknown): NotifyPayload {
-  const value = asRecord(raw);
-  if (value.source !== "binance" || value.stale !== false) {
-    throw new Error("仅允许使用未过期的币安实时数据发送评分邮件");
-  }
-  const updatedAt = Number(value.updatedAt);
-  const now = Date.now();
-  if (!Number.isFinite(updatedAt) || updatedAt > now + 60_000 || now - updatedAt > MAX_DATA_AGE_MS) {
-    throw new Error("看板数据时间无效或已过期，请先刷新看板");
-  }
-  if (!Array.isArray(value.coins) || value.coins.length < 1 || value.coins.length > ALLOWED_SYMBOLS.size) {
-    throw new Error("邮件通知币种列表无效");
-  }
-
-  const seen = new Set<string>();
-  const coins: NotifyCoinInput[] = [];
-  for (const rawCoin of value.coins) {
-    const coin = asRecord(rawCoin);
-    const symbol = typeof coin.symbol === "string" ? coin.symbol.trim().toUpperCase() : "";
-    if (!ALLOWED_SYMBOLS.has(symbol) || seen.has(symbol)) {
-      throw new Error("邮件通知包含不支持或重复的币种");
+function readState(): { last: Record<string, { at: number; score: number }> } {
+  try {
+    const value = JSON.parse(readFileSync(statePath(), "utf8"));
+    if (value && typeof value === "object" && value.last && typeof value.last === "object") {
+      return value;
     }
-    seen.add(symbol);
-
-    const score = Number(coin.score);
-    if (!Number.isFinite(score) || score < 0 || score > 100) {
-      throw new Error(`${symbol} 评分无效`);
-    }
-    const stableValue = coin.stabilized;
-    if (stableValue !== undefined && stableValue !== null && typeof stableValue !== "boolean") {
-      throw new Error(`${symbol} 企稳状态无效`);
-    }
-    const stableCountValue = coin.stableCount;
-    const stableCount = stableCountValue === null || stableCountValue === undefined
-      ? null
-      : Number(stableCountValue);
-    if (stableCount !== null && (!Number.isInteger(stableCount) || stableCount < 0 || stableCount > 3)) {
-      throw new Error(`${symbol} 企稳项目数无效`);
-    }
-
-    coins.push({
-      symbol,
-      score,
-      tag: cleanText(coin.tag, 40),
-      stabilized: typeof stableValue === "boolean" ? stableValue : null,
-      stableCount,
-      blocked: cleanStringArray(coin.blocked, 6),
-      actionLabel: cleanText(coin.actionLabel, 80),
-      reasons: cleanStringArray(coin.reasons, 6),
-    });
+  } catch {
+    // 首次运行或状态文件损坏时从空状态开始。
   }
-
-  return { source: "binance", stale: false, updatedAt, coins };
+  return { last: {} };
 }
 
-function pickHits(data: NotifyPayload, config: MailConfig): NotifyHit[] {
+function writeState(state: { last: Record<string, { at: number; score: number }> }) {
+  const dir = join(process.cwd(), "data");
+  mkdirSync(dir, { recursive: true });
+  const target = statePath();
+  const temp = target + ".tmp";
+  writeFileSync(temp, JSON.stringify(state, null, 2), "utf8");
+  renameSync(temp, target);
+}
+
+/** 只按分数门槛触发；企稳要求可选，不把交易风控拦截误当成分数不达标。 */
+function pickHits(data: DashboardData, config: MailConfig): NotifyHit[] {
   const hits: NotifyHit[] = [];
   for (const coin of data.coins) {
-    const group = CORE_SYMBOLS.has(coin.symbol) ? "core" : "alt";
+    const signal = coin.signal;
+    const group = signal?.group || "alt";
     const minScore = group === "core" ? config.minScoreCore : config.minScoreAlt;
-    if (coin.score < minScore) continue;
-    if (config.requireStable && coin.stabilized !== true) continue;
+    const score = signal?.score ?? 0;
+    if (score < minScore) continue;
+    if (config.requireStable && !signal?.metrics?.stabilized) continue;
 
+    const action = signal?.action;
     hits.push({
       symbol: coin.symbol,
-      name: CN[coin.symbol],
+      name: CN[coin.symbol] || coin.name || coin.symbol,
       group,
-      score: coin.score,
+      score,
       minScore,
-      tag: coin.tag,
-      stabilized: coin.stabilized,
-      stableCount: coin.stableCount,
-      blocked: coin.blocked,
-      actionLabel: coin.actionLabel,
-      reasons: coin.reasons,
+      tag: signal?.tag || "",
+      stabilized: signal?.metrics?.stabilized,
+      stableCount: signal?.metrics?.stableCount,
+      blocked: action?.blocked || [],
+      actionLabel: action?.label || "",
+      reasons: (signal?.reasons || []).map((reason) => reason.text).slice(0, 6),
     });
   }
   return hits;
+}
+
+function filterCooldown(hits: NotifyHit[], config: MailConfig) {
+  const state = readState();
+  const now = Date.now();
+  const cooldownMs = config.cooldownHours * 3_600_000;
+  return hits.filter((hit) => {
+    const previous = state.last[hit.symbol];
+    return !previous || now - previous.at >= cooldownMs;
+  });
 }
 
 function buildMail(hits: NotifyHit[], config: MailConfig) {
@@ -235,7 +171,7 @@ function buildMail(hits: NotifyHit[], config: MailConfig) {
     `当前邮件门槛：核心 ${config.minScoreCore} 分；其他资产 ${config.minScoreAlt} 分。`,
     config.requireStable ? "额外条件：必须达到企稳要求。" : "额外条件：不要求企稳，只按分数触发。",
     config.cooldownHours > 0
-      ? `同一币种 ${config.cooldownHours} 小时内不会重复发送（由浏览器本地状态控制）。`
+      ? `同一币种 ${config.cooldownHours} 小时内不会重复发送。`
       : "未设置冷却，检查时每次达标都会发送。",
     "",
     "注意：这是一封评分提醒，不代表已经下单或成交，请打开看板确认。",
@@ -332,21 +268,33 @@ function sendSmtp(subject: string, text: string, config: MailConfig): Promise<vo
 
 let inflight: Promise<NotifyResult> | null = null;
 
-/** 只使用浏览器刚刚取得的看板评分；Worker 不再重新请求币安或重算行情。 */
-export function runScoreMailNotify(raw: unknown): Promise<NotifyResult> {
+/** 页面定时调用；进程内合并并发请求，成功发送后才写入冷却状态。 */
+export function runScoreMailNotify(data: DashboardData): Promise<NotifyResult> {
   if (inflight) return inflight;
   inflight = (async () => {
+    // 先让出当前调用栈，确保 inflight 已赋值，避免无命中时遗留已完成 Promise。
     await Promise.resolve();
     try {
       const config = getMailConfig();
       if (!config.auto) return { ok: true, sent: false, reason: "MAIL_AUTO=0，自动邮件已关闭", hits: [] };
-      const data = validatePayload(raw);
+      if (data.source !== "binance") return { ok: true, sent: false, reason: "当前不是实时市场数据，跳过邮件", hits: [] };
+      if (data.stale) return { ok: true, sent: false, reason: "行情数据已过期，跳过邮件", hits: [] };
+
       const hits = pickHits(data, config);
       if (!hits.length) return { ok: true, sent: false, reason: "没有币种达到邮件分数门槛", hits: [] };
 
-      const { subject, text } = buildMail(hits, config);
+      const toSend = filterCooldown(hits, config);
+      if (!toSend.length) return { ok: true, sent: false, reason: "达标币种仍在邮件冷却期内", hits };
+
+      const { subject, text } = buildMail(toSend, config);
       await sendSmtp(subject, text, config);
-      return { ok: true, sent: true, hits, to: config.to };
+
+      const state = readState();
+      const now = Date.now();
+      for (const hit of toSend) state.last[hit.symbol] = { at: now, score: hit.score };
+      writeState(state);
+
+      return { ok: true, sent: true, hits: toSend, to: config.to };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     } finally {

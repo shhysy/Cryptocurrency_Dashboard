@@ -84,14 +84,7 @@ export function buildDashboard(
     const weekly = raw.weekly[w.symbol] ?? [];
     const avgCost = qty > 0 ? cost.avgCost : null;
     const signal = evaluateCoin(
-      {
-        symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested,
-        // 只统计策略起算日后的真实投入；期初合成持仓保留成本，但不占用策略额度。
-        strategyInvested: trades
-          .filter((t) => !t.id.startsWith("opening-"))
-          .reduce((sum, t) => sum + t.price * t.qty + t.fee, 0),
-        marketValue, buys: trades, signalOnly: Boolean(w.yahoo),
-      },
+      { symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades, signalOnly: Boolean(w.yahoo) },
       ctx,
       cfg,
     );

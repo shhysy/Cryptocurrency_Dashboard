@@ -4,13 +4,14 @@
  * 用途：部署在 Cloudflare 后，Workers 出口 IP 被币安拉黑；改用用户浏览器直连，
  * 让币安看到的是用户本机宽带 IP。公开行情同样走 api.binance.com（需 CORS Unblock 插件配合）。
  *
- * 注意：按用户明确选择的 A 方案，Key/Secret 从根目录 .env 注入 NEXT_PUBLIC_*，
- * 会被编译进浏览器 bundle，任何访问者都可能提取。务必使用独立只读 Key + IP 白名单。
+ * 安全：Key/Secret 写在 lib/credentials.ts 并打进前端 bundle。
+ * 只给自己用，并务必在币安后台给 Key 设 IP 白名单（只允许你家 IP），避免 bundle 泄露被滥用。
  */
 import type { Candle, Trade } from "@/strategy/types";
-// NEXT_PUBLIC_* 会被 Next.js 编译进浏览器，属于公开凭证。
-const API_KEY = process.env.NEXT_PUBLIC_BINANCE_API_KEY?.trim() ?? "";
-const API_SECRET = process.env.NEXT_PUBLIC_BINANCE_API_SECRET?.trim() ?? "";
+import { FALLBACK_BINANCE_API_KEY, FALLBACK_BINANCE_API_SECRET } from "./credentials";
+
+const API_KEY = FALLBACK_BINANCE_API_KEY;
+const API_SECRET = FALLBACK_BINANCE_API_SECRET;
 const BASE = "https://api.binance.com";
 
 async function getJson<T>(url: string, headers?: Record<string, string>): Promise<T> {

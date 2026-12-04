@@ -188,18 +188,18 @@ export default function Overview({ data }: { data: DashboardData }) {
   const s = data.summary;
   return (
     <section className="grid gap-4 lg:grid-cols-3" aria-label="资产总览">
-      <div className="glass fade-in p-4 sm:p-8 lg:col-span-3">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-8">
+      <div className="glass fade-in p-6 sm:p-8 lg:col-span-3">
+        <div className="grid gap-8 sm:grid-cols-3">
           <div>
      <p className="text-xs tracking-widest text-mute">总资产 · USDT 折合</p>
-     <p className="mt-2 break-words text-3xl font-bold text-fg sm:text-5xl">
+     <p className="mt-2 text-4xl font-bold text-fg sm:text-5xl">
        <CountUp value={s.totalAssets} format={(n) => usd(n, 0)} />
      </p>
      <p className="num mt-1 text-xs text-mute">≈ ¥{num(s.totalAssets * s.usdtCny)} · 持仓 {usd(s.totalValue, 0)}</p>
    </div>
    <div>
      <p className="text-xs tracking-widest text-mute">总投入本金</p>
-     <p className="mt-2 break-words text-3xl font-bold text-sub sm:text-5xl">
+     <p className="mt-2 text-4xl font-bold text-sub sm:text-5xl">
        <CountUp value={s.totalInvested} format={(n) => usd(n, 0)} />
      </p>
      <p className="num mt-1 text-xs text-mute">
@@ -208,7 +208,7 @@ export default function Overview({ data }: { data: DashboardData }) {
    </div>
           <div>
      <p className="text-xs tracking-widest text-mute">总浮盈亏</p>
-     <p className={`mt-2 break-words text-3xl font-bold sm:text-5xl ${tone(s.pnl)}`}>
+     <p className={`mt-2 text-4xl font-bold sm:text-5xl ${tone(s.pnl)}`}>
 <CountUp value={s.pnl} format={(n) => `${n >= 0 ? "+" : "-"}${usd(Math.abs(n), 0)}`} />
      </p>
      <p className={`num mt-1 text-lg font-semibold ${tone(s.pnlPct)}`}>
@@ -228,11 +228,11 @@ export default function Overview({ data }: { data: DashboardData }) {
         </div>
       </div>
 
-      <div className="glass fade-in min-w-0 p-4 sm:p-6 lg:col-span-2">
+      <div className="glass fade-in p-6 lg:col-span-2">
         <h2 className="mb-3 text-sm font-medium text-sub">资产增长曲线 · 按周</h2>
         <EquityChart data={data.equityCurve} />
       </div>
-      <div className="glass fade-in min-w-0 p-4 sm:p-6">
+      <div className="glass fade-in p-6">
         <h2 className="mb-4 text-sm font-medium text-sub">持仓占比</h2>
  <Donut items={data.allocation} />
       </div>
