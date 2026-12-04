@@ -37,6 +37,7 @@ export interface CoinInput {
   qty: number; // 当前持仓数量（已剔除尘埃）
   avgCost: number | null; // 无持仓为 null
   invested: number; // 该币投入本金 USDT
+  strategyInvested?: number; // 策略额度统计投入本金（不含期初合成持仓）
   marketValue: number;
   buys: Trade[]; // 起算日之后的买入（含合成的期初买入），任意顺序
   signalOnly?: boolean; // 币安现货买不到（如原油）：只给信号方向，不给买入金额
@@ -88,7 +89,8 @@ export interface CoinSignal {
   group: "core" | "alt";
   kind: VerdictKind;
   tag: CoinTag;
-  score: number; // 机会指数 0-90
+  score: number; // 机会指数 0-scoreMax（默认 100）
+  buyThreshold: number; // 当前资产组建议操作最低分数
   breakdown: ScoreBreakdown;
   reasons: Reason[];
   action: Action;
@@ -99,6 +101,7 @@ export interface CoinSignal {
     stableCount: number | null; // 企稳项数 0-3，数据不足为 null
     stabilized: boolean | null; // 是否达到企稳所需项数
     stableItems: boolean[]; // 三个企稳条件各自是否满足
+    stabilitySignalEnabled?: boolean;
     btcState: MarketState | null;
     returnPct: number | null; // 相对平均成本
   };
