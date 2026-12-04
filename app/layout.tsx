@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "长期投资信号看板",
+  title: "熊市指南",
   description: "周线级别的长期投资信号，只读看板",
   robots: { index: false, follow: false },
 };
