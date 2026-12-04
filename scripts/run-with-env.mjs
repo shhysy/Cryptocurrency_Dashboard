@@ -1,7 +1,6 @@
 /**
- * 加载公开配置模板 .env.example，再加载本机私有覆盖配置 .env.local。
- * 系统环境变量优先；币安 API Key/Secret 仅允许来自进程环境，不从任何配置文件读取。
- * .env.local 已被 Git 忽略，可存放本机私有配置和 SMTP 授权码。
+ * 加载公开配置模板 .env.example，再加载项目根目录的私有配置 .env。
+ * .env 用于本机 Binance 只读 API 凭证和 SMTP 授权码，已加入 .gitignore。
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -10,9 +9,7 @@ import { spawn } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configPath = resolve(root, ".env.example");
-const localConfigPath = resolve(root, ".env.local");
-const processOnly = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET"]);
-const inheritedEnvKeys = new Set(Object.keys(process.env));
+const localConfigPath = resolve(root, ".env");
 
 function parseValue(raw) {
   let value = raw.trim();
@@ -35,7 +32,7 @@ function loadConfigFile(path, override = false, protectedKeys) {
     if (index <= 0) continue;
     const key = trimmed.slice(0, index).trim();
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
-    if (processOnly.has(key) || protectedKeys?.has(key)) continue;
+    if (protectedKeys?.has(key)) continue;
     if (!override && process.env[key] !== undefined) continue;
     process.env[key] = parseValue(trimmed.slice(index + 1));
   }
@@ -46,13 +43,20 @@ if (!existsSync(configPath)) {
   process.exit(1);
 }
 
-// 普通项目配置由 .env.example 提供，原有系统环境变量优先。
+// 普通项目配置由 .env.example 提供，启动前设置的系统环境变量优先。
 loadConfigFile(configPath);
-// 本机私有配置可覆盖模板值，但不能覆盖启动前已设置的系统环境变量。
-loadConfigFile(localConfigPath, true, inheritedEnvKeys);
+// Binance 凭证必须来自根目录 .env，不从旧的系统环境变量继承。
+delete process.env.BINANCE_API_KEY;
+delete process.env.BINANCE_API_SECRET;
+// 根目录 .env 中的私有配置覆盖模板值。
+loadConfigFile(localConfigPath, true);
 
 console.log(
-  "[config] configFile=.env.example mailAuto=" +
+  "[config] configFile=.env.example privateConfig=.env binanceApiKey=" +
+    (process.env.BINANCE_API_KEY?.trim() ? "present" : "missing") +
+    " binanceApiSecret=" +
+    (process.env.BINANCE_API_SECRET?.trim() ? "present" : "missing") +
+    " mailAuto=" +
     (process.env.MAIL_AUTO === "0" ? "off" : "on") +
     " smtpUser=" +
     (process.env.SMTP_USER?.trim() ? "present" : "missing") +
