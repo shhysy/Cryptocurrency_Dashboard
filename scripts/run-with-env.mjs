@@ -51,11 +51,23 @@ delete process.env.BINANCE_API_SECRET;
 // 根目录 .env 中的私有配置覆盖模板值。
 loadConfigFile(localConfigPath, true);
 
+// 用户选择浏览器直连方案 A：将 .env 中的 Binance 凭证映射为 NEXT_PUBLIC_*。
+// 警告：Next.js 会把这两个值编译进浏览器 bundle，访问者可从浏览器提取。
+if (!process.env.NEXT_PUBLIC_BINANCE_API_KEY?.trim()) {
+  process.env.NEXT_PUBLIC_BINANCE_API_KEY = process.env.BINANCE_API_KEY?.trim() ?? "";
+}
+if (!process.env.NEXT_PUBLIC_BINANCE_API_SECRET?.trim()) {
+  process.env.NEXT_PUBLIC_BINANCE_API_SECRET = process.env.BINANCE_API_SECRET?.trim() ?? "";
+}
+
 console.log(
   "[config] configFile=.env.example privateConfig=.env binanceApiKey=" +
     (process.env.BINANCE_API_KEY?.trim() ? "present" : "missing") +
     " binanceApiSecret=" +
     (process.env.BINANCE_API_SECRET?.trim() ? "present" : "missing") +
+    " browserDirect=" +
+    (process.env.NEXT_PUBLIC_DIRECT_BINANCE === "1" ? "on" : "off") +
+    " browserKeyExposure=accepted-by-config" +
     " mailAuto=" +
     (process.env.MAIL_AUTO === "0" ? "off" : "on") +
     " smtpUser=" +
