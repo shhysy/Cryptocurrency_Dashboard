@@ -76,6 +76,7 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   // 浏览器端不支持 Yahoo（CORS+地区），这里只处理币安现货品种
   const spot = watchlist.filter((w) => !w.yahoo);
   const skippedOutside = watchlist.filter((w) => w.yahoo);
+  const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
   const pairs = spot.map((w) => w.symbol + quote);
 
   const stamps: number[] = [];
@@ -104,10 +105,10 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   await Promise.all(
     spot.map(async (w) => {
       const pair = w.symbol + quote;
-      const [wk, tr] = await Promise.all([
-        cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track),
-        cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track),
-      ]);
+      const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
+      const tr = w.signalOnly
+        ? []
+        : await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track);
       weekly[w.symbol] = wk;
       apiTrades.push(...tr);
     }),
@@ -115,7 +116,7 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
 
   const manual = normalizeManual(manualJson as ManualRow[]).trades;
   const merged = mergeTrades(apiTrades, manual);
-  const heldNow = Object.fromEntries(watchlist.map((w) => [w.symbol, balances[w.symbol] ?? 0]));
+  const heldNow = Object.fromEntries(watchlist.map((w) => [w.symbol, w.signalOnly ? 0 : balances[w.symbol] ?? 0]));
   const priceNow = Object.fromEntries(watchlist.map((w) => [w.symbol, tickers[w.symbol + quote]?.price ?? 0]));
 
   const start = Date.parse(`${trackingStart}T00:00:00Z`);
@@ -138,7 +139,7 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   };
 
   raw.extraAssets = Object.entries(balances)
-    .filter(([, q]) => q > 0)
+    .filter(([asset, q]) => q > 0 && !signalOnlySymbols.has(asset))
     .map(([asset, qty]) => {
       const px = STABLES.includes(asset) ? 1 : tickers[asset + quote]?.price;
       return { asset, qty, usdt: px === undefined ? null : qty * px };
@@ -148,6 +149,9 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   const notes: string[] = [
     ...(skippedOutside.length
       ? [`${skippedOutside.map((w) => w.name).join("、")} 浏览器直连模式下跳过（Yahoo 跨域不可用）。`]
+      : []),
+    ...(signalOnlySymbols.size
+      ? [`${[...signalOnlySymbols].join("、")} 仅使用行情计算信号，不读取账户余额和成交，也不计入组合净值。`]
       : []),
     `收益从 ${trackingStart} 起算，更早的买卖不计入。` +
       (synthetic.length ? `${synthetic.join("、")} 起算日前已持有，成本按起算日周线开盘价计。` : ""),
