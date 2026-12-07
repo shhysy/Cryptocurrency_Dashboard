@@ -239,7 +239,10 @@ function planBuy(c: Ctx): Action {
 
   if (input.weekly.length < cfg.ma.weeklyPeriod || c.weeklyRsi === null) blocked.push("周线数据不足 200 根，无法评分");
   if (ctx.btcState === null) blocked.push("BTC 市场状态无法判断");
-  if (score < profile.minScore) return none({ notes: [`分数 ${score} 低于${profile.label}买入门槛 ${profile.minScore}`] });
+  const minScore = cfg.cryptoSymbols.includes(input.symbol)
+    ? cfg.scoreThresholds.crypto
+    : cfg.scoreThresholds.other;
+  if (score < minScore) return none({ notes: [`分数 ${score} 低于${cfg.cryptoSymbols.includes(input.symbol) ? "加密货币" : "其他资产"}买入门槛 ${minScore}`] });
   if (overheat) blocked.push("市场过热，暂停买入");
   const stabilitySignalEnabled = process.env.STABILITY_SIGNAL_ENABLED !== "false" && process.env.STABILITY_SIGNAL_ENABLED !== "0";
   if (stabilitySignalEnabled && !stabilized) blocked.push(`未企稳（${stableCount ?? 0}/${profile.stabilizeMin} 项）`);
