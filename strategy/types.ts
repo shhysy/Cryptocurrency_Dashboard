@@ -39,7 +39,7 @@ export interface CoinInput {
   invested: number; // 该币投入本金 USDT
   marketValue: number;
   buys: Trade[]; // 起算日之后的买入（含合成的期初买入），任意顺序
-  signalOnly?: boolean; // 币安现货买不到（如原油）：只给信号方向，不给买入金额
+  signalOnly?: boolean; // 仅用于行情信号：不读取账户/成交，不给持仓金额建议
 }
 
 /** 账户层数据。只用来给「补仓 / 头仓 / 卖出」建议设上限，不影响评分。 */
