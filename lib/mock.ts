@@ -79,7 +79,11 @@ const CALM: Record<string, KF> = {
   BTC: [[208, 150], [226, 172], [245, 160], [259, 166]],
   ETH: [[208, 150], [225, 160], [244, 168], [259, 163]],
   BNB: [[208, 150], [224, 162], [246, 158], [259, 165]],
-  UNI: [[208, 150], [226, 158], [246, 150], [259, 154]],
+  QNT: [[208, 150], [226, 160], [246, 154], [259, 162]],
+  CRCLB: [[208, 150], [226, 158], [246, 166], [259, 170]],
+  NVDAB: [[208, 150], [226, 168], [246, 174], [259, 180]],
+  SPCXB: [[208, 150], [226, 158], [246, 162], [259, 168]],
+  "9992.HK": [[208, 150], [226, 156], [246, 162], [259, 166]],
   PAXG: [[208, 150], [230, 160], [248, 168], [259, 172]],
 };
 
@@ -100,19 +104,18 @@ const FOCUS: Record<Scenario, Record<string, KF>> = {
 // 各场景的恐惧贪婪指数（示例值）：accumulate 情绪中性偏恐惧，strong 极度恐惧，sell 极度贪婪
 const FEAR_GREED: Record<Scenario, number> = { none: 55, accumulate: 38, strong: 20, sell: 85 };
 
-const SCALE: Record<string, number> = { BTC: 400, ETH: 26, BNB: 3.2, UNI: 0.05, PAXG: 14, CL: 0.5 };
-const SEED: Record<string, number> = { BTC: 11, ETH: 22, BNB: 44, UNI: 55, PAXG: 77, CL: 88 };
-const VOL: Record<string, number> = { BTC: 0.018, ETH: 0.022, BNB: 0.02, UNI: 0.03, PAXG: 0.008, CL: 0.03 };
+const SCALE: Record<string, number> = { BTC: 400, ETH: 26, BNB: 3.2, QNT: 0.7, CRCLB: 0.8, NVDAB: 1, SPCXB: 0.3, PAXG: 14, CL: 0.5, "9992.HK": 1.2 };
+const SEED: Record<string, number> = { BTC: 11, ETH: 22, BNB: 44, QNT: 55, CRCLB: 66, NVDAB: 77, SPCXB: 88, PAXG: 99, CL: 100, "9992.HK": 111 };
+const VOL: Record<string, number> = { BTC: 0.018, ETH: 0.022, BNB: 0.02, QNT: 0.03, CRCLB: 0.025, NVDAB: 0.025, SPCXB: 0.03, PAXG: 0.008, CL: 0.03, "9992.HK": 0.03 };
 
 // 买入周序号（相对 0..259）与每笔金额（USDT）。都放在最近几周：均价接近当前价，平静场景不会误触发止盈
 const BUY_WEEKS: Record<string, number[]> = {
   BTC: [235],
   ETH: [240, 250],
   BNB: [238, 248],
-  UNI: [242],
   PAXG: [236, 246],
 };
-const BUY_AMOUNT: Record<string, number> = { BTC: 220, ETH: 180, BNB: 100, UNI: 60, PAXG: 120 };
+const BUY_AMOUNT: Record<string, number> = { BTC: 220, ETH: 180, BNB: 100, PAXG: 120 };
 
 export function buildMock(scenarioInput?: string, now = Date.now()): { raw: RawData; scenario: Scenario } {
   const scenario = (SCENARIOS as string[]).includes(scenarioInput ?? "") ? (scenarioInput as Scenario) : DEFAULT_SCENARIO;
@@ -130,7 +133,7 @@ export function buildMock(scenarioInput?: string, now = Date.now()): { raw: RawD
     const prevDay = last * (1 + (r() - 0.5) * 0.05);
     raw.tickers[w.symbol] = { price: last, change24h: last / prevDay - 1 };
 
-    (BUY_WEEKS[w.symbol] ?? []).forEach((wk, i) => {
+    (w.signalOnly ? [] : BUY_WEEKS[w.symbol] ?? []).forEach((wk, i) => {
       const c = weekly[wk];
       const price = c.c * (1 + (r() - 0.5) * 0.02);
       const amount = (BUY_AMOUNT[w.symbol] ?? 100) * (0.8 + r() * 0.4);
