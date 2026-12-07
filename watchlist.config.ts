@@ -21,8 +21,8 @@ export const watchlist: WatchItem[] = [
   { symbol: "ETH", name: "Ethereum", color: "#8c9eff" },
   { symbol: "BNB", name: "BNB", color: "#e87ba4" },
   { symbol: "QNT", name: "Quantinuum", color: "#6477d8", marketSymbol: "QNTB", signalOnly: true },
-  { symbol: "CRCLB", name: "Circle", color: "#2775ca", signalOnly: true },
-  { symbol: "NVDAB", name: "NVIDIA", color: "#76b900", signalOnly: true },
-  { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa", signalOnly: true },
+  { symbol: "CRCLB", name: "Circle", color: "#2775ca" },
+  { symbol: "NVDAB", name: "NVIDIA", color: "#76b900" },
+  { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa" },
   { symbol: "PAXG", name: "黄金 (PAXG)", color: "#e8b84a" },
 ];
