@@ -21,9 +21,9 @@ const meta = { source: "binance" as const, updatedAt: 0 };
 describe("小额余额过滤（< 0.5 USDT 不计入）", () => {
   it("持仓折合 0.49 USDT 不计入，0.5 USDT 起计入", () => {
     const d = buildDashboard(raw({ UNI: 0.049, BNB: 0.05 }, []), meta);
-    const uni = d.coins.find((c) => c.symbol === "UNI")!;
+    const qnt = d.coins.find((c) => c.symbol === "QNT")!;
     const link = d.coins.find((c) => c.symbol === "BNB")!;
-    expect(uni.qty).toBe(0);
+    expect(qnt.qty).toBe(0);
     expect(link.qty).toBe(0.05);
     expect(d.summary.totalValue).toBeCloseTo(0.5, 9);
   });
@@ -34,11 +34,23 @@ describe("小额余额过滤（< 0.5 USDT 不计入）", () => {
         { asset: "USDT", qty: 1.1, usdt: 1.1 },
  { asset: "USDC", qty: 0.3, usdt: 0.3 },
         { asset: "LDADA", qty: 0.006, usdt: null },
-        { asset: "UNI", qty: 0.76, usdt: 4.7 },
+        { asset: "QNT", qty: 0.76, usdt: 4.7 },
       ]),
       meta,
     );
     expect(d.account.cashUsdt).toBeCloseTo(1.1, 9);
-    expect(d.account.assets.map((a) => a.asset)).toEqual(["USDT", "UNI"]);
+    expect(d.account.assets.map((a) => a.asset)).toEqual(["USDT", "QNT"]);
+  });
+
+  it("bStocks 只计算行情信号，不计入账户持仓或净值", () => {
+    const d = buildDashboard(
+      raw({ CRCLB: 5 }, [{ asset: "CRCLB", qty: 5, usdt: 500 }]),
+      meta,
+    );
+    const circle = d.coins.find((c) => c.symbol === "CRCLB")!;
+    expect(circle.qty).toBe(0);
+    expect(circle.marketValue).toBe(0);
+    expect(d.account.assets.some((a) => a.asset === "CRCLB")).toBe(false);
+    expect(d.summary.totalValue).toBe(0);
   });
 });
