@@ -77,7 +77,7 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   const spot = watchlist.filter((w) => !w.yahoo);
   const skippedOutside = watchlist.filter((w) => w.yahoo);
   const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
-  const pairs = spot.map((w) => w.symbol + quote);
+  const pairs = spot.map((w) => (w.marketSymbol ?? w.symbol) + quote);
 
   const stamps: number[] = [];
   const errors: string[] = [];
@@ -92,6 +92,12 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
     cached("balances", TTL.account, fetchBalances).then(track),
   ]);
 
+  for (const w of spot) {
+    const marketPair = (w.marketSymbol ?? w.symbol) + quote;
+    const internalPair = w.symbol + quote;
+    if (tickers[marketPair]) tickers[internalPair] = tickers[marketPair];
+  }
+
   const fearGreed = await cached("fng", TTL.fearGreed, fetchFearGreed)
     .then(track)
     .catch(() => null);
@@ -104,7 +110,7 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
 
   await Promise.all(
     spot.map(async (w) => {
-      const pair = w.symbol + quote;
+      const pair = (w.marketSymbol ?? w.symbol) + quote;
       const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
       const tr = w.signalOnly
         ? []
