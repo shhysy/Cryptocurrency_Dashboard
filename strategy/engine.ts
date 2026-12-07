@@ -283,9 +283,9 @@ function planBuy(c: Ctx): Action {
   let amount = plannedUsdt;
   if (factor < 1) limits.push(`BTC ${ctx.btcState === "bear" ? "熊市" : "过渡市"}，金额 × ${factor}`);
 
-  // 币安现货买不到的品种（如原油）只给方向，不给金额，也不套用账户上限
+  // 仅用于信号的品种不读取账户和成交，也不给持仓金额建议。
   const sized = acc.known && !input.signalOnly;
-  if (input.signalOnly) limits.push("币安现货没有该品种，只给信号，不给金额");
+  if (input.signalOnly) limits.push("该品种仅用于行情信号，不读取账户和成交，不给持仓金额建议");
   if (sized) {
     const caps: [string, number][] = [
       [`单币成本上限 ${usd(profile.capUsdt)}，已投入 ${usd(input.invested)}`, profile.capUsdt - input.invested],
