@@ -38,8 +38,9 @@ function buildMock_(scenario?: string): DashboardData {
 
 async function buildReal(): Promise<DashboardData> {
   const account = accountEnabled();
-  const spot = watchlist.filter((w) => !w.yahoo); // 币安现货品种
-  const outside = watchlist.filter((w) => w.yahoo); // 币安没有的品种（如原油），走 Yahoo，只出信号
+  const spot = watchlist.filter((w) => !w.yahoo); // 币安行情品种
+  const outside = watchlist.filter((w) => w.yahoo); // 非币安品种走 Yahoo
+  const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
   const pairs = spot.map((w) => w.symbol + quote);
   const stamps: number[] = [];
   const errors: string[] = [];
@@ -83,12 +84,10 @@ async function buildReal(): Promise<DashboardData> {
   await Promise.all(
     spot.map(async (w) => {
       const pair = w.symbol + quote;
-      const [wk, tr] = await Promise.all([
-        cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track),
-        account
-          ? cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track)
-          : Promise.resolve<Trade[]>([]),
-      ]);
+      const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
+      const tr = account && !w.signalOnly
+        ? await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track)
+        : [];
       weekly[w.symbol] = wk;
       apiTrades.push(...tr);
     }),
@@ -96,7 +95,7 @@ async function buildReal(): Promise<DashboardData> {
 
   const manual = normalizeManual(manualJson as ManualRow[]).trades;
   const merged = mergeTrades(apiTrades, manual);
-  const heldNow = Object.fromEntries(watchlist.map((w) => [w.symbol, balances[w.symbol] ?? 0]));
+  const heldNow = Object.fromEntries(watchlist.map((w) => [w.symbol, w.signalOnly ? 0 : balances[w.symbol] ?? 0]));
   const priceNow = Object.fromEntries(watchlist.map((w) => [w.symbol, tickers[w.symbol + quote]?.price ?? 0]));
 
   // 只统计起算日之后的成交；起算日前已持有的部分用期初价补一条（见 tracking.config.ts）
@@ -120,7 +119,7 @@ async function buildReal(): Promise<DashboardData> {
   };
 
   raw.extraAssets = Object.entries(balances)
-    .filter(([, q]) => q > 0)
+    .filter(([asset, q]) => q > 0 && !signalOnlySymbols.has(asset))
     .map(([asset, qty]) => {
       const px = STABLES.includes(asset) ? 1 : tickers[asset + quote]?.price;
       return { asset, qty, usdt: px === undefined ? null : qty * px };
@@ -128,7 +127,10 @@ async function buildReal(): Promise<DashboardData> {
     .sort((a, b) => (b.usdt ?? -1) - (a.usdt ?? -1));
 
   const notes: string[] = [
-    ...(outside.length ? [`${outside.map((w) => w.name).join("、")} 的行情来自 Yahoo Finance，只出信号，不读余额和成交；币安现货没有该品种。`] : []),
+    ...(outside.length ? [`${outside.map((w) => w.name).join("、")} 的行情来自 Yahoo Finance，只出信号，不读余额和成交。`] : []),
+    ...(signalOnlySymbols.size
+      ? [`${[...signalOnlySymbols].join("、")} 仅使用行情计算信号，不读取账户余额和成交，也不计入组合净值。`]
+      : []),
     ...outsideErrors,
     `收益从 ${trackingStart} 起算，更早的买卖不计入（见 tracking.config.ts）。` +
       (synthetic.length ? `${synthetic.join("、")} 起算日前已持有，成本按起算日周线开盘价计，想用真实成本请在 data/manual-trades.json 手动填写。` : ""),
