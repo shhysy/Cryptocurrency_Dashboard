@@ -21,7 +21,8 @@ export default function StrategyInfo({ bare = false }: { bare?: boolean }) {
       title: `买入（${c.coreSymbols.join(" / ")} 为积极型，其余为保守型）`,
       tone: "text-gold",
       items: [
-        `买入门槛：积极型 ≥ ${core.minScore} 分且企稳 ≥ ${core.stabilizeMin} 项；保守型 ≥ ${alt.minScore} 分且企稳 ${alt.stabilizeMin} 项`,
+        `买入门槛：加密货币 ≥ ${c.scoreThresholds.crypto} 分；其他资产（股票、黄金等）≥ ${c.scoreThresholds.other} 分`,
+        `企稳要求仍按资金风控分组：积极型 ≥ ${core.stabilizeMin} 项；保守型 ≥ ${alt.stabilizeMin} 项`,
         `头仓：积极型 $${core.headNormal}（≥ ${core.highScore} 分且 BTC 非熊市 $${core.headHigh}）；保守型 $${alt.headNormal}（≥ ${alt.highScore} 分 $${alt.headHigh}）`,
         `头仓认定：单笔买入 > $${c.headMinUsdt}，或持有余额折合 > $${c.headMinUsdt}；之前的小额买入不算。补仓档位 = 头仓之后又买了几笔`,
         `补仓 4 档（较头仓价下跌）：积极型 ${core.adds.map((a) => p(a.drop)).join(" / ")} 各 $${core.adds[0].usdt}；保守型 ${alt.adds.map((a) => p(a.drop)).join(" / ")} 各 $${alt.adds[0].usdt}`,
