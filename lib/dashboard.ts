@@ -41,13 +41,14 @@ export function buildDashboard(
   },
 ): DashboardData {
   const cfg = strategyConfig;
+  const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
 
   // ---- 1. 成本与持仓 ----
   const base = watchlist.map((w) => {
-    const trades = raw.trades.filter((t) => t.symbol === w.symbol);
+    const trades = w.signalOnly ? [] : raw.trades.filter((t) => t.symbol === w.symbol);
     const cost = computeCost(trades, INCLUDE_FEE);
     const price = raw.tickers[w.symbol]?.price ?? raw.weekly[w.symbol]?.at(-1)?.c ?? 0;
-    const rawQty = raw.balances?.[w.symbol] ?? cost.qty;
+    const rawQty = w.signalOnly ? 0 : raw.balances?.[w.symbol] ?? cost.qty;
     // 折合不足 minAssetUsdt 的余额视为尘埃，不计入持仓
     const qty = rawQty * price >= cfg.minAssetUsdt ? rawQty : 0;
     return { w, trades, cost, price, qty, marketValue: qty * price };
@@ -84,7 +85,7 @@ export function buildDashboard(
     const weekly = raw.weekly[w.symbol] ?? [];
     const avgCost = qty > 0 ? cost.avgCost : null;
     const signal = evaluateCoin(
-      { symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades, signalOnly: Boolean(w.yahoo) },
+      { symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades, signalOnly: Boolean(w.yahoo || w.signalOnly) },
       ctx,
       cfg,
     );
@@ -171,7 +172,7 @@ export function buildDashboard(
     staleReasons: meta.staleReasons ?? [],
     notes: meta.notes ?? [],
     // 折合不足 minAssetUsdt 的不显示；查不到 USDT 价格的（如 LD 开头的理财凭证）也不显示
-    account: { assets: (raw.extraAssets ?? []).filter((a) => a.usdt !== null && a.usdt >= cfg.minAssetUsdt), cashUsdt },
+    account: { assets: (raw.extraAssets ?? []).filter((a) => !signalOnlySymbols.has(a.asset) && a.usdt !== null && a.usdt >= cfg.minAssetUsdt), cashUsdt },
     summary: {
       totalAssets: totalValue + cashUsdt,
       totalValue,
