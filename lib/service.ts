@@ -41,7 +41,7 @@ async function buildReal(): Promise<DashboardData> {
   const spot = watchlist.filter((w) => !w.yahoo); // 币安行情品种
   const outside = watchlist.filter((w) => w.yahoo); // 非币安品种走 Yahoo
   const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
-  const pairs = spot.map((w) => w.symbol + quote);
+  const pairs = spot.map((w) => (w.marketSymbol ?? w.symbol) + quote);
   const stamps: number[] = [];
   const errors: string[] = [];
   const track = <T,>(c: { value: T; at: number; stale: boolean; error?: string }) => {
@@ -57,6 +57,12 @@ async function buildReal(): Promise<DashboardData> {
       ? cached("balances", TTL.account, fetchBalances).then(track)
       : Promise.resolve<Record<string, number>>({}),
   ]);
+
+  for (const w of spot) {
+    const marketPair = (w.marketSymbol ?? w.symbol) + quote;
+    const internalPair = w.symbol + quote;
+    if (tickers[marketPair]) tickers[internalPair] = tickers[marketPair];
+  }
 
   // 恐惧贪婪指数是辅助项：取不到时按「无数据」处理，不让整个看板失败
   const fearGreed = await cached("fng", TTL.fearGreed, fetchFearGreed)
@@ -83,7 +89,7 @@ async function buildReal(): Promise<DashboardData> {
 
   await Promise.all(
     spot.map(async (w) => {
-      const pair = w.symbol + quote;
+      const pair = (w.marketSymbol ?? w.symbol) + quote;
       const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
       const tr = account && !w.signalOnly
         ? await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track)
