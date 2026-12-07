@@ -118,7 +118,7 @@ export default function CoinCardCompact({ coin }: { coin: CoinCard }) {
           </span>
           <span className="text-mute">{sig.group === "core" ? "积极" : "保守"}</span>
         </div>
-        <ScoreBar score={sig.score} group={sig.group} />
+        <ScoreBar score={sig.score} symbol={sig.symbol} />
         <div className="mt-1 flex min-w-0 flex-wrap justify-end gap-x-2 gap-y-0 text-[10px]">
           {items.map((it) => (
             <span
