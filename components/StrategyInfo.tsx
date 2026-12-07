@@ -1,4 +1,5 @@
 import { strategyConfig as c } from "@/strategy.config";
+import { watchlist } from "@/watchlist.config";
 
 const p = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -21,7 +22,7 @@ export default function StrategyInfo({ bare = false }: { bare?: boolean }) {
       title: `买入（${c.coreSymbols.join(" / ")} 为积极型，其余为保守型）`,
       tone: "text-gold",
       items: [
-        `买入门槛：加密货币 ≥ ${c.scoreThresholds.crypto} 分；其他资产（股票、黄金等）≥ ${c.scoreThresholds.other} 分`,
+        `买入门槛：加密货币（${c.cryptoSymbols.join("、")}，包括 BTC）≥ ${c.scoreThresholds.crypto} 分；其他资产（${watchlist.filter((item) => !c.cryptoSymbols.includes(item.symbol)).map((item) => `${item.name} ${item.symbol}`).join("、")}）≥ ${c.scoreThresholds.other} 分`,
         `企稳要求仍按资金风控分组：积极型 ≥ ${core.stabilizeMin} 项；保守型 ≥ ${alt.stabilizeMin} 项`,
         `头仓：积极型 $${core.headNormal}（≥ ${core.highScore} 分且 BTC 非熊市 $${core.headHigh}）；保守型 $${alt.headNormal}（≥ ${alt.highScore} 分 $${alt.headHigh}）`,
         `头仓认定：单笔买入 > $${c.headMinUsdt}，或持有余额折合 > $${c.headMinUsdt}；之前的小额买入不算。补仓档位 = 头仓之后又买了几笔`,
