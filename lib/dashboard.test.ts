@@ -20,7 +20,7 @@ const meta = { source: "binance" as const, updatedAt: 0 };
 
 describe("小额余额过滤（< 0.5 USDT 不计入）", () => {
   it("持仓折合 0.49 USDT 不计入，0.5 USDT 起计入", () => {
-    const d = buildDashboard(raw({ UNI: 0.049, BNB: 0.05 }, []), meta);
+    const d = buildDashboard(raw({ QNT: 0.049, BNB: 0.05 }, []), meta);
     const qnt = d.coins.find((c) => c.symbol === "QNT")!;
     const link = d.coins.find((c) => c.symbol === "BNB")!;
     expect(qnt.qty).toBe(0);
