@@ -23,6 +23,4 @@ export const watchlist: WatchItem[] = [
   { symbol: "NVDAB", name: "NVIDIA", color: "#76b900", signalOnly: true },
   { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa", signalOnly: true },
   { symbol: "PAXG", name: "黄金 (PAXG)", color: "#e8b84a" },
-  { symbol: "CL", name: "原油 (WTI)", color: "#64748b", yahoo: "CL=F", signalOnly: true },
-  { symbol: "9992.HK", name: "泡泡玛特", color: "#f472b6", yahoo: "9992.HK", signalOnly: true },
 ];
