@@ -1,8 +1,11 @@
 "use client";
 
+import { strategyConfig } from "@/strategy.config";
+
 /** 机会指数进度条：视觉上快速判断离买入门槛还有多远。 */
-export function ScoreBar({ score, group, max = 90 }: { score: number; group: "core" | "alt"; max?: number }) {
-  const threshold = group === "core" ? 55 : 75;
+export function ScoreBar({ score, symbol, max = 90 }: { score: number; symbol: string; max?: number }) {
+  const isCrypto = strategyConfig.cryptoSymbols.includes(symbol);
+  const threshold = isCrypto ? strategyConfig.scoreThresholds.crypto : strategyConfig.scoreThresholds.other;
   const pctVal = Math.min(100, (score / max) * 100);
   const thresholdPct = (threshold / max) * 100;
   const ready = score >= threshold;
@@ -21,7 +24,7 @@ export function ScoreBar({ score, group, max = 90 }: { score: number; group: "co
         <i
           className="absolute top-0 h-full w-0.5 bg-gold/80"
           style={{ left: `${thresholdPct}%` }}
-          title={`${group === "core" ? "积极型" : "保守型"}门槛 ${threshold}`}
+          title={`${isCrypto ? "加密货币" : "其他资产"}门槛 ${threshold}`}
         />
       </div>
       <div className="mt-0.5 flex justify-between text-[10px] text-mute">
