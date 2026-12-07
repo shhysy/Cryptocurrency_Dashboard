@@ -9,7 +9,6 @@ export interface Profile {
   capUsdt: number; // 单币成本上限（头仓 + 补仓 + 备用金）
   headHigh: number; // 头仓金额：高分档
   headNormal: number; // 头仓金额：常规档
-  minScore: number; // 买入最低分数
   highScore: number; // 高分头仓门槛（且 BTC 非熊市）
   stabilizeMin: number; // 企稳 3 项里至少满足几项
   cooldownWeeks: number; // 两次买入的最小间隔（周）
@@ -29,8 +28,11 @@ export const strategyConfig = {
   // 折合不足这个金额（USDT）的余额不计入持仓和总资产
   minAssetUsdt: 0.5,
 
-  // 这些币归「核心」（积极型），其余都按「山寨」（保守型）
+  // 核心/山寨分组仅决定资金与风控参数，不决定评分门槛。
   coreSymbols: ["BTC", "PAXG"],
+  // 评分门槛按资产类型：加密货币 75 分，股票/黄金等其他资产 55 分。
+  cryptoSymbols: ["BTC", "ETH", "BNB", "QNT"],
+  scoreThresholds: { crypto: 75, other: 55 },
 
   rsi: {
     period: 14,
@@ -83,7 +85,6 @@ export const strategyConfig = {
       capUsdt: 1000,
       headHigh: 200,
       headNormal: 150,
-      minScore: 55,
       highScore: 80,
       stabilizeMin: 2,
       cooldownWeeks: 2,
@@ -112,7 +113,6 @@ export const strategyConfig = {
       capUsdt: 500,
       headHigh: 100,
       headNormal: 75,
-      minScore: 75,
       highScore: 90,
       stabilizeMin: 3,
       cooldownWeeks: 4,
