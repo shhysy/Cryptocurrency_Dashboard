@@ -70,8 +70,8 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     return () => clearInterval(id);
   }, [data.source, refresh]);
 
-  // 供应量：加密资产由浏览器直连 CoinGecko；公司股数仍由本地 API 调用 FMP。
-  // 避免 Node.js 服务端网络无法连接 CoinGecko 时导致加密资产供应量全部为空。
+  // 供应量：加密资产由浏览器直连 CoinGecko；公司股数从 GitHub 静态 CSV 读取。
+  // 公司股数按 CSV 手动维护，不再实时请求 SEC / FMP。
   useEffect(() => {
     let active = true;
     const loadSupply = async () => {
@@ -88,9 +88,12 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
             last_updated: string;
           }>;
         }),
-        fetch("/api/supply", { cache: "no-store" }).then(async (response) => {
-          if (!response.ok) throw new Error(`公司股数接口 HTTP ${response.status}`);
-          return (await response.json()) as Record<string, SupplyStats>;
+        fetch("https://raw.githubusercontent.com/shhysy/Cryptocurrency_Dashboard/main/data/company-shares.csv", {
+          cache: "no-store",
+          headers: { accept: "text/csv" },
+        }).then(async (response) => {
+          if (!response.ok) throw new Error(`GitHub CSV HTTP ${response.status}`);
+          return response.text();
         }),
       ]);
 
@@ -119,9 +122,32 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       }
 
       if (companyResult.status === "fulfilled") {
-        Object.assign(next, companyResult.value);
+        const lines = companyResult.value.trim().split(/\\r?\\n/);
+        const headers = lines.shift()?.split(",") ?? [];
+        const column = (name: string) => headers.indexOf(name);
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const fields = line.split(",");
+          const symbol = fields[column("symbol")]?.trim();
+          if (!symbol) continue;
+          const parseNumber = (value: string | undefined) => {
+            if (!value?.trim()) return null;
+            const parsed = Number(value.trim());
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+          };
+          const shares = parseNumber(fields[column("shares_outstanding")]);
+          const publicFloat = parseNumber(fields[column("public_float_shares")]);
+          next[symbol] = {
+            circulating: publicFloat,
+            total: shares,
+            updatedAt: fields[column("as_of")]?.trim() || null,
+            kind: "company",
+            unit: "股",
+            source: "GitHub 静态 CSV",
+          };
+        }
       } else {
-        console.warn("[supply] 公司股数刷新失败：", companyResult.reason);
+        console.warn("[supply] GitHub 公司股数 CSV 读取失败：", companyResult.reason);
       }
       setSupply(next);
     };
