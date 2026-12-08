@@ -70,19 +70,62 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     return () => clearInterval(id);
   }, [data.source, refresh]);
 
-  // 总量与流通量来自 CoinGecko，独立于币安行情/账户接口，半小时刷新一次。
+  // 供应量：加密资产由浏览器直连 CoinGecko；公司股数仍由本地 API 调用 FMP。
+  // 避免 Node.js 服务端网络无法连接 CoinGecko 时导致加密资产供应量全部为空。
   useEffect(() => {
     let active = true;
     const loadSupply = async () => {
-      try {
-        const response = await fetch("/api/supply", { cache: "no-store" });
-        if (!response.ok) throw new Error(`供应量接口 ${response.status}`);
-        const result = (await response.json()) as Record<string, SupplyStats>;
-        if (active) setSupply(result);
-      } catch (error) {
-        console.warn("[supply] 供应量刷新失败", error);
+      const [cryptoResult, companyResult] = await Promise.allSettled([
+        fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin%2Cbinancecoin%2Cpax-gold&precision=full", {
+          cache: "no-store",
+          headers: { accept: "application/json" },
+        }).then(async (response) => {
+          if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
+          return (await response.json()) as Array<{
+            id: string;
+            circulating_supply: number | null;
+            total_supply: number | null;
+            last_updated: string;
+          }>;
+        }),
+        fetch("/api/supply", { cache: "no-store" }).then(async (response) => {
+          if (!response.ok) throw new Error(`公司股数接口 HTTP ${response.status}`);
+          return (await response.json()) as Record<string, SupplyStats>;
+        }),
+      ]);
+
+      if (!active) return;
+      const next: Record<string, SupplyStats> = {};
+      if (cryptoResult.status === "fulfilled") {
+        const symbolById: Record<string, string> = {
+          bitcoin: "BTC",
+          binancecoin: "BNB",
+          "pax-gold": "PAXG",
+        };
+        for (const row of cryptoResult.value) {
+          const symbol = symbolById[row.id];
+          if (!symbol) continue;
+          next[symbol] = {
+            circulating: row.circulating_supply,
+            total: row.total_supply,
+            updatedAt: row.last_updated ?? null,
+            kind: "crypto",
+            unit: symbol,
+            source: "CoinGecko（浏览器直连）",
+          };
+        }
+      } else {
+        console.warn("[supply] CoinGecko 浏览器直连失败：", cryptoResult.reason);
       }
+
+      if (companyResult.status === "fulfilled") {
+        Object.assign(next, companyResult.value);
+      } else {
+        console.warn("[supply] 公司股数刷新失败：", companyResult.reason);
+      }
+      setSupply(next);
     };
+
     void loadSupply();
     const timer = window.setInterval(() => void loadSupply(), 30 * 60_000);
     return () => {
