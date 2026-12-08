@@ -122,7 +122,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       }
 
       if (companyResult.status === "fulfilled") {
-        const lines = companyResult.value.trim().split(/\\r?\\n/);
+        const lines = companyResult.value.trim().split(/\r?\n/);
         const headers = lines.shift()?.split(",") ?? [];
         const column = (name: string) => headers.indexOf(name);
         for (const line of lines) {
