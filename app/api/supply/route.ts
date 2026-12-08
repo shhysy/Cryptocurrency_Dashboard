@@ -83,12 +83,15 @@ function latestSharesOutstanding(payload: SecCompanyFacts): { shares: number | n
 }
 
 async function fetchSecShares(company: { cik: string; name: string }) {
-  const url = `https://data.sec.gov/api/xbrl/companyfacts/CIK${company.cik}.json`;
+  // Query only the shares-outstanding concept instead of downloading the
+  // multi-megabyte companyfacts file. This also avoids Next.js' 2 MB data-cache
+  // item limit.
+  const url = `https://data.sec.gov/api/xbrl/companyconcept/CIK${company.cik}/dei/EntityCommonStockSharesOutstanding.json`;
   const response = await fetch(url, {
-    next: { revalidate: 86400 },
+    cache: "no-store",
     headers: {
       accept: "application/json",
-      "User-Agent": "Cryptocurrency_Dashboard/1.0 (SEC EDGAR companyfacts data access)",
+      "User-Agent": "Cryptocurrency_Dashboard/1.0 (SEC EDGAR data access)",
     },
   });
   if (!response.ok) throw new Error(`SEC ${company.name} HTTP ${response.status}`);
