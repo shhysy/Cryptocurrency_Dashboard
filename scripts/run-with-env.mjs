@@ -19,8 +19,8 @@ if (!existsSync(configPath)) {
   process.exit(1);
 }
 
-const source = readFileSync(configPath, "utf8").replace(/^\\uFEFF/, "");
-for (const line of source.split(/\\r?\\n/)) {
+const source = readFileSync(configPath, "utf8").replace(/^\uFEFF/, "");
+for (const line of source.split(/\r?\n/)) {
   const trimmed = line.trim();
   if (!trimmed || trimmed.startsWith("#")) continue;
   const index = trimmed.indexOf("=");
@@ -33,7 +33,7 @@ for (const line of source.split(/\\r?\\n/)) {
       (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1);
   } else {
-    value = value.replace(/\\s+#.*$/, "").trim();
+    value = value.replace(/\s+#.*$/, "").trim();
   }
   process.env[key] = value;
 }
@@ -41,7 +41,7 @@ for (const line of source.split(/\\r?\\n/)) {
 const loadedSecrets = [];
 if (existsSync(secretPath)) {
   const secretSource = readFileSync(secretPath, "utf8");
-  for (const line of secretSource.split(/\\r?\\n/)) {
+  for (const line of secretSource.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const index = trimmed.indexOf("=");
