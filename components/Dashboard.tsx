@@ -137,6 +137,22 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
           };
           const shares = parseNumber(fields[column("shares_outstanding")]);
           const publicFloat = parseNumber(fields[column("public_float_shares")]);
+          const assetType = fields[column("asset_type")]?.trim();
+
+          // 加密货币优先使用 CoinGecko 实时结果；CSV 仅作为实时接口失败时的备用快照。
+          if (assetType === "crypto") {
+            if (next[symbol]) continue;
+            next[symbol] = {
+              circulating: publicFloat,
+              total: shares,
+              updatedAt: fields[column("as_of")]?.trim() || null,
+              kind: "crypto",
+              unit: symbol,
+              source: "GitHub CSV 快照（CoinGecko）",
+            };
+            continue;
+          }
+
           next[symbol] = {
             circulating: publicFloat,
             total: shares,
@@ -147,7 +163,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
           };
         }
       } else {
-        console.warn("[supply] GitHub 公司股数 CSV 读取失败：", companyResult.reason);
+        console.warn("[supply] GitHub 公司股数 / 加密货币备用 CSV 读取失败：", companyResult.reason);
       }
       setSupply(next);
     };
