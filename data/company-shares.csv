@@ -1,6 +1,6 @@
-symbol,company,shares_outstanding,public_float_shares,as_of,source_url,note
-CRCLB,Circle Internet Group,256553104,,2026-10-29,https://www.sec.gov/Archives/edgar/data/1876042/000187604226000311/crcl-20260930.htm,"已发行股数为Class A与Class B合计；SEC未提供可直接对应的公众流通股数"
-NVDAB,NVIDIA Corporation,24100000000,,2026-08-21,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm,"SEC封面披露约241亿股，按披露精度记录；公众流通股数未在该披露中提供"
-ANTB,Anthropic,,,,,"非上市公司，无公开上市股数"
-QNTB,Quantinuum,,,,,"非上市公司，无公开上市股数"
-SPCXB,SpaceX,,,,,"非上市公司，无公开上市股数"
+symbol,company,shares_outstanding,public_float_shares,as_of,shares_as_of,float_as_of,shares_source,float_source,shares_source_url,float_source_url,note
+CRCLB,Circle Internet Group,256553104,194630000,2026-12-07,2026-10-29,2026-12-07,SEC EDGAR 10-Q,ChartExchange market-data snapshot,https://www.sec.gov/Archives/edgar/data/1876042/000187604226000311/crcl-20260930.htm,https://use-ny-p1-a2-rs.kineticpanel.net/symbol/nyse-crcl/,"总股数为Class A 237492044加Class B 19061060；公众流通股为供应商口径，和SEC总股数日期不同"
+NVDAB,NVIDIA Corporation,24147000000,23150460000,2026-12-07,2026-12-07,2026-12-07,Signal8 market-data snapshot,Signal8 market-data snapshot,https://signal8.ai/companies/NASDAQ%3ANVDA/float,https://signal8.ai/companies/NASDAQ%3ANVDA/float,"供应商截至2026-12-07数据；SEC 2026-08-21 10-Q封面披露总股数约241亿股，供应商精确值为241.47亿"
+ANTB,Anthropic,,,,,,, ,,,非上市公司；暂无公开上市股数
+QNTB,Quantinuum,,,,,,, ,,,非上市公司；暂无公开上市股数
+SPCXB,SpaceX,,,,,,, ,,,非上市公司；暂无公开上市股数
