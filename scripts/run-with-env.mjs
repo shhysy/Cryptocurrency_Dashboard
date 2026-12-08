@@ -1,7 +1,7 @@
 /**
  * 加载配置文件再启动 Next.js。
  * - .env.example：普通配置，系统环境变量优先。
- * - .env.local：密钥（BINANCE_API_KEY / BINANCE_API_SECRET / SMTP_PASS），已被 .gitignore 忽略；
+ * - .env.local：密钥（BINANCE_API_KEY / BINANCE_API_SECRET / SMTP_PASS / FMP_API_KEY），已被 .gitignore 忽略；
  *   文件里的值优先于系统环境变量，改文件即可生效。
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -12,15 +12,15 @@ import { spawn } from "node:child_process";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configPath = resolve(root, ".env.example");
 const secretPath = resolve(root, ".env.local");
-const secretKeys = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET", "SMTP_PASS"]);
+const secretKeys = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET", "SMTP_PASS", "FMP_API_KEY"]);
 
 if (!existsSync(configPath)) {
   console.error("[config] 找不到项目配置文件 .env.example");
   process.exit(1);
 }
 
-const source = readFileSync(configPath, "utf8").replace(/^\uFEFF/, "");
-for (const line of source.split(/\r?\n/)) {
+const source = readFileSync(configPath, "utf8").replace(/^\\uFEFF/, "");
+for (const line of source.split(/\\r?\\n/)) {
   const trimmed = line.trim();
   if (!trimmed || trimmed.startsWith("#")) continue;
   const index = trimmed.indexOf("=");
@@ -33,7 +33,7 @@ for (const line of source.split(/\r?\n/)) {
       (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1);
   } else {
-    value = value.replace(/\s+#.*$/, "").trim();
+    value = value.replace(/\\s+#.*$/, "").trim();
   }
   process.env[key] = value;
 }
@@ -41,7 +41,7 @@ for (const line of source.split(/\r?\n/)) {
 const loadedSecrets = [];
 if (existsSync(secretPath)) {
   const secretSource = readFileSync(secretPath, "utf8");
-  for (const line of secretSource.split("\n")) {
+  for (const line of secretSource.split(/\\r?\\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const index = trimmed.indexOf("=");
@@ -62,7 +62,8 @@ console.log(`[config] secretsFile=.env.local loaded=[${loadedSecrets.join(",")}]
 console.log(
   `[config] configFile=.env.example mailAuto=${process.env.MAIL_AUTO === "0" ? "off" : "on"} ` +
   `smtpUser=${process.env.SMTP_USER?.trim() ? "present" : "missing"} ` +
-  `smtpPass=${process.env.SMTP_PASS?.trim() ? "present" : "missing"}`,
+  `smtpPass=${process.env.SMTP_PASS?.trim() ? "present" : "missing"} ` +
+  `fmpKey=${process.env.FMP_API_KEY?.trim() ? "present" : "missing"}`,
 );
 
 const args = process.argv.slice(2);
