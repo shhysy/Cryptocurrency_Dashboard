@@ -59,35 +59,8 @@ export async function GET() {
     SYMBOLS.map((symbol) => [symbol, emptyStats(symbol)]),
   );
 
-  // Crypto token supply.
-  try {
-    const ids = Object.values(CRYPTO_IDS).join(",");
-    const url = new URL("https://api.coingecko.com/api/v3/coins/markets");
-    url.searchParams.set("vs_currency", "usd");
-    url.searchParams.set("ids", ids);
-    url.searchParams.set("precision", "full");
-    const response = await fetch(url, {
-      next: { revalidate: 1800 },
-      headers: { accept: "application/json" },
-    });
-    if (!response.ok) throw new Error(`CoinGecko ${response.status}`);
-    const rows = (await response.json()) as CoinGeckoRow[];
-    for (const row of rows) {
-      const symbol = Object.entries(CRYPTO_IDS).find(([, id]) => id === row.id)?.[0];
-      if (!symbol) continue;
-      data[symbol] = {
-        circulating: row.circulating_supply,
-        total: row.total_supply,
-        updatedAt: row.last_updated,
-        kind: "crypto",
-        unit: symbol,
-        source: "CoinGecko",
-      };
-    }
-  } catch (error) {
-    console.error("[supply] crypto supply unavailable:", error);
-  }
-
+  // Crypto supply is fetched by the browser directly from CoinGecko.
+  // This server route only handles listed-company share counts (FMP).
   // Listed US companies' shares outstanding and public float.
   const fmpKey = process.env.FMP_API_KEY;
   if (fmpKey) {
