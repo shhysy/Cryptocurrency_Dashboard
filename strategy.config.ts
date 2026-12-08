@@ -31,7 +31,7 @@ export const strategyConfig = {
   // 核心/山寨分组仅决定资金与风控参数，不决定评分门槛。
   coreSymbols: ["BTC", "PAXG"],
   // 评分门槛按资产类型：加密货币 75 分，股票/黄金等其他资产 55 分。
-  cryptoSymbols: ["BTC", "ETH", "BNB"],
+  cryptoSymbols: ["BTC", "BNB"],
   scoreThresholds: { crypto: 75, other: 55 },
 
   rsi: {
