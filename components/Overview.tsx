@@ -11,7 +11,11 @@ export function EquityChart({ data, height = 220 }: { data: DashboardData["equit
   const [hover, setHover] = useState<number | null>(null);
   const h = height;
   const pad = { l: 8, r: 8, t: 14, b: 22 };
-  if (data.length < 2) return <div ref={ref} style={{ height }} />;
+  if (data.length < 2) return (
+    <div ref={ref} style={{ height }} className="flex items-center justify-center text-xs text-mute">
+      {data.length === 1 ? "历史数据点不足，继续积累周线后显示曲线" : "当前没有可用的历史资产数据"}
+    </div>
+  );
 
   const max = Math.max(...data.map((d) => Math.max(d.value, d.invested))) * 1.08;
   const x = (i: number) => pad.l + (i / (data.length - 1)) * Math.max(1, w - pad.l - pad.r);
