@@ -11,36 +11,33 @@ type SupplyStats = {
   source: string;
 };
 
-type CoinGeckoRow = {
-  id: string;
-  circulating_supply: number | null;
-  total_supply: number | null;
-  last_updated: string;
+type SecFact = {
+  end?: string;
+  filed?: string;
+  accn?: string;
+  val?: number;
 };
 
-type FmpFloatRow = {
-  symbol: string;
-  date?: string;
-  floatShares?: number | null;
-  outstandingShares?: number | null;
-  freeFloat?: number | null;
-  source?: string;
+type SecCompanyFacts = {
+  facts?: {
+    dei?: Record<string, { units?: Record<string, SecFact[]> }>;
+    "us-gaap"?: Record<string, { units?: Record<string, SecFact[]> }>;
+  };
 };
 
 // Binance Spot market endpoints do not expose token supply fields.
-// Use CoinGecko for crypto token supply, and FMP for listed companies' share counts.
+// Crypto supply is fetched by the browser directly from CoinGecko.
+// SEC EDGAR companyfacts is used for listed companies' shares outstanding.
 const CRYPTO_IDS: Record<string, string> = {
   BTC: "bitcoin",
   BNB: "binancecoin",
   PAXG: "pax-gold",
 };
 
-// Only map assets to verified, publicly listed underlying-company tickers.
-// Anthropic, Quantinuum and SpaceX are private companies; their company share
-// counts are not available from the ordinary listed-equity Shares Float API.
-const COMPANY_TICKERS: Record<string, string> = {
-  CRCLB: "CRCL",
-  NVDAB: "NVDA",
+// SEC CIKs: Circle Internet Group and NVIDIA Corporation.
+const SEC_COMPANIES: Record<string, { cik: string; name: string }> = {
+  CRCLB: { cik: "0001876042", name: "Circle Internet Group" },
+  NVDAB: { cik: "0001045810", name: "NVIDIA Corporation" },
 };
 
 const SYMBOLS = ["BTC", "BNB", "PAXG", "ANTB", "QNTB", "CRCLB", "NVDAB", "SPCXB"];
@@ -51,49 +48,83 @@ const emptyStats = (symbol: string): SupplyStats => ({
   updatedAt: null,
   kind: CRYPTO_IDS[symbol] ? "crypto" : "company",
   unit: CRYPTO_IDS[symbol] ? symbol : "股",
-  source: CRYPTO_IDS[symbol] ? "CoinGecko" : "FMP",
+  source: CRYPTO_IDS[symbol] ? "CoinGecko" : "SEC EDGAR",
 });
+
+/**
+ * Return the latest cover-page shares-outstanding value(s) from SEC companyfacts.
+ * For multi-class issuers such as Circle, distinct class values in the same filing
+ * are added together. Public float shares are not inferred from public-float market
+ * value; SEC filings do not consistently provide a directly comparable share count.
+ */
+function latestSharesOutstanding(payload: SecCompanyFacts): { shares: number | null; filed: string | null } {
+  const concepts = [
+    payload.facts?.dei?.EntityCommonStockSharesOutstanding,
+    payload.facts?.["us-gaap"]?.EntityCommonStockSharesOutstanding,
+  ].filter(Boolean);
+
+  const facts = concepts.flatMap((concept) =>
+    Object.values(concept?.units ?? {}).flat(),
+  ).filter((fact) => typeof fact.val === "number" && fact.val > 0 && fact.filed && fact.accn && fact.end);
+
+  if (!facts.length) return { shares: null, filed: null };
+
+  facts.sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""));
+  const latest = facts[0];
+  const sameFiling = facts.filter(
+    (fact) => fact.accn === latest.accn && fact.end === latest.end,
+  );
+  const distinctClassCounts = [...new Set(sameFiling.map((fact) => fact.val!))];
+
+  return {
+    shares: distinctClassCounts.reduce((sum, value) => sum + value, 0),
+    filed: latest.filed ?? latest.end ?? null,
+  };
+}
+
+async function fetchSecShares(company: { cik: string; name: string }) {
+  const url = `https://data.sec.gov/api/xbrl/companyfacts/CIK${company.cik}.json`;
+  const response = await fetch(url, {
+    next: { revalidate: 86400 },
+    headers: {
+      accept: "application/json",
+      "User-Agent": "Cryptocurrency_Dashboard/1.0 (SEC EDGAR companyfacts data access)",
+    },
+  });
+  if (!response.ok) throw new Error(`SEC ${company.name} HTTP ${response.status}`);
+
+  const facts = (await response.json()) as SecCompanyFacts;
+  return latestSharesOutstanding(facts);
+}
 
 export async function GET() {
   const data: Record<string, SupplyStats> = Object.fromEntries(
     SYMBOLS.map((symbol) => [symbol, emptyStats(symbol)]),
   );
 
-  // Crypto supply is fetched by the browser directly from CoinGecko.
-  // This server route only handles listed-company share counts (FMP).
-  // Listed US companies' shares outstanding and public float.
-  const fmpKey = process.env.FMP_API_KEY;
-  if (fmpKey) {
-    await Promise.all(
-      Object.entries(COMPANY_TICKERS).map(async ([assetSymbol, companySymbol]) => {
-        try {
-          const url = new URL("https://financialmodelingprep.com/stable/shares-float");
-          url.searchParams.set("symbol", companySymbol);
-          url.searchParams.set("apikey", fmpKey);
-          const response = await fetch(url, {
-            next: { revalidate: 86400 },
-            headers: { accept: "application/json" },
-          });
-          if (!response.ok) throw new Error(`FMP ${companySymbol} ${response.status}`);
-          const rows = (await response.json()) as FmpFloatRow[];
-          const row = rows.find((item) => item.symbol?.toUpperCase() === companySymbol);
-          if (!row) return;
-          data[assetSymbol] = {
-            circulating: typeof row.floatShares === "number" ? row.floatShares : null,
-            total: typeof row.outstandingShares === "number" ? row.outstandingShares : null,
-            updatedAt: row.date ?? null,
-            kind: "company",
-            unit: "股",
-            source: "FMP",
-          };
-        } catch (error) {
-          console.error(`[supply] FMP ${companySymbol} unavailable:`, error);
+  await Promise.all(
+    Object.entries(SEC_COMPANIES).map(async ([assetSymbol, company]) => {
+      try {
+        const result = await fetchSecShares(company);
+        if (result.shares === null) {
+          console.warn(`[supply] SEC ${company.name}: shares outstanding not found in companyfacts`);
+          return;
         }
-      }),
-    );
-  } else {
-    console.warn("[supply] FMP_API_KEY is not configured; company share counts are unavailable.");
-  }
+        data[assetSymbol] = {
+          // SEC reports public-float market value, not a consistently available
+          // public-float share count. Keep this null rather than inventing a number.
+          circulating: null,
+          total: result.shares,
+          updatedAt: result.filed,
+          kind: "company",
+          unit: "股",
+          source: "SEC EDGAR",
+        };
+      } catch (error) {
+        console.error(`[supply] SEC ${company.name} unavailable:`, error);
+      }
+    }),
+  );
 
   return NextResponse.json(data, {
     headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" },
