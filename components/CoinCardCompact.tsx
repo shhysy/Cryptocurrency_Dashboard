@@ -3,7 +3,7 @@
 import { ActionBox, PriceChart, TAG_STYLE, indicatorItems } from "./CoinCard";
 import { ScoreBar } from "./ScoreBar";
 import { useFlash, useSize } from "./hooks";
-import type { CoinCard } from "@/lib/types";
+import type { CoinCard, SupplyStats } from "@/lib/types";
 import { pct, price as fmtPrice, qty as fmtQty, tone, usd } from "@/lib/format";
 
 const SHORT: [string, string][] = [
@@ -16,7 +16,10 @@ const shorten = (s: string) => SHORT.reduce((acc, [a, b]) => acc.replace(a, b), 
 /**
  * 紧凑版持仓卡片（一屏模式用）。
  */
-export default function CoinCardCompact({ coin }: { coin: CoinCard }) {
+const supplyText = (value: number | null | undefined) =>
+  value == null ? "—" : new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 2 }).format(value);
+
+export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supply?: SupplyStats }) {
   const [ref, , h] = useSize<HTMLElement>();
   const dense = h > 0 && h < 250;
   const flash = useFlash(coin.price);
@@ -110,6 +113,12 @@ export default function CoinCardCompact({ coin }: { coin: CoinCard }) {
         </div>
       )}
 
+      {supply && (
+        <div className="mt-1 grid grid-cols-2 gap-1 border-t border-line pt-1 text-[9px]">
+          <span className="truncate text-mute">流通 {supplyText(supply.circulating)} {coin.symbol}</span>
+          <span className="truncate text-right text-mute">总量 {supplyText(supply.total)} {coin.symbol}</span>
+        </div>
+      )}
       <ActionBox sig={sig} compact />
       <div className="mt-1 border-t border-line pt-1">
         <div className="flex items-center justify-between gap-2 text-[10px]">
