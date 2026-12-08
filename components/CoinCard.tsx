@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFlash, useSize } from "./hooks";
-import type { CoinCard, Position } from "@/lib/types";
+import type { CoinCard, Position, SupplyStats } from "@/lib/types";
 import { date, pct, price as fmtPrice, qty as fmtQty, tone, usd } from "@/lib/format";
 import { strategyConfig as cfg } from "@/strategy.config";
 import type { CoinSignal } from "@/strategy/types";
@@ -107,7 +107,10 @@ export function PriceChart({ coin, fill = false }: { coin: CoinCard; fill?: bool
   );
 }
 
-export default function CoinCardView({ coin }: { coin: CoinCard }) {
+const supplyText = (value: number | null | undefined) =>
+  value == null ? "暂无数据" : new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 3 }).format(value);
+
+export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?: SupplyStats }) {
   const flash = useFlash(coin.price);
   const sig = coin.signal;
   const ret = coin.returnPct;
@@ -189,6 +192,18 @@ export default function CoinCardView({ coin }: { coin: CoinCard }) {
         </div>
       )}
 
+      {supply && (
+        <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
+          <div>
+            <dt className="text-[11px] text-mute">流通量</dt>
+            <dd className="num text-fg">{supplyText(supply.circulating)} {coin.symbol}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] text-mute">总量</dt>
+            <dd className="num text-fg">{supplyText(supply.total)} {coin.symbol}</dd>
+          </div>
+        </dl>
+      )}
       <Indicators sig={sig} price={coin.price} />
     </article>
   );
