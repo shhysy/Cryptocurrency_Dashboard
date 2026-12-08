@@ -10,7 +10,7 @@ import Overview, { Donut, EquityChart, SummaryStrip } from "./Overview";
 import StrategyInfo from "./StrategyInfo";
 import ThemeToggle from "./ThemeToggle";
 import Timeline from "./Timeline";
-import type { DashboardData } from "@/lib/types";
+import type { DashboardData, SupplyStats } from "@/lib/types";
 import { dateTime } from "@/lib/format";
 
 const SCENARIOS: [string, string][] = [
@@ -29,6 +29,7 @@ const TABS: [Tab, string][] = [
 
 export default function Dashboard({ initial }: { initial: DashboardData }) {
   const [data, setData] = useState(initial);
+  const [supply, setSupply] = useState<Record<string, SupplyStats>>({});
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("trades");
   const fit = useFit();
@@ -68,6 +69,27 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     const id = setInterval(() => refresh(), 60_000);
     return () => clearInterval(id);
   }, [data.source, refresh]);
+
+  // 总量与流通量来自 CoinGecko，独立于币安行情/账户接口，半小时刷新一次。
+  useEffect(() => {
+    let active = true;
+    const loadSupply = async () => {
+      try {
+        const response = await fetch("/api/supply", { cache: "no-store" });
+        if (!response.ok) throw new Error(`供应量接口 ${response.status}`);
+        const result = (await response.json()) as Record<string, SupplyStats>;
+        if (active) setSupply(result);
+      } catch (error) {
+        console.warn("[supply] 供应量刷新失败", error);
+      }
+    };
+    void loadSupply();
+    const timer = window.setInterval(() => void loadSupply(), 30 * 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   // 分数邮件通知：页面启动后立即检查，之后每分钟检查一次；服务端按币种冷却去重。
   useEffect(() => {
@@ -174,7 +196,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
             }}
           >
             {data.coins.map((c) => (
-              <CoinCardCompact key={c.symbol} coin={c} />
+              <CoinCardCompact key={c.symbol} coin={c} supply={supply[c.symbol]} />
             ))}
           </section>
 
@@ -233,7 +255,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         <h2 className="mb-3 px-1 text-sm font-medium tracking-wide text-sub">我的持仓</h2>
         <div className="grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-3">
           {data.coins.map((c) => (
-            <CoinCardView key={c.symbol} coin={c} />
+            <CoinCardView key={c.symbol} coin={c} supply={supply[c.symbol]} />
           ))}
         </div>
       </section>
