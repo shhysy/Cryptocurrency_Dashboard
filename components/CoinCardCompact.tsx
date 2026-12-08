@@ -113,12 +113,10 @@ export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supp
         </div>
       )}
 
-      {supply && (
-        <div className="mt-1 grid grid-cols-2 gap-1 border-t border-line pt-1 text-[9px]">
-          <span className="truncate text-mute">流通 {supplyText(supply.circulating)} {coin.symbol}</span>
-          <span className="truncate text-right text-mute">总量 {supplyText(supply.total)} {coin.symbol}</span>
-        </div>
-      )}
+      <div className="mt-1 grid grid-cols-2 gap-1 border-t border-line pt-1 text-[9px]">
+        <span className="truncate text-mute">流通 {supplyText(supply?.circulating)} {coin.symbol}</span>
+        <span className="truncate text-right text-mute">总量 {supplyText(supply?.total)} {coin.symbol}</span>
+      </div>
       <ActionBox sig={sig} compact />
       <div className="mt-1 border-t border-line pt-1">
         <div className="flex items-center justify-between gap-2 text-[10px]">
