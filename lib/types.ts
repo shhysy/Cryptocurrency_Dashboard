@@ -16,6 +16,12 @@ export interface TradeRow {
   source: "binance" | "manual";
 }
 
+export interface SupplyStats {
+  circulating: number | null;
+  total: number | null;
+  updatedAt: string;
+}
+
 export interface CoinCard {
   symbol: string;
   name: string;
