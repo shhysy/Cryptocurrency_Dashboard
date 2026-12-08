@@ -192,7 +192,7 @@ export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?
         </div>
       )}
 
-      <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
+      <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-xs">
         <div>
           <dt className="text-[11px] text-mute">{supply?.kind === "company" ? "公司公众流通股" : "代币流通量"}</dt>
           <dd className="num text-fg">{supplyText(supply?.circulating)} {supply?.unit ?? coin.symbol}</dd>
@@ -200,6 +200,14 @@ export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?
         <div>
           <dt className="text-[11px] text-mute">{supply?.kind === "company" ? "公司已发行股数" : "代币总量"}</dt>
           <dd className="num text-fg">{supplyText(supply?.total)} {supply?.unit ?? coin.symbol}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-mute">流通率</dt>
+          <dd className="num font-semibold text-fg">
+            {supply?.circulating != null && supply.total != null && supply.total > 0
+              ? `${((supply.circulating / supply.total) * 100).toFixed(2)}%`
+              : "—"}
+          </dd>
         </div>
       </dl>
       <Indicators sig={sig} price={coin.price} />
