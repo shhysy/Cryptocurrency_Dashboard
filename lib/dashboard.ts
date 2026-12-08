@@ -1,5 +1,6 @@
 import { strategyConfig } from "@/strategy.config";
 import { quote, watchlist } from "@/watchlist.config";
+import { trackingStart } from "@/tracking.config";
 import { computeCost } from "@/strategy/cost";
 import { btcMarketState, buildVerdict, evaluateCoin, isCore } from "@/strategy/engine";
 import type { Candle, Trade } from "@/strategy/types";
@@ -140,18 +141,20 @@ export function buildDashboard(
   // ---- 4. 资产曲线（按周，由买入记录回放） ----
   const allWeeks = new Set<number>();
   Object.values(raw.weekly).forEach((arr) => arr.forEach((c) => allWeeks.add(c.t)));
-  const firstTrade = raw.trades.length ? Math.min(...raw.trades.map((t) => t.time)) : Infinity;
-  const weeks = [...allWeeks].sort((a, b) => a - b).filter((t) => t + 7 * 864e5 >= firstTrade);
+  const curveStart = Date.parse(`${trackingStart}T00:00:00Z`);
+  const weeks = [...allWeeks].sort((a, b) => a - b).filter((t) => t >= curveStart);
   const equityCurve = weeks.map((t) => {
     let value = 0;
     let invested = 0;
     for (const w of watchlist) {
       const bought = raw.trades.filter((x) => x.symbol === w.symbol && x.time < t + 7 * 864e5);
       if (!bought.length) continue;
-      const q = bought.reduce((s, x) => s + x.qty, 0);
-      invested += bought.reduce((s, x) => s + x.price * x.qty + (INCLUDE_FEE ? x.fee : 0), 0);
-      const c = raw.weekly[w.symbol]?.find((k) => k.t === t);
-      value += q * (c?.c ?? 0);
+      const qty = bought.reduce((sum, trade) => sum + trade.qty, 0);
+      invested += bought.reduce((sum, trade) => sum + trade.price * trade.qty + (INCLUDE_FEE ? trade.fee : 0), 0);
+      // Use the latest available candle at or before this week. Missing candles must
+      // not be interpreted as a zero-dollar asset value.
+      const candle = [...(raw.weekly[w.symbol] ?? [])].reverse().find((item) => item.t <= t);
+      if (candle) value += qty * candle.c;
     }
     return { t, value, invested };
   });
