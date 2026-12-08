@@ -19,7 +19,7 @@ export interface TradeRow {
 export interface SupplyStats {
   circulating: number | null;
   total: number | null;
-  updatedAt: string;
+  updatedAt: string | null;
 }
 
 export interface CoinCard {
