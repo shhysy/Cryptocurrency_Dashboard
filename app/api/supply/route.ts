@@ -19,6 +19,9 @@ type SecFact = {
 };
 
 type SecCompanyFacts = {
+  // companyconcept endpoint returns units at the top level.
+  units?: Record<string, SecFact[]>;
+  // Keep nested facts support for compatibility with companyfacts-shaped data.
   facts?: {
     dei?: Record<string, { units?: Record<string, SecFact[]> }>;
     "us-gaap"?: Record<string, { units?: Record<string, SecFact[]> }>;
@@ -63,21 +66,19 @@ function latestSharesOutstanding(payload: SecCompanyFacts): { shares: number | n
     payload.facts?.["us-gaap"]?.EntityCommonStockSharesOutstanding,
   ].filter(Boolean);
 
-  const facts = concepts.flatMap((concept) =>
-    Object.values(concept?.units ?? {}).flat(),
-  ).filter((fact) => typeof fact.val === "number" && fact.val > 0 && fact.filed && fact.accn && fact.end);
+  const facts = [
+    ...Object.values(payload.units ?? {}).flat(),
+    ...concepts.flatMap((concept) => Object.values(concept?.units ?? {}).flat()),
+  ].filter((fact) => typeof fact.val === "number" && fact.val > 0 && fact.end);
 
   if (!facts.length) return { shares: null, filed: null };
 
   facts.sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""));
   const latest = facts[0];
-  const sameFiling = facts.filter(
-    (fact) => fact.accn === latest.accn && fact.end === latest.end,
-  );
-  const distinctClassCounts = [...new Set(sameFiling.map((fact) => fact.val!))];
-
   return {
-    shares: distinctClassCounts.reduce((sum, value) => sum + value, 0),
+    // This SEC concept represents the entity-wide cover-page share count;
+    // do not sum repeated comparative facts from the same filing.
+    shares: latest.val!,
     filed: latest.filed ?? latest.end ?? null,
   };
 }
