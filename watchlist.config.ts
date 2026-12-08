@@ -19,8 +19,8 @@ export const quote = "USDT";
 export const watchlist: WatchItem[] = [
   { symbol: "BTC", name: "Bitcoin", color: "#f7931a" },
   { symbol: "BNB", name: "BNB", color: "#e87ba4" },
-  { symbol: "ANTB", name: "Anthropic", color: "#d97757", signalOnly: true },
-  { symbol: "QNT", name: "Quantinuum", color: "#6477d8", marketSymbol: "QNTB", signalOnly: true },
+  { symbol: "ANTB", name: "Anthropic", color: "#d97757" },
+  { symbol: "QNTB", name: "Quantinuum", color: "#6477d8" },
   { symbol: "CRCLB", name: "Circle", color: "#2775ca" },
   { symbol: "NVDAB", name: "NVIDIA", color: "#76b900" },
   { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa" },
