@@ -20,6 +20,9 @@ export interface SupplyStats {
   circulating: number | null;
   total: number | null;
   updatedAt: string | null;
+  kind?: "crypto" | "company";
+  unit?: string;
+  source?: string;
 }
 
 export interface CoinCard {
