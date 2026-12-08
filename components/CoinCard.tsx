@@ -192,18 +192,16 @@ export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?
         </div>
       )}
 
-      {supply && (
-        <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
-          <div>
-            <dt className="text-[11px] text-mute">流通量</dt>
-            <dd className="num text-fg">{supplyText(supply.circulating)} {coin.symbol}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-mute">总量</dt>
-            <dd className="num text-fg">{supplyText(supply.total)} {coin.symbol}</dd>
-          </div>
-        </dl>
-      )}
+      <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
+        <div>
+          <dt className="text-[11px] text-mute">流通量</dt>
+          <dd className="num text-fg">{supplyText(supply?.circulating)} {coin.symbol}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-mute">总量</dt>
+          <dd className="num text-fg">{supplyText(supply?.total)} {coin.symbol}</dd>
+        </div>
+      </dl>
       <Indicators sig={sig} price={coin.price} />
     </article>
   );
