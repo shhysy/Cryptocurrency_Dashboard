@@ -82,6 +82,17 @@ export async function fetchTickers(pairs: string[]): Promise<Record<string, Tick
   return out;
 }
 
+export async function fetchFuturesTickers(symbols: string[]): Promise<Record<string, { price: number; change24h: number }>> {
+  const rows = await getJson<{ symbol: string; lastPrice: string; priceChangePercent: string }[]>(`${BASE}/fapi/v1/ticker/24hr`);
+  const wanted = new Set(symbols); const out: Record<string, { price: number; change24h: number }> = {};
+  for (const r of rows) if (wanted.has(r.symbol)) { const price=Number(r.lastPrice), change=Number(r.priceChangePercent); if (!Number.isFinite(price)||price<=0||!Number.isFinite(change)) throw new Error(`Invalid futures ticker ${r.symbol}`); out[r.symbol]={price,change24h:change/100}; }
+  for (const s of symbols) if (!out[s]) throw new Error(`Futures symbol unavailable: ${s}`); return out;
+}
+export async function fetchFuturesKlines(pair: string, interval: "1w", limit: number): Promise<Candle[]> {
+  const rows = await getJson<(string | number)[][]>(`${BASE}/fapi/v1/klines?symbol=${pair}&interval=${interval}&limit=${limit}`);
+  return rows.map((r) => ({t:Number(r[0]),o:Number(r[1]),h:Number(r[2]),l:Number(r[3]),c:Number(r[4]),v:Number(r[5])}));
+}
+
 export async function fetchKlines(pair: string, interval: "1w", limit: number): Promise<Candle[]> {
   const rows = await getJson<(string | number)[][]>(`${BASE}/api/v3/klines?symbol=${pair}&interval=${interval}&limit=${limit}`);
   return rows.map((r) => ({
