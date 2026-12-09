@@ -59,7 +59,7 @@ export default function StrategyInfo({ bare = false }: { bare?: boolean }) {
       <summary className={bare ? "hidden" : "flex items-center justify-between"}>
         <div>
    <h2 className="text-lg font-semibold">策略说明</h2>
-          <p className="mt-1 text-xs text-mute">信号从哪来：周线 RSI、周线 MA200 和恐惧贪婪指数，不看日内波动</p>
+          <p className="mt-1 text-xs text-mute">信号由周线 RSI、周线 MA200、恐惧贪婪指数和流通率共同评分</p>
         </div>
         <span className="text-mute transition group-open:rotate-180">⌄</span>
       </summary>
