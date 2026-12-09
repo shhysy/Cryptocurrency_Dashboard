@@ -292,6 +292,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       <StrategyInfo />
       {notes}
       <div className="pt-6">{footer}</div>
-    </main>
+      </main>
+    </>
   );
 }
