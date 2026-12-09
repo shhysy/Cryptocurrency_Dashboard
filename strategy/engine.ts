@@ -130,8 +130,22 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const stabilitySignalEnabled = process.env.STABILITY_SIGNAL_ENABLED !== "false" && process.env.STABILITY_SIGNAL_ENABLED !== "0";
   const trend = stabilitySignalEnabled ? (stableCount ?? 0) * cfg.score.trendPerItem : 0;
   if (stabilitySignalEnabled && stableCount) reasons.push({ key: "trend", text: `企稳 ${stableCount} 项（+${trend}）` });
-  const score = Math.round(Math.min(cfg.scoreMax, pricePosition + sentiment + trend));
-  const breakdown: ScoreBreakdown = { pricePosition: Math.round(pricePosition), sentiment, trend, rsi: rsiPts, ma: maPts };
+
+  // 流通率评分：流通率 100% = 10 分，90% = 9 分，以此类推；缺少供应量数据时不加分且不视为 0 分。
+  const circulationRate = input.supplyRatio == null || !Number.isFinite(input.supplyRatio)
+    ? null
+    : Math.max(0, Math.min(1, input.supplyRatio));
+  const circulation = circulationRate === null
+    ? null
+    : Math.round(circulationRate * cfg.score.circulationMax);
+  if (circulation !== null) {
+    reasons.push({ key: "circulation", text: `流通率 ${(circulationRate! * 100).toFixed(1)}%（+${circulation}）` });
+  }
+
+  const score = Math.round(Math.min(cfg.scoreMax, pricePosition + sentiment + trend + (circulation ?? 0)));
+  const breakdown: ScoreBreakdown = {
+    pricePosition: Math.round(pricePosition), sentiment, trend, rsi: rsiPts, ma: maPts, circulation,
+  };
 
   const returnPct = input.qty > 0 && input.avgCost !== null ? price / input.avgCost - 1 : null;
   const overheatRsi = weeklyRsi !== null && weeklyRsi > cfg.rsi.overheat;
@@ -144,7 +158,12 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
 
   return {
     symbol: input.symbol, group, kind, tag, score, breakdown, reasons, action,
-    metrics: { weeklyRsi, ma200, fearGreed: fg, stableCount, stabilized: stableCount === null ? null : stabilized, stableItems: items ?? [false, false, false], btcState: ctx.btcState, returnPct },
+    metrics: {
+      weeklyRsi, ma200, fearGreed: fg, stableCount,
+      stabilized: stableCount === null ? null : stabilized,
+      stableItems: items ?? [false, false, false],
+      btcState: ctx.btcState, returnPct, circulationRate, circulationScore: circulation,
+    },
   };
 }
 
