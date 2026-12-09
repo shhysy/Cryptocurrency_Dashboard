@@ -151,7 +151,7 @@ export async function fetchFuturesKlines(pair: string, interval: "1w" | "1M", li
   return rows.map((r) => ({t:Number(r[0]),o:Number(r[1]),h:Number(r[2]),l:Number(r[3]),c:Number(r[4]),v:Number(r[5])}));
 }
 
-export async function fetchKlines(pair: string, interval: "1w", limit: number): Promise<Candle[]> {
+export async function fetchKlines(pair: string, interval: "1w" | "1M", limit: number): Promise<Candle[]> {
   const rows = await publicGet<(string | number)[][]>(
     `/api/v3/klines?symbol=${pair}&interval=${interval}&limit=${limit}`,
   );
