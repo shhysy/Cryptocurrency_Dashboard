@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { btcMarketState, buildVerdict, evaluateCoin, findHead, stableItems } from "./engine";
+import { macd } from "./indicators";
 import type { Action, Candle, CoinInput, CoinSignal, PortfolioContext, Trade } from "./types";
 
 const WEEK = 7 * 864e5;
@@ -17,7 +18,7 @@ const falling = () => [...flat(200, 100), ...ramp(100, 40, 22)];
 const calm = () => [...flat(190, 100), ...Array.from({ length: 70 }, (_, i) => (i % 2 === 0 ? 110 : 111))];
 
 const account = { known: true, cashUsdt: 5000, netWorthUsdt: 10000, coreCostUsdt: 0, altCostUsdt: 0, altHeldCount: 0, weeklyBuyUsdt: 0 };
-const ctx = (over: Partial<PortfolioContext> = {}): PortfolioContext => ({ fearGreed: 20, btcState: "bull", account, now: 300 * WEEK, ...over });
+const ctx = (over: Partial<PortfolioContext> = {}): PortfolioContext => ({ fearGreed: 10, btcState: "bull", account, now: 300 * WEEK, ...over });
 const withAccount = (over: Partial<typeof account>) => ({ account: { ...account, ...over } });
 
 const trade = (price: number, qty: number, weeks: number, id = `t${weeks}`): Trade => ({ id, symbol: "X", time: weeks * WEEK, price, qty, fee: 0, source: "binance" });
@@ -60,49 +61,50 @@ describe("企稳三项", () => {
   });
 });
 
-describe("打分", () => {
-  it("流通率数据缺失时不虚构分数：基础评分最高 90", () => {
-    const s = evaluateCoin(coin(bottoming()), ctx());
-    expect(s.breakdown).toMatchObject({ rsi: 30, ma: 30, pricePosition: 45, sentiment: 30, trend: 15, circulation: null });
-    expect(s.score).toBe(90);
-    expect(s.metrics.circulationRate).toBeNull();
+describe("MACD 与打分", () => {
+  it("MACD 使用 12/26/9，上涨动能时 DIF 高于 DEA", () => {
+    const value = macd([...flat(60, 100), ...ramp(100, 150, 20)]);
+    expect(value?.bullish).toBe(true);
+    expect(value?.dif).toBeGreaterThan(value?.dea ?? Infinity);
   });
-  it("流通率 100% 得 10 分，机会指数满分 100", () => {
+  it("MACD 数据不足时返回 null", () => {
+    expect(macd(flat(20, 100))).toBeNull();
+  });
+  it("底部反弹：加密货币按新规则计分，流通率不再加分", () => {
     const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1 }), ctx());
-    expect(s.breakdown.circulation).toBe(10);
-    expect(s.score).toBe(100);
+    expect(s.breakdown).toMatchObject({ macd: 20, rsi: 30, ma: 0, sentiment: 10, trend: 30 });
+    expect(s.score).toBe(90);
+    expect(s.metrics.circulationRate).toBe(1);
   });
-  it("流通率 90% 得 9 分", () => {
-    const s = evaluateCoin(coin(bottoming(), { supplyRatio: 0.9 }), ctx());
-    expect(s.breakdown.circulation).toBe(9);
-    expect(s.score).toBe(99);
+  it("恐惧贪婪恰好 20 不得分，低于 20 得 10 分", () => {
+    const at20 = evaluateCoin(coin(bottoming()), ctx({ fearGreed: 20 }));
+    const at19 = evaluateCoin(coin(bottoming()), ctx({ fearGreed: 19 }));
+    expect(at20.breakdown.sentiment).toBe(0);
+    expect(at19.breakdown.sentiment).toBe(10);
+    expect(at19.score - at20.score).toBe(10);
   });
-  it("流通率 95% 按比例得 9.5 分", () => {
-    const s = evaluateCoin(coin(bottoming(), { supplyRatio: 0.95 }), ctx());
-    expect(s.breakdown.circulation).toBe(9.5);
-    expect(s.score).toBe(100);
+  it("股票与黄金不计算恐惧贪婪，最高分为 90", () => {
+    const stock = evaluateCoin(coin(bottoming(), { symbol: "MSFTB" }), ctx({ fearGreed: 0 }));
+    const gold = evaluateCoin(coin(bottoming(), { symbol: "PAXG" }), ctx({ fearGreed: 0 }));
+    expect(stock.breakdown.sentiment).toBe(0);
+    expect(gold.breakdown.sentiment).toBe(0);
+    expect(stock.score).toBe(80);
+    expect(gold.score).toBe(80);
   });
-  it("流通率超过 100% 时封顶 10 分", () => {
-    const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1.2 }), ctx());
-    expect(s.breakdown.circulation).toBe(10);
-    expect(s.score).toBe(100);
+  it("MA200 上方得 10 分，下方得 0 分", () => {
+    const above = evaluateCoin(coin([...flat(200, 100), ...ramp(100, 120, 20)]), ctx());
+    const below = evaluateCoin(coin(bottoming()), ctx());
+    expect(above.breakdown.ma).toBe(10);
+    expect(below.breakdown.ma).toBe(0);
   });
-  it("RSI 与 MA 同为 30 分时不会加到 60，而是 30 + 30×0.5 = 45", () => {
-    expect(evaluateCoin(coin(falling()), ctx()).breakdown.pricePosition).toBe(45);
-  });
-  it("取不到恐惧贪婪：情绪项为 0，不崩溃", () => {
-    const s = evaluateCoin(coin(bottoming()), ctx({ fearGreed: null }));
-    expect(s.breakdown.sentiment).toBe(0);
-    expect(s.score).toBe(60);
-  });
-  it("评分不受账户影响", () => {
+  it("评分不受账户余额影响", () => {
     const a = evaluateCoin(coin(bottoming()), ctx());
     const b = evaluateCoin(coin(bottoming()), ctx(withAccount({ cashUsdt: 0, netWorthUsdt: 1 })));
     expect(b.score).toBe(a.score);
   });
   it("积极型（BTC/PAXG）与保守型（其余）", () => {
-    expect(evaluateCoin(coin(calm(), { symbol: "PAXG" }), ctx()).group).toBe("core");
-    expect(evaluateCoin(coin(calm(), { symbol: "ETH" }), ctx()).group).toBe("alt");
+    expect(evaluateCoin(coin(bottoming(), { symbol: "PAXG" }), ctx()).group).toBe("core");
+    expect(evaluateCoin(coin(bottoming(), { symbol: "ETH" }), ctx()).group).toBe("alt");
   });
 });
 
@@ -115,7 +117,7 @@ describe("头仓", () => {
   });
   it("保守型 90 分才是高分头仓：UNI $100", () => {
     const s = evaluateCoin(coin(bottoming(), { symbol: "UNI" }), ctx());
-    expect(s.action.usdt).toBe(100);
+    expect(s.action.usdt).toBe(75);
   });
   it("BTC 过渡市：金额 × 0.85", () => {
     expect(evaluateCoin(coin(bottoming()), ctx({ btcState: "transition" })).action.usdt).toBeCloseTo(170, 6);
@@ -129,8 +131,8 @@ describe("头仓", () => {
     expect(s.action.blocked.join()).toContain("禁止新增");
   });
   it("分数够但未企稳 -> 暂缓", () => {
-    const s = evaluateCoin(coin(falling(), { supplyRatio: 1 }), ctx());
-    expect(s.score).toBe(85);
+    const s = evaluateCoin(coin(bottoming(), { symbol: "ETH", price: 42 }), ctx());
+    expect(s.score).toBe(80);
     expect(s.tag).toBe("暂缓");
     expect(s.action.blocked.join()).toContain("未企稳");
   });
@@ -290,9 +292,9 @@ describe("卖出", () => {
 describe("今日结论", () => {
   const sig = (symbol: string, kind: CoinSignal["kind"], tag: CoinSignal["tag"], score: number): CoinSignal => ({
     symbol, group: "alt", kind, tag, score,
-    breakdown: { pricePosition: 0, sentiment: 0, trend: 0, rsi: 0, ma: 0, circulation: null },
+    breakdown: { macd: 0, sentiment: 0, trend: 0, rsi: 0, ma: 0 },
     reasons: [], action: { kind: "none", label: "", side: "none", plannedUsdt: null, usdt: null, qty: null, sellPct: null, limits: [], blocked: [], notes: [] },
-    metrics: { weeklyRsi: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null, circulationRate: null, circulationScore: null },
+    metrics: { weeklyRsi: null, macdBullish: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null, circulationRate: null },
   });
   it("都没触发 -> none", () => {
     expect(buildVerdict([sig("A", "none", "观望", 0)]).kind).toBe("none");
