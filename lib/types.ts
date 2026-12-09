@@ -64,6 +64,7 @@ export interface DashboardData {
   allocation: { symbol: string; color: string; value: number; weight: number }[];
   coins: CoinCard[];
   trades: TradeRow[];
+  supply?: Record<string, SupplyStats>;
   verdict: Verdict;
   market: { fearGreed: number | null; btcState: MarketState | null; accountKnown: boolean };
   config: {
