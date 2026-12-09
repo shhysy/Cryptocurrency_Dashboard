@@ -42,3 +42,38 @@ export function highestHigh(candles: Candle[], lookback: number, price: number):
   const slice = candles.slice(-lookback);
   return Math.max(price, ...slice.map((c) => c.h));
 }
+
+/** EMA 序列：前 period-1 项为 null，首个有效值使用 period 根 SMA 初始化。 */
+function emaSeries(values: number[], period: number): (number | null)[] {
+  const out: (number | null)[] = Array(values.length).fill(null);
+  if (period < 1 || values.length < period) return out;
+  let previous = values.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
+  out[period - 1] = previous;
+  const alpha = 2 / (period + 1);
+  for (let i = period; i < values.length; i++) {
+    previous = values[i] * alpha + previous * (1 - alpha);
+    out[i] = previous;
+  }
+  return out;
+}
+
+export interface MacdValue {
+  dif: number;
+  dea: number;
+  histogram: number;
+  bullish: boolean;
+}
+
+/** MACD：DIF > DEA 视为金叉状态，DIF ≤ DEA 视为死叉/非金叉状态。 */
+export function macd(closes: number[], fastPeriod = 12, slowPeriod = 26, signalPeriod = 9): MacdValue | null {
+  if (fastPeriod < 1 || slowPeriod <= fastPeriod || signalPeriod < 1) return null;
+  const fast = emaSeries(closes, fastPeriod);
+  const slow = emaSeries(closes, slowPeriod);
+  const difSeries = closes.map((_, i) => fast[i] === null || slow[i] === null ? null : fast[i]! - slow[i]!);
+  const validDif = difSeries.filter((value): value is number => value !== null);
+  const deaSeries = emaSeries(validDif, signalPeriod);
+  const dif = validDif.at(-1);
+  const dea = deaSeries.at(-1);
+  if (dif === undefined || dea === null || dea === undefined) return null;
+  return { dif, dea, histogram: dif - dea, bullish: dif > dea };
+}
