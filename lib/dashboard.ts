@@ -4,7 +4,7 @@ import { trackingStart } from "@/tracking.config";
 import { computeCost } from "@/strategy/cost";
 import { btcMarketState, buildVerdict, evaluateCoin, isCore } from "@/strategy/engine";
 import type { Candle, Trade } from "@/strategy/types";
-import type { CoinCard, DashboardData, Position, TradeRow } from "./types";
+import type { CoinCard, DashboardData, Position, SupplyStats, TradeRow } from "./types";
 
 /** 成本价是否含手续费（见 strategy/cost.ts 的规则说明） */
 export const INCLUDE_FEE = true;
@@ -18,6 +18,7 @@ export interface RawData {
   trades: Trade[];
   balances?: Record<string, number>; // 真实持仓数量；没有则按成交累计
   extraAssets?: { asset: string; qty: number; usdt: number | null }[]; // 账户内全部非零资产
+  supply?: Record<string, SupplyStats>; // 公司股数 CSV + 加密货币 CoinGecko 供应量
 }
 
 /** 买入时处于近 52 周价格区间的位置：0 = 最低，1 = 最高 */
@@ -86,7 +87,14 @@ export function buildDashboard(
     const weekly = raw.weekly[w.symbol] ?? [];
     const avgCost = qty > 0 ? cost.avgCost : null;
     const signal = evaluateCoin(
-      { symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades, signalOnly: Boolean(w.yahoo || w.signalOnly) },
+      {
+        symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades,
+        signalOnly: Boolean(w.yahoo || w.signalOnly),
+        supplyRatio: raw.supply?.[w.symbol]?.circulating != null &&
+          raw.supply?.[w.symbol]?.total != null && raw.supply[w.symbol].total! > 0
+          ? raw.supply[w.symbol].circulating! / raw.supply[w.symbol].total!
+          : null,
+      },
       ctx,
       cfg,
     );
@@ -191,6 +199,7 @@ export function buildDashboard(
       .map((c) => ({ symbol: c.symbol, color: c.color, value: c.marketValue, weight: totalValue ? c.marketValue / totalValue : 0 })),
     coins,
     trades,
+    supply: raw.supply ?? {},
     verdict,
     market: { fearGreed, btcState, accountKnown: account.known },
     config: { doubleLine: cfg.sell.levels[0].ret },
