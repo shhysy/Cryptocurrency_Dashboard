@@ -230,7 +230,7 @@ export function indicatorItems(sig: CoinSignal, price: number) {
   });
   items.push({
     label: "月线 RSI",
-    value: m.monthlyRsi !== null ? `${m.monthlyRsi.toFixed(0)} · ${b.rsi}分` : "—",
+    value: m.weeklyRsi !== null ? `${m.weeklyRsi.toFixed(0)} · ${b.rsi}分` : "—",
     hit: b.rsi > 0,
     hint: "月线 RSI < 30 得 30 分；30–40 得 20 分；40–50 得 10 分",
   });
