@@ -3,7 +3,7 @@
 import { strategyConfig } from "@/strategy.config";
 
 /** 机会指数进度条：视觉上快速判断离买入门槛还有多远。 */
-export function ScoreBar({ score, symbol, max = 90 }: { score: number; symbol: string; max?: number }) {
+export function ScoreBar({ score, symbol, max = 100 }: { score: number; symbol: string; max?: number }) {
   const isCrypto = strategyConfig.cryptoSymbols.includes(symbol);
   const threshold = isCrypto ? strategyConfig.scoreThresholds.crypto : strategyConfig.scoreThresholds.other;
   const pctVal = Math.min(100, (score / max) * 100);
