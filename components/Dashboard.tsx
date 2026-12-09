@@ -21,6 +21,12 @@ const SCENARIOS: [string, string][] = [
 ];
 
 type Tab = "trades" | "balance" | "strategy";
+type AssetCategory = "crypto" | "stock" | "metal";
+const ASSET_CATEGORIES: { id: AssetCategory; label: string; description: string }[] = [
+  { id: "crypto", label: "加密", description: "加密货币" },
+  { id: "stock", label: "美股", description: "美股及股票代币" },
+  { id: "metal", label: "金属", description: "黄金及贵金属" },
+];
 const TABS: [Tab, string][] = [
   ["trades", "买入记录"],
   ["balance", "账户余额"],
@@ -31,6 +37,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   const [data, setData] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("trades");
+  const [assetCategory, setAssetCategory] = useState<AssetCategory>("crypto");
   const fit = useFit();
   const scenario = data.source === "mock" ? data.scenario : undefined;
 
@@ -104,6 +111,34 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
   const stale = data.stale || err;
   const symbols = data.coins.map((c) => c.symbol);
+  const visibleCoins = data.coins.filter((coin) => coin.category === assetCategory);
+  const categoryTabs = (
+    <div className="glass flex shrink-0 flex-wrap items-center gap-2 p-2" role="tablist" aria-label="资产分类">
+      {ASSET_CATEGORIES.map((category) => {
+        const count = data.coins.filter((coin) => coin.category === category.id).length;
+        const active = assetCategory === category.id;
+        return (
+          <button
+            key={category.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls="asset-category-panel"
+            onClick={() => setAssetCategory(category.id)}
+            className={`flex min-w-24 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm transition ${
+              active ? "border-gold/60 bg-gold/10 font-semibold text-gold shadow-[0_0_18px_var(--c-glow)]" : "border-line text-sub hover:border-gold/40 hover:text-fg"
+            }`}
+          >
+            <span>{category.label}</span>
+            <span className={`num rounded-full px-1.5 py-0.5 text-[10px] ${active ? "bg-gold/15" : "bg-soft"}`}>{count}</span>
+          </button>
+        );
+      })}
+      <span className="ml-auto hidden text-[11px] text-mute sm:block">
+        {ASSET_CATEGORIES.find((item) => item.id === assetCategory)?.description} · 当前显示 {visibleCoins.length} 项
+      </span>
+    </div>
+  );
 
   const header = (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-mute">
@@ -162,20 +197,24 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         {banner}
         <Hero data={data} />
         <SummaryStrip data={data} />
+        {categoryTabs}
 
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(320px,26%)] gap-2">
           {/* 左：持仓卡片，自动按币种数量排列 */}
           <section
-            aria-label="持仓卡片"
+            id="asset-category-panel"
+            role="tabpanel"
+            aria-label={`${ASSET_CATEGORIES.find((item) => item.id === assetCategory)?.label}资产卡片`}
             className="grid min-h-0 gap-2"
             style={{
-              gridTemplateColumns: `repeat(${data.coins.length > 6 ? 4 : data.coins.length > 4 ? 3 : 2}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${visibleCoins.length > 6 ? 4 : visibleCoins.length > 3 ? 3 : Math.max(1, visibleCoins.length)}, minmax(0, 1fr))`,
               gridAutoRows: "minmax(0, 1fr)",
             }}
           >
-            {data.coins.map((c) => (
+            {visibleCoins.map((c) => (
               <CoinCardCompact key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} />
             ))}
+            {visibleCoins.length === 0 && <div className="glass flex items-center justify-center p-8 text-sm text-mute">当前分类暂无资产</div>}
           </section>
 
           {/* 右：曲线、占比、以及可切换的面板 */}
@@ -229,12 +268,18 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       <Overview data={data} />
       <Balances data={data} />
 
-      <section aria-label="持仓卡片">
-        <h2 className="mb-3 px-1 text-sm font-medium tracking-wide text-sub">我的持仓</h2>
-        <div className="grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-3">
-          {data.coins.map((c) => (
+      <section aria-label="资产分类与卡片">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="px-1 text-sm font-medium tracking-wide text-sub">资产分类</h2>
+          <span className="text-xs text-mute">切换分类查看对应资产</span>
+        </div>
+        {categoryTabs}
+        <div id="asset-category-panel" role="tabpanel" className="mt-4 grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-3">
+          {visibleCoins.map((c) => (
             <CoinCardView key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} />
           ))}
+          {visibleCoins.length === 0 && <div className="glass p-8 text-center text-sm text-mute">当前分类暂无资产</div>}
+        </div>
         </div>
       </section>
 
