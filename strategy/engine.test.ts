@@ -10,8 +10,8 @@ const flat = (n: number, v: number) => Array.from({ length: n }, () => v);
 const ramp = (from: number, to: number, n: number) =>
   Array.from({ length: n }, (_, i) => from + ((to - from) * (i + 1)) / n);
 
-/** 200 周横盘 -> 急跌到 40 -> 横盘 -> 小幅回升：RSI 很低、价格低于 MA200、企稳 3 项全满足。基础项满分 90，另有流通率 10 分。 */
-const bottoming = () => [...flat(200, 100), ...ramp(100, 40, 16), ...flat(8, 40), 40.5, 41, 41.5, 43];
+/** 200 周横盘 -> 急跌 -> 前 6 周低点更低 -> 最近 4 周逐步回升：满足新企稳三项。 */
+const bottoming = () => [...flat(200, 100), ...ramp(100, 40, 16), ...flat(6, 39), ...ramp(39, 43, 4)];
 /** 同样的下跌，但最后一周仍在创新低：同样 75 分，但企稳 0 项。 */
 const falling = () => [...flat(200, 100), ...ramp(100, 40, 22)];
 /** 价格高于 MA200 约 6%，RSI 约 52：价格位置不得分。 */
