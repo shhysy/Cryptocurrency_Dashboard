@@ -65,6 +65,7 @@ describe("MACD 与打分", () => {
   it("MACD 使用 12/26/9，上涨动能时 DIF 高于 DEA", () => {
     const value = macd([...flat(60, 100), ...ramp(100, 150, 20)]);
     expect(value?.bullish).toBe(true);
+    expect(value?.status).toBe("golden");
     expect(value?.dif).toBeGreaterThan(value?.dea ?? Infinity);
   });
   it("MACD 数据不足时返回 null", () => {
@@ -75,6 +76,7 @@ describe("MACD 与打分", () => {
     expect(value?.dif).toBeLessThan(0);
     expect(value?.dea).toBeLessThan(0);
     expect(value?.bullish).toBe(true);
+    expect(value?.status).toBe("golden");
   });
   it("底部反弹：加密货币按新规则计分，流通率不再加分", () => {
     const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1 }), ctx());
@@ -307,7 +309,7 @@ describe("今日结论", () => {
     symbol, group: "alt", kind, tag, score,
     breakdown: { macd: 0, sentiment: 0, trend: 0, rsi: 0, ma: 0 },
     reasons: [], action: { kind: "none", label: "", side: "none", plannedUsdt: null, usdt: null, qty: null, sellPct: null, limits: [], blocked: [], notes: [] },
-    metrics: { weeklyRsi: null, monthlyRsi: null, macdBullish: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null, circulationRate: null },
+    metrics: { weeklyRsi: null, monthlyRsi: null, macdBullish: null, macdStatus: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null, circulationRate: null },
   });
   it("都没触发 -> none", () => {
     expect(buildVerdict([sig("A", "none", "观望", 0)]).kind).toBe("none");
