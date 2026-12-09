@@ -34,6 +34,7 @@ export interface CoinInput {
   symbol: string;
   price: number;
   weekly: Candle[]; // 升序，最后一根可为未收盘周线
+  monthly?: Candle[]; // 月线 RSI 使用，升序
   qty: number; // 当前持仓数量（已剔除尘埃）
   avgCost: number | null; // 无持仓为 null
   invested: number; // 该币投入本金 USDT
@@ -63,7 +64,7 @@ export interface PortfolioContext {
 
 export interface ScoreBreakdown {
   macd: number; // 周线 MACD 金叉 20 分
-  rsi: number; // 周线 RSI，最高 30
+  rsi: number; // 月线 RSI，最高 30
   ma: number; // 价格在周线 MA200 上方得 10 分
   sentiment: number; // 加密货币恐惧贪婪 <20 得 10 分
   trend: number; // 企稳项数 × 10，最高 30
@@ -94,7 +95,8 @@ export interface CoinSignal {
   reasons: Reason[];
   action: Action;
   metrics: {
-    weeklyRsi: number | null;
+    weeklyRsi: number | null; // 企稳和止盈风控使用
+    monthlyRsi: number | null; // 机会指数评分使用
     macdBullish: boolean | null;
     ma200: number | null;
     fearGreed: number | null;
