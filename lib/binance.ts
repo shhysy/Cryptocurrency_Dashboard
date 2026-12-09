@@ -102,11 +102,19 @@ export interface Ticker {
 
 export async function fetchTickers(pairs: string[]): Promise<Record<string, Ticker>> {
   const symbols = encodeURIComponent(JSON.stringify(pairs));
-  const rows = await publicGet<{ symbol: string; lastPrice: string; priceChangePercent: string }[]>(
+  // MINI 响应不包含 priceChangePercent，使用开盘价和最新价计算 24h 涨跌幅。
+  const rows = await publicGet<{ symbol: string; openPrice: string; lastPrice: string }[]>(
     `/api/v3/ticker/24hr?symbols=${symbols}&type=MINI`,
   );
   const out: Record<string, Ticker> = {};
-  for (const r of rows) out[r.symbol] = { price: Number(r.lastPrice), change24h: Number(r.priceChangePercent) / 100 };
+  for (const r of rows) {
+    const price = Number(r.lastPrice);
+    const openPrice = Number(r.openPrice);
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(openPrice) || openPrice <= 0) {
+      throw new Error(`Binance ticker ${r.symbol}: invalid 24h price fields`);
+    }
+    out[r.symbol] = { price, change24h: price / openPrice - 1 };
+  }
   return out;
 }
 
