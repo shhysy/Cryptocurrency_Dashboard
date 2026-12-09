@@ -10,6 +10,7 @@ import Overview, { Donut, EquityChart, SummaryStrip } from "./Overview";
 import StrategyInfo from "./StrategyInfo";
 import ThemeToggle from "./ThemeToggle";
 import Timeline from "./Timeline";
+import ParticleBackground from "./ParticleBackground";
 import type { DashboardData } from "@/lib/types";
 import { dateTime } from "@/lib/format";
 
@@ -226,7 +227,9 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   /* ================= 一屏模式（桌面，高度够用） ================= */
   if (fit) {
     return (
-      <main className="mx-auto flex h-dvh w-full max-w-[1800px] flex-col gap-2 overflow-hidden px-4 py-2.5 lg:px-6">
+      <>
+      <ParticleBackground />
+      <main className="relative z-10 mx-auto flex h-dvh w-full max-w-[1800px] flex-col gap-2 overflow-hidden px-4 py-2.5 lg:px-6">
         {header}
         {banner}
         <Hero data={data} fitAside={fitAside} />
@@ -256,12 +259,15 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         {notes}
         {footer}
       </main>
+      </>
     );
   }
 
   /* ================= 普通模式（手机 / 小窗口）：向下滚动 ================= */
   return (
-    <main className="mx-auto w-full max-w-[1480px] space-y-5 px-4 pb-16 pt-5 sm:px-6 sm:pt-8 lg:px-10">
+    <>
+      <ParticleBackground />
+      <main className="relative z-10 mx-auto w-full max-w-[1480px] space-y-5 px-4 pb-16 pt-5 sm:px-6 sm:pt-8 lg:px-10">
       {header}
       {banner}
       <Hero data={data} />
