@@ -45,40 +45,29 @@ export const strategyConfig = {
     overheat: 75, // 周线 RSI > 75：过热，进入止盈检查
     stabilizeBelow: 45, // 企稳条件 2：RSI 低于此值且较上周回升
   },
+  macd: {
+    fastPeriod: 12,
+    slowPeriod: 26,
+    signalPeriod: 9,
+    bullishPoints: 20, // 周线 MACD 金叉状态（DIF > DEA）
+  },
   ma: {
     weeklyPeriod: 200, // 周线 MA200（约 4 年线）
     directionWeeks: 4, // BTC 判断 MA200 方向：与 4 周前比
-    // 价格 / MA200 ≤ max 得 points 分；从严到宽匹配，命中第一档即停。
-    // V3.3 细化：原来两档粗粒度（≤1.00/≤1.05），现分六档拉开梯度，越低于 MA200 分数越高。
-    tiers: [
-      { max: 0.7, points: 30 },
-      { max: 0.8, points: 24 },
-      { max: 0.9, points: 18 },
-      { max: 1.0, points: 12 },
-      { max: 1.05, points: 6 },
-    ],
+    abovePoints: 10, // 价格在 MA200 上方得 10 分，下方得 0 分
   },
   fearGreed: {
-    // 恐惧贪婪指数 ≤ max 得 points 分；从严到宽匹配，命中第一档即停。
-    // V3.3 细化：原来两档粗粒度（≤25/≤40），现分六档拉开梯度，低贪婪高分更鼓励抄底。
+    // 仅加密货币计分：指数严格低于 20 得 10 分
     tiers: [
-      { max: 10, points: 30 },
-      { max: 15, points: 25 },
-      { max: 25, points: 20 },
-      { max: 35, points: 10 },
-      { max: 40, points: 5 },
+      { max: 19, points: 10 },
     ],
     extremeFear: 25, // 备用金的「极度恐惧」门槛（与打分最严档解耦，保持 V3.2 的触发条件不过松）
     overheat: 80, // ≥ 80：过热，进入止盈检查
   },
   score: {
-    pricePositionCap: 45, // 价格位置得分上限
-    // 价格位置 = RSI 与 MA200 两项里较高者 + 较低者 × 折减系数（两者高度相关，避免重复计分）
-    pricePositionDiscount: 0.5,
-    trendPerItem: 5, // 企稳每满足一项得分（最高 15）
-    circulationMax: 10, // 流通率评分：流通率每 10 个百分点约得 1 分，最高 10 分
+    trendPerItem: 10, // 企稳每满足一项得 10 分，最高 30 分
   },
-  scoreMax: 100,
+  scoreMax: { crypto: 100, other: 90 },
 
   profiles: {
     core: {
