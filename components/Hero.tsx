@@ -217,7 +217,7 @@ export default function Hero({ data, fitAside }: { data: DashboardData; fitAside
       </div>
 
       {fitAside ? (
-        <div className="min-w-0 fit:h-full">{fitAside}</div>
+        <div className="min-h-0 min-w-0 overflow-hidden fit:h-full">{fitAside}</div>
       ) : (
       <div className="mt-8 border-t border-line pt-5 fit:mt-0 fit:border-l fit:border-t-0 fit:pl-6 fit:pt-0">
         {verdict.reasons.length > 0 ? (
