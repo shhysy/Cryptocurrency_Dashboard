@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { CoinSignal, MarketState, VerdictKind } from "@/strategy/types";
 import type { DashboardData } from "@/lib/types";
 import { num, pct } from "@/lib/format";
@@ -131,6 +132,56 @@ function BtcStateBadge({ state }: { state: MarketState | null }) {
   );
 }
 
+function ScoreStrategyButton() {
+  const [open, setOpen] = useState(false);
+  const rows = [
+    { name: "月线 RSI（14）", period: "月K", rule: "RSI < 30：30分；30–40：20分；40–50：10分；> 50：0分", max: 30 },
+    { name: "周线 MACD（12,26,9）", period: "周K", rule: "DIF > DEA（金叉状态）：20分；DIF ≤ DEA：0分", max: 20 },
+    { name: "MA200", period: "当前代码为周K MA200", rule: "价格高于 MA200：10分；价格低于或等于 MA200：0分", max: 10 },
+    { name: "企稳条件", period: "周K", rule: "每满足一项得10分，最高30分：①本周收盘高于上周最高价；②周线 RSI < 45 且较上周回升；③近4周最低价不低于此前8周最低价", max: 30 },
+    { name: "恐惧贪婪指数", period: "加密资产", rule: "指数 < 20：额外10分；≥ 20：0分。股票和黄金不计此项", max: 10 },
+  ];
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-medium text-gold transition hover:border-gold/70 hover:bg-gold/15">
+        <span aria-hidden>ⓘ</span>查看评分策略
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="score-strategy-title" className="glass max-h-[88dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-line p-4 shadow-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
+              <div><p className="text-[10px] tracking-[0.25em] text-gold">SCORING RULES</p><h2 id="score-strategy-title" className="mt-1 text-xl font-bold text-fg sm:text-2xl">机会指数评分策略</h2><p className="mt-1 text-xs text-mute">每项指标按对应周期独立计算，再累加为总分</p></div>
+              <button type="button" onClick={() => setOpen(false)} aria-label="关闭评分策略" className="rounded-lg border border-line px-3 py-1.5 text-sm text-sub hover:bg-soft">关闭 ✕</button>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">加密货币满分</p><p className="num mt-1 text-2xl font-bold text-fg">100<span className="ml-1 text-xs text-mute">分</span></p></div>
+              <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">股票 / 黄金满分</p><p className="num mt-1 text-2xl font-bold text-fg">90<span className="ml-1 text-xs text-mute">分</span></p></div>
+              <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">加密买入门槛</p><p className="num mt-1 text-2xl font-bold text-fg">80<span className="ml-1 text-xs text-mute">分</span></p></div>
+              <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">其他资产门槛</p><p className="num mt-1 text-2xl font-bold text-fg">60<span className="ml-1 text-xs text-mute">分</span></p></div>
+            </div>
+            <div className="mt-4 space-y-2">
+              {rows.map((row, index) => (
+                <div key={row.name} className="rounded-xl border border-line bg-soft/70 p-3 sm:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold/10 text-[11px] text-gold">{index + 1}</span><h3 className="text-sm font-semibold text-fg">{row.name}</h3><span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-mute">{row.period}</span></div>
+                    <span className="num text-sm font-semibold text-up">最高 {row.max} 分</span>
+                  </div>
+                  <p className="mt-2 pl-8 text-xs leading-relaxed text-sub">{row.rule}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 rounded-xl border border-gold/25 bg-gold/5 p-3 text-xs leading-relaxed text-sub">
+              <p><b className="text-gold">计分说明：</b>加密资产 = MACD 20 + RSI 30 + MA200 10 + 企稳 30 + 恐惧贪婪 10；股票 / 黄金不计恐惧贪婪，满分90。</p>
+              <p className="mt-1">企稳评分开关关闭时，企稳不计分，买入也不再要求满足企稳项。流通量、总量和流通率仅展示，不参与评分。</p>
+              <p className="mt-1 text-mute">注意：这里按当前代码展示，MA200 当前使用周线200根K线计算；并非日线200日均线。</p>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function Hero({ data }: { data: DashboardData }) {
   const { verdict } = data;
   const m = META[verdict.kind];
@@ -159,6 +210,7 @@ export default function Hero({ data }: { data: DashboardData }) {
           </h1>
           <Detail sig={sig} kind={verdict.kind} />
           {!sig && <p className="mt-1 text-sm text-mute fit:text-xs">{m.sub}</p>}
+          <ScoreStrategyButton />
         </div>
       </div>
 
