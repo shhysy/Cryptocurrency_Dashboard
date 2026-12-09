@@ -55,21 +55,21 @@ export function btcMarketState(weekly: Candle[], price: number, cfg: StrategyCon
 
 /**
  * 企稳三项（数据不足返回 null）：
- * 1. 本周收盘 > 上周最高价
- * 2. 周线 RSI 低于 45 且较上周回升
- * 3. 近 4 周最低价 ≥ 此前 8 周最低价（没有创出新低）
+ * 1. 本周收盘价 > 上周收盘价
+ * 2. 周线 RSI < 50 且较上周回升
+ * 3. 近 4 周最低价 ≥ 紧接着之前 6 周的最低价
  */
 export function stableItems(weekly: Candle[], price: number, cfg: StrategyConfig = strategyConfig): boolean[] | null {
-  if (weekly.length < 13) return null;
+  if (weekly.length < 10) return null;
   const closes = closesWithPrice(weekly, price);
   const now = rsi(closes, cfg.rsi.period);
   const before = rsi(closes.slice(0, -1), cfg.rsi.period);
   const low4 = Math.min(price, ...weekly.slice(-4).map((c) => c.l));
-  const low8 = Math.min(...weekly.slice(-12, -4).map((c) => c.l));
+  const lowPrevious6 = Math.min(...weekly.slice(-10, -4).map((c) => c.l));
   return [
-    price > weekly[weekly.length - 2].h,
+    price > weekly[weekly.length - 2].c,
     now !== null && before !== null && now < cfg.rsi.stabilizeBelow && now > before,
-    low4 >= low8,
+    low4 >= lowPrevious6,
   ];
 }
 
