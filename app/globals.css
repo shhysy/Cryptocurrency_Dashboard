@@ -326,3 +326,17 @@ html[data-theme="light"] .glass::before {
 html[data-theme="light"] .glass-hover:hover {
   box-shadow: 0 16px 38px -24px rgba(42, 113, 196, 0.24);
 }
+
+
+/* ---------- 低干扰动态粒子背景 ---------- */
+.particle-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+  opacity: 0.72;
+}
+@media (prefers-reduced-motion: reduce) {
+  .particle-background { display: none; }
+}
