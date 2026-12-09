@@ -60,7 +60,7 @@ function Detail({ sig, kind }: { sig: CoinSignal | null; kind: VerdictKind }) {
         ) : (
           <span className="text-mute">（仅给方向，不给金额）</span>
         )}
-        <span className="text-mute"> · 机会 {sig.score}/90</span>
+        <span className="text-mute"> · 机会 {sig.score}/100</span>
       </p>
     );
   }
