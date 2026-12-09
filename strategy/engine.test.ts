@@ -24,7 +24,7 @@ const withAccount = (over: Partial<typeof account>) => ({ account: { ...account,
 const trade = (price: number, qty: number, weeks: number, id = `t${weeks}`): Trade => ({ id, symbol: "X", time: weeks * WEEK, price, qty, fee: 0, source: "binance" });
 
 function coin(closes: number[], over: Partial<CoinInput> = {}): CoinInput {
-  return { symbol: "BTC", price: closes.at(-1)!, weekly: candles(closes), qty: 0, avgCost: null, invested: 0, marketValue: 0, buys: [], ...over };
+  return { symbol: "BTC", price: closes.at(-1)!, weekly: candles(closes), monthly: candles(closes), qty: 0, avgCost: null, invested: 0, marketValue: 0, buys: [], ...over };
 }
 /** 持仓币：买入记录决定均价和数量。 */
 function held(closes: number[], buys: Trade[], over: Partial<CoinInput> = {}): CoinInput {
@@ -307,7 +307,7 @@ describe("今日结论", () => {
     symbol, group: "alt", kind, tag, score,
     breakdown: { macd: 0, sentiment: 0, trend: 0, rsi: 0, ma: 0 },
     reasons: [], action: { kind: "none", label: "", side: "none", plannedUsdt: null, usdt: null, qty: null, sellPct: null, limits: [], blocked: [], notes: [] },
-    metrics: { weeklyRsi: null, macdBullish: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null, circulationRate: null },
+    metrics: { weeklyRsi: null, monthlyRsi: null, macdBullish: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null, circulationRate: null },
   });
   it("都没触发 -> none", () => {
     expect(buildVerdict([sig("A", "none", "观望", 0)]).kind).toBe("none");
