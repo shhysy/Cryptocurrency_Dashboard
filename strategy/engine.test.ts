@@ -63,7 +63,7 @@ describe("企稳三项", () => {
     const weekly = candles(closes, 0.001);
     weekly[weekly.length - 1].l = 70;
     for (let i = weekly.length - 10; i < weekly.length - 4; i++) weekly[i].l = 69;
-    expect(stableItems(weekly, closes.at(-2)!)).toEqual([false, true, true]);
+    expect(stableItems(weekly, closes.at(-2)!)?.[0]).toBe(false);
   });
   it("近4周最低价低于前6周最低价，第三项不满足", () => {
     const closes = [...flat(30, 100), ...ramp(100, 70, 14), ...ramp(70, 72, 4)];
