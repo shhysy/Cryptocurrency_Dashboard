@@ -39,8 +39,8 @@ export const strategyConfig = {
     // 周线 RSI 分档：第一档为严格小于，其余档位为小于等于
     tiers: [
       { max: 30, points: 30, exclusive: true },
-      { max: 40, points: 20 },
-      { max: 50, points: 10 },
+      { max: 40, points: 20, exclusive: false },
+      { max: 50, points: 10, exclusive: false },
     ],
     overheat: 75, // 周线 RSI > 75：过热，进入止盈检查
     stabilizeBelow: 45, // 企稳条件 2：RSI 低于此值且较上周回升
