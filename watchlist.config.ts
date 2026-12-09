@@ -34,5 +34,6 @@ export const watchlist: WatchItem[] = [
   { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa", category: "stock" },
   { symbol: "MSFTB", name: "微软 (bStocks)", marketSymbol: "MSFTB", color: "#00a4ef", category: "stock" },
   { symbol: "ASMLB", name: "阿斯麦 (bStocks)", marketSymbol: "ASMLB", color: "#2f5597", category: "stock" },
+  { symbol: "GOOGLB", name: "谷歌 (Alphabet bStocks)", marketSymbol: "GOOGLB", color: "#4285f4", category: "stock" },
   { symbol: "PAXG", name: "黄金现货 (PAXG/USDT)", color: "#e8b84a", category: "metal" },
 ];
