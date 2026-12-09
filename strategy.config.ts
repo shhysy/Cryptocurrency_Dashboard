@@ -30,9 +30,9 @@ export const strategyConfig = {
 
   // 核心/山寨分组仅决定资金与风控参数，不决定评分门槛。
   coreSymbols: ["BTC", "PAXG"],
-  // 评分门槛按资产类型：加密货币 75 分，股票/黄金等其他资产 55 分。
+  // 评分门槛按资产类型：加密货币 80 分，股票/黄金等其他资产 60 分。
   cryptoSymbols: ["BTC", "BNB"],
-  scoreThresholds: { crypto: 75, other: 55 },
+  scoreThresholds: { crypto: 80, other: 60 },
 
   rsi: {
     period: 14,
@@ -76,8 +76,9 @@ export const strategyConfig = {
     // 价格位置 = RSI 与 MA200 两项里较高者 + 较低者 × 折减系数（两者高度相关，避免重复计分）
     pricePositionDiscount: 0.5,
     trendPerItem: 5, // 企稳每满足一项得分（最高 15）
+    circulationMax: 10, // 流通率评分：流通率每 10 个百分点约得 1 分，最高 10 分
   },
-  scoreMax: 90,
+  scoreMax: 100,
 
   profiles: {
     core: {
