@@ -184,7 +184,7 @@ function ScoreStrategyButton() {
   );
 }
 
-export default function Hero({ data }: { data: DashboardData }) {
+export default function Hero({ data, fitAside }: { data: DashboardData; fitAside?: import("react").ReactNode }) {
   const { verdict } = data;
   const m = META[verdict.kind];
   const sig = verdict.primary;
@@ -216,6 +216,9 @@ export default function Hero({ data }: { data: DashboardData }) {
         </div>
       </div>
 
+      {fitAside ? (
+        <div className="min-w-0 fit:h-full">{fitAside}</div>
+      ) : (
       <div className="mt-8 border-t border-line pt-5 fit:mt-0 fit:border-l fit:border-t-0 fit:pl-6 fit:pt-0">
         {verdict.reasons.length > 0 ? (
           <ul className="space-y-1.5 text-sm text-sub fit:space-y-0.5 fit:text-[13px]">
@@ -243,6 +246,7 @@ export default function Hero({ data }: { data: DashboardData }) {
           ))}
         </div>
       </div>
+      )}
     </section>
   );
 }
