@@ -109,7 +109,9 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   }, []);
 
   const stale = data.stale || err;
-  const visibleCoins = data.coins.filter((coin) => coin.category === assetCategory);
+  const visibleCoins = data.coins
+    .filter((coin) => coin.category === assetCategory)
+    .sort((a, b) => b.signal.score - a.signal.score);
   const categoryTabs = (
     <div className="glass flex shrink-0 flex-wrap items-center gap-2 p-2" role="tablist" aria-label="资产分类">
       {ASSET_CATEGORIES.map((category) => {
