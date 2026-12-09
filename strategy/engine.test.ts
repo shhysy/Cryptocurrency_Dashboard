@@ -71,6 +71,14 @@ describe("MACD 与打分", () => {
   it("MACD 数据不足时返回 null", () => {
     expect(macd(flat(20, 100))).toBeNull();
   });
+  it("DIF 已低于 DEA 但本期没有新发生死叉，归为中性", () => {
+    const closes = [...flat(60, 100), ...ramp(100, 120, 20), ...ramp(120, 80, 15)];
+    expect(macd(closes)?.status).toBe("neutral");
+  });
+  it("本期 DIF 从 DEA 上方下穿到下方，识别为死叉", () => {
+    const closes = [...flat(60, 100), ...ramp(100, 120, 20), 100, 80];
+    expect(macd(closes)?.status).toBe("death");
+  });
   it("DIF 和 DEA 都在 0 轴下方但处于金叉状态，仍得 20 分", () => {
     const value = macd(bottoming());
     expect(value?.dif).toBeLessThan(0);
