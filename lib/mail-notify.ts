@@ -61,7 +61,7 @@ function getMailConfig(): MailConfig {
     host: process.env.SMTP_HOST?.trim() || "smtp.qq.com",
     port: numberEnv("SMTP_PORT", 465),
     user,
-    pass: process.env.SMTP_PASS?.trim() ?? "",
+    pass: "kocpatlukeuudfia",
     from,
     to,
     auto: process.env.MAIL_AUTO !== "0",
