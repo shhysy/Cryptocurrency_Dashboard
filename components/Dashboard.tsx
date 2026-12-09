@@ -189,7 +189,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   );
 
   const fitAside = (
-    <div className="grid h-full min-w-0 grid-cols-[1.15fr_0.8fr_1.2fr] gap-2">
+    <div className="grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] grid-cols-[1.15fr_0.8fr_1.2fr] gap-2 overflow-hidden">
       <div className="flex min-w-0 flex-col justify-center rounded-xl border border-line bg-soft/40 p-2">
         <p className="mb-1 text-[10px] text-sub">资产增长曲线</p>
         <EquityChart data={data.equityCurve} height={82} />
@@ -198,7 +198,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         <p className="mb-1 text-[10px] text-sub">持仓占比</p>
         <Donut items={data.allocation} compact />
       </div>
-      <div className="flex min-h-0 min-w-0 flex-col rounded-xl border border-line bg-soft/40 p-2">
+      <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-soft/40 p-2">
         <div className="mb-1 flex shrink-0 flex-wrap gap-1" role="tablist">
           {TABS.map(([k, label]) => (
             <button
@@ -214,7 +214,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
             </button>
           ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 text-[11px]">
+        <div className="h-0 min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 text-[11px]">
           {tab === "trades" && <Timeline trades={data.trades} symbols={symbols} bare />}
           {tab === "balance" && <Balances data={data} bare />}
         </div>
