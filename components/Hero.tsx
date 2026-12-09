@@ -137,7 +137,7 @@ function ScoreStrategyButton() {
   const [open, setOpen] = useState(false);
   const rows = [
     { name: "月线 RSI（14）", period: "月K", rule: "RSI < 30：30分；30–40：20分；40–50：10分；> 50：0分", max: 30 },
-    { name: "周线 MACD（12,26,9）", period: "周K", rule: "DIF > DEA（金叉状态）：20分；DIF ≤ DEA：0分", max: 20 },
+    { name: "周线 MACD（12,26,9）", period: "周K", rule: "金叉（DIF > DEA）：20分；未发生死叉且非金叉：10分；本期发生死叉：0分", max: 20 },
     { name: "MA200", period: "当前代码为周K MA200", rule: "价格高于 MA200：10分；价格低于或等于 MA200：0分", max: 10 },
     { name: "企稳条件", period: "周K", rule: "每满足一项得10分，最高30分：①本周收盘高于上周最高价；②周线 RSI < 45 且较上周回升；③近4周最低价不低于此前8周最低价", max: 30 },
     { name: "恐惧贪婪指数", period: "加密资产", rule: "指数 < 20：额外10分；≥ 20：0分。股票和黄金不计此项", max: 10 },
