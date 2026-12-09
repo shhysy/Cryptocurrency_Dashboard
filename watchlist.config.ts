@@ -12,17 +12,18 @@ export interface WatchItem {
   yahoo?: string;
   // 只取行情并计算信号，不读取余额/成交，不计入组合净值。
   signalOnly?: boolean;
+  category: "crypto" | "stock" | "metal";
 }
 
 export const quote = "USDT";
 
 export const watchlist: WatchItem[] = [
-  { symbol: "BTC", name: "Bitcoin", color: "#f7931a" },
-  { symbol: "BNB", name: "BNB", color: "#e87ba4" },
-  { symbol: "ANTB", name: "Anthropic", color: "#d97757" },
-  { symbol: "QNTB", name: "Quantinuum", color: "#6477d8" },
-  { symbol: "CRCLB", name: "Circle", color: "#2775ca" },
-  { symbol: "NVDAB", name: "NVIDIA", color: "#76b900" },
-  { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa" },
-  { symbol: "PAXG", name: "黄金 (PAXG)", color: "#e8b84a" },
+  { symbol: "BTC", name: "Bitcoin", color: "#f7931a", category: "crypto" },
+  { symbol: "BNB", name: "BNB", color: "#e87ba4", category: "crypto" },
+  { symbol: "ANTB", name: "Anthropic", color: "#d97757", category: "stock" },
+  { symbol: "QNTB", name: "Quantinuum", color: "#6477d8", category: "stock" },
+  { symbol: "CRCLB", name: "Circle", color: "#2775ca", category: "stock" },
+  { symbol: "NVDAB", name: "NVIDIA", color: "#76b900", category: "stock" },
+  { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa", category: "stock" },
+  { symbol: "PAXG", name: "黄金 (PAXG)", color: "#e8b84a", category: "metal" },
 ];
