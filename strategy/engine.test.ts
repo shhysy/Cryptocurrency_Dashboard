@@ -115,7 +115,7 @@ describe("头仓", () => {
     expect(s.kind).toBe("strong");
     expect(s.action.usdt).toBe(200);
   });
-  it("保守型 90 分才是高分头仓：UNI $100", () => {
+  it("保守型高分头仓门槛未变：UNI 当前评分未达 90，按常规头仓 $75", () => {
     const s = evaluateCoin(coin(bottoming(), { symbol: "UNI" }), ctx());
     expect(s.action.usdt).toBe(75);
   });
