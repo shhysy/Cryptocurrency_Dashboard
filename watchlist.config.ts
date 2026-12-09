@@ -24,7 +24,7 @@ export const watchlist: WatchItem[] = [
   { symbol: "UNI", name: "Uniswap", color: "#ff007a", category: "crypto" },
   { symbol: "LINK", name: "Chainlink", color: "#2a5ada", category: "crypto" },
   { symbol: "SOL", name: "Solana", color: "#9945ff", category: "crypto" },
-  { symbol: "HYPE", name: "Hyperliquid", color: "#00a6a6", category: "crypto" },
+  { symbol: "AAVE", name: "Aave", color: "#b6509e", category: "crypto" },
   { symbol: "XRP", name: "XRP", color: "#23292f", category: "crypto" },
   { symbol: "ANTB", name: "Anthropic", color: "#d97757", category: "stock" },
   { symbol: "QNTB", name: "Quantinuum", color: "#6477d8", category: "stock" },
@@ -32,4 +32,8 @@ export const watchlist: WatchItem[] = [
   { symbol: "NVDAB", name: "NVIDIA", color: "#76b900", category: "stock" },
   { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa", category: "stock" },
   { symbol: "PAXG", name: "黄金 (PAXG)", color: "#e8b84a", category: "metal" },
+  { symbol: "XAU", name: "黄金 (币安合约)", marketSymbol: "XAUUSDT", marketType: "futures", signalOnly: true, color: "#d4af37", category: "metal" },
+  { symbol: "XAG", name: "白银", marketSymbol: "XAGUSDT", marketType: "futures", signalOnly: true, color: "#a8b0bb", category: "metal" },
+  { symbol: "XPT", name: "铂金", marketSymbol: "XPTUSDT", marketType: "futures", signalOnly: true, color: "#b8c4d4", category: "metal" },
+  { symbol: "XPD", name: "钯金", marketSymbol: "XPDUSDT", marketType: "futures", signalOnly: true, color: "#8b929c", category: "metal" },
 ];
