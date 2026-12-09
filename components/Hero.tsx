@@ -4,6 +4,7 @@ import type { CoinSignal, MarketState, VerdictKind } from "@/strategy/types";
 import type { DashboardData } from "@/lib/types";
 import { num, pct } from "@/lib/format";
 import { watchlist } from "@/watchlist.config";
+import { strategyConfig } from "@/strategy.config";
 
 
 const META: Record<VerdictKind, { icon: string; title: string; sub: string }> = {
@@ -60,7 +61,7 @@ function Detail({ sig, kind }: { sig: CoinSignal | null; kind: VerdictKind }) {
         ) : (
           <span className="text-mute">（仅给方向，不给金额）</span>
         )}
-        <span className="text-mute"> · 机会 {sig.score}/100</span>
+        <span className="text-mute"> · 机会 {sig.score}/{strategyConfig.cryptoSymbols.includes(sig.symbol) ? strategyConfig.scoreMax.crypto : strategyConfig.scoreMax.other}</span>
       </p>
     );
   }
@@ -172,7 +173,7 @@ export default function Hero({ data }: { data: DashboardData }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-mute fit:text-[13px]">依据：周线 RSI、周线 MA200、恐惧贪婪指数与流通率综合评分；加密货币门槛 80 分，其他资产门槛 60 分。</p>
+          <p className="text-sm text-mute fit:text-[13px]">依据：周线 MACD、RSI、MA200、企稳与恐惧贪婪指数综合评分；加密货币满分 100，其他资产满分 90。</p>
         )}
 
         <div className="mt-5 flex flex-wrap gap-2 fit:mt-2.5 fit:gap-1.5">
