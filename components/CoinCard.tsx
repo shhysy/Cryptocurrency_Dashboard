@@ -220,7 +220,7 @@ export function indicatorItems(sig: CoinSignal, price: number) {
   const m = sig.metrics;
   const b = sig.breakdown;
   const isCrypto = cfg.cryptoSymbols.includes(sig.symbol);
-  const items: { label: string; value: string; hit: boolean; hint: string }[] = [];
+  const items: { label: string; value: string; hit: boolean; hint: string; detail?: string[] }[] = [];
 
   items.push({
     label: "周线 MACD",
@@ -250,7 +250,12 @@ export function indicatorItems(sig: CoinSignal, price: number) {
     label: "企稳",
     value: m.stableCount === null ? "—" : `${m.stableCount}/3 · ${b.trend}分`,
     hit: m.stabilized === true,
-    hint: "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低。每项 10 分",
+    hint: "企稳必须分别检查以下三项；每满足一项得 10 分，最高 30 分",
+    detail: [
+      `${m.stableItems[0] ? "✓ 满足" : "✕ 未满足"}：本周收盘价高于上周最高价`,
+      `${m.stableItems[1] ? "✓ 满足" : "✕ 未满足"}：周线 RSI < 45，且较上一周回升`,
+      `${m.stableItems[2] ? "✓ 满足" : "✕ 未满足"}：近 4 周最低价不低于此前 8 周最低价（未创新低）`,
+    ],
   });
 
   return items;
@@ -304,12 +309,21 @@ function Indicators({ sig, price }: { sig: CoinSignal; price: number }) {
       <ScoreBar score={sig.score} symbol={sig.symbol} max={cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other} />
       <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
         {items.map((it) => (
-          <li key={it.label} className="flex items-center justify-between gap-2" title={it.hint}>
-            <span className="text-mute">{it.label}</span>
-            <span className={`num ${it.hit ? "font-semibold text-up" : "text-sub"}`}>
-              {it.value}
-              {it.hit && <i className="ml-1 not-italic">✓</i>}
-            </span>
+          <li key={it.label} className="flex flex-col gap-1" title={it.hint}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-mute">{it.label}</span>
+              <span className={`num ${it.hit ? "font-semibold text-up" : "text-sub"}`}>
+                {it.value}
+                {it.hit && <i className="ml-1 not-italic">✓</i>}
+              </span>
+            </div>
+            {it.detail && (
+              <ul className="mb-1 space-y-0.5 pl-2 text-[10px] leading-relaxed">
+                {it.detail.map((line) => (
+                  <li key={line} className={line.startsWith("✓") ? "text-up" : "text-mute"}>{line}</li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
