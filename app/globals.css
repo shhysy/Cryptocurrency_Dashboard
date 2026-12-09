@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* 一屏模式：桌面宽度且高度足够时，整页塞进一个屏幕；手机和矮窗口仍然是向下滚动 */
-@custom-variant fit (@media (min-width: 1024px) and (min-height: 760px));
+@custom-variant fit (@media (min-width: 1280px) and (min-height: 760px));
 
 /* ============ 主题变量：深色为默认，html[data-theme="light"] 覆盖为浅色 ============ */
 :root {
