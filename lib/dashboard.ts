@@ -104,6 +104,7 @@ export function buildDashboard(
     const target = cfg.sell.levels[0].ret;
     return {
       symbol: w.symbol,
+      category: w.category,
       name: w.name,
       color: w.color,
       price,
