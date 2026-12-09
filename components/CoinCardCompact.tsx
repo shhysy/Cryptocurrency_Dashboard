@@ -2,6 +2,7 @@
 
 import { ActionBox, PriceChart, TAG_STYLE, indicatorItems } from "./CoinCard";
 import { ScoreBar } from "./ScoreBar";
+import AssetLogo from "./AssetLogo";
 import { useFlash, useSize } from "./hooks";
 import type { CoinCard, SupplyStats } from "@/lib/types";
 import { pct, price as fmtPrice, qty as fmtQty, tone, usd } from "@/lib/format";
@@ -34,13 +35,7 @@ export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supp
     <article ref={ref} id={`coin-${coin.symbol}`} className="glass glass-hover fade-in flex min-h-0 flex-col p-3">
       <header className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <div
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-ink"
-            style={{ background: `linear-gradient(135deg, ${coin.color}, ${coin.color}99)` }}
-            aria-hidden
-          >
-            {coin.symbol.slice(0, 3)}
-          </div>
+          <AssetLogo symbol={coin.symbol} name={coin.name} color={coin.color} size={28} />
           <div className="min-w-0 leading-tight">
             <h3 className="truncate text-sm font-semibold">{coin.symbol}</h3>
             <p className="truncate text-[10px] text-mute">{coin.name}</p>
