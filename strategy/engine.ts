@@ -257,7 +257,8 @@ function planBuy(c: Ctx): Action {
   const blocked: string[] = [];
   const acc = ctx.account;
 
-  if (input.weekly.length < cfg.ma.weeklyPeriod || c.weeklyRsi === null) blocked.push("周线数据不足 200 根，无法评分");
+  const minIndicatorCandles = Math.max(cfg.rsi.period + 1, cfg.macd.slowPeriod + cfg.macd.signalPeriod - 1);
+  if (input.weekly.length < minIndicatorCandles || c.weeklyRsi === null) blocked.push(`周线数据不足 ${minIndicatorCandles} 根，无法计算 RSI/MACD；MA200 缺失仅不加该项分数`);
   if (ctx.btcState === null) blocked.push("BTC 市场状态无法判断");
   const minScore = cfg.cryptoSymbols.includes(input.symbol)
     ? cfg.scoreThresholds.crypto
