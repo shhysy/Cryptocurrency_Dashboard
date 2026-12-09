@@ -9,7 +9,7 @@ const flat = (n: number, v: number) => Array.from({ length: n }, () => v);
 const ramp = (from: number, to: number, n: number) =>
   Array.from({ length: n }, (_, i) => from + ((to - from) * (i + 1)) / n);
 
-/** 200 周横盘 -> 急跌到 40 -> 横盘 -> 小幅回升：RSI 很低、价格低于 MA200、企稳 3 项全满足。满分 90。 */
+/** 200 周横盘 -> 急跌到 40 -> 横盘 -> 小幅回升：RSI 很低、价格低于 MA200、企稳 3 项全满足。基础项满分 90，另有流通率 10 分。 */
 const bottoming = () => [...flat(200, 100), ...ramp(100, 40, 16), ...flat(8, 40), 40.5, 41, 41.5, 43];
 /** 同样的下跌，但最后一周仍在创新低：同样 75 分，但企稳 0 项。 */
 const falling = () => [...flat(200, 100), ...ramp(100, 40, 22)];
@@ -61,10 +61,26 @@ describe("企稳三项", () => {
 });
 
 describe("打分", () => {
-  it("满分 90：价格位置 45（RSI 与 MA 折减合并）+ 情绪 30 + 企稳 15", () => {
+  it("流通率数据缺失时不虚构分数：基础评分最高 90", () => {
     const s = evaluateCoin(coin(bottoming()), ctx());
-    expect(s.breakdown).toMatchObject({ rsi: 30, ma: 30, pricePosition: 45, sentiment: 30, trend: 15 });
+    expect(s.breakdown).toMatchObject({ rsi: 30, ma: 30, pricePosition: 45, sentiment: 30, trend: 15, circulation: null });
     expect(s.score).toBe(90);
+    expect(s.metrics.circulationRate).toBeNull();
+  });
+  it("流通率 100% 得 10 分，机会指数满分 100", () => {
+    const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1 }), ctx());
+    expect(s.breakdown.circulation).toBe(10);
+    expect(s.score).toBe(100);
+  });
+  it("流通率 90% 得 9 分", () => {
+    const s = evaluateCoin(coin(bottoming(), { supplyRatio: 0.9 }), ctx());
+    expect(s.breakdown.circulation).toBe(9);
+    expect(s.score).toBe(99);
+  });
+  it("流通率超过 100% 时封顶 10 分", () => {
+    const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1.2 }), ctx());
+    expect(s.breakdown.circulation).toBe(10);
+    expect(s.score).toBe(100);
   });
   it("RSI 与 MA 同为 30 分时不会加到 60，而是 30 + 30×0.5 = 45", () => {
     expect(evaluateCoin(coin(falling()), ctx()).breakdown.pricePosition).toBe(45);
@@ -269,9 +285,9 @@ describe("卖出", () => {
 describe("今日结论", () => {
   const sig = (symbol: string, kind: CoinSignal["kind"], tag: CoinSignal["tag"], score: number): CoinSignal => ({
     symbol, group: "alt", kind, tag, score,
-    breakdown: { pricePosition: 0, sentiment: 0, trend: 0, rsi: 0, ma: 0 },
+    breakdown: { pricePosition: 0, sentiment: 0, trend: 0, rsi: 0, ma: 0, circulation: null },
     reasons: [], action: { kind: "none", label: "", side: "none", plannedUsdt: null, usdt: null, qty: null, sellPct: null, limits: [], blocked: [], notes: [] },
-    metrics: { weeklyRsi: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null },
+    metrics: { weeklyRsi: null, ma200: null, fearGreed: null, stableCount: null, stabilized: null, stableItems: [false, false, false], btcState: null, returnPct: null, circulationRate: null, circulationScore: null },
   });
   it("都没触发 -> none", () => {
     expect(buildVerdict([sig("A", "none", "观望", 0)]).kind).toBe("none");
