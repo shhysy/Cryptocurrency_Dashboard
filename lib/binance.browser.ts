@@ -66,18 +66,18 @@ export interface Ticker {
 
 export async function fetchTickers(pairs: string[]): Promise<Record<string, Ticker>> {
   const symbols = encodeURIComponent(JSON.stringify(pairs));
-  // MINI 响应不包含 priceChangePercent，使用开盘价和最新价计算 24h 涨跌幅。
-  const rows = await getJson<{ symbol: string; openPrice: string; lastPrice: string }[]>(
-    `${BASE}/api/v3/ticker/24hr?symbols=${symbols}&type=MINI`,
+  // 使用 FULL 响应读取官方 priceChangePercent，避免 MINI 响应字段差异。
+  const rows = await getJson<{ symbol: string; lastPrice: string; priceChangePercent: string }[]>(
+    `${BASE}/api/v3/ticker/24hr?symbols=${symbols}`,
   );
   const out: Record<string, Ticker> = {};
   for (const r of rows) {
     const price = Number(r.lastPrice);
-    const openPrice = Number(r.openPrice);
-    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(openPrice) || openPrice <= 0) {
-      throw new Error(`Binance ticker ${r.symbol}: invalid 24h price fields`);
+    const changePercent = Number(r.priceChangePercent);
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(changePercent)) {
+      throw new Error(`Binance ticker ${r.symbol}: invalid 24h ticker fields`);
     }
-    out[r.symbol] = { price, change24h: price / openPrice - 1 };
+    out[r.symbol] = { price, change24h: changePercent / 100 };
   }
   return out;
 }
