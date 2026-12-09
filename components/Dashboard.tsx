@@ -10,7 +10,7 @@ import Overview, { Donut, EquityChart, SummaryStrip } from "./Overview";
 import StrategyInfo from "./StrategyInfo";
 import ThemeToggle from "./ThemeToggle";
 import Timeline from "./Timeline";
-import type { DashboardData, SupplyStats } from "@/lib/types";
+import type { DashboardData } from "@/lib/types";
 import { dateTime } from "@/lib/format";
 
 const SCENARIOS: [string, string][] = [
@@ -29,7 +29,6 @@ const TABS: [Tab, string][] = [
 
 export default function Dashboard({ initial }: { initial: DashboardData }) {
   const [data, setData] = useState(initial);
-  const [supply, setSupply] = useState<Record<string, SupplyStats>>({});
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("trades");
   const fit = useFit();
@@ -69,112 +68,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     const id = setInterval(() => refresh(), 60_000);
     return () => clearInterval(id);
   }, [data.source, refresh]);
-
-  // 供应量：加密资产由浏览器直连 CoinGecko；公司股数从 GitHub 静态 CSV 读取。
-  // 公司股数按 CSV 手动维护，不再实时请求 SEC / FMP。
-  useEffect(() => {
-    let active = true;
-    const loadSupply = async () => {
-      const [cryptoResult, companyResult] = await Promise.allSettled([
-        fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin%2Cbinancecoin%2Cpax-gold&precision=full", {
-          cache: "no-store",
-          headers: { accept: "application/json" },
-        }).then(async (response) => {
-          if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
-          return (await response.json()) as Array<{
-            id: string;
-            circulating_supply: number | null;
-            total_supply: number | null;
-            last_updated: string;
-          }>;
-        }),
-        fetch("https://raw.githubusercontent.com/shhysy/Cryptocurrency_Dashboard/main/data/company-shares.csv", {
-          cache: "no-store",
-          headers: { accept: "text/csv" },
-        }).then(async (response) => {
-          if (!response.ok) throw new Error(`GitHub CSV HTTP ${response.status}`);
-          return response.text();
-        }),
-      ]);
-
-      if (!active) return;
-      const next: Record<string, SupplyStats> = {};
-      if (cryptoResult.status === "fulfilled") {
-        const symbolById: Record<string, string> = {
-          bitcoin: "BTC",
-          binancecoin: "BNB",
-          "pax-gold": "PAXG",
-        };
-        for (const row of cryptoResult.value) {
-          const symbol = symbolById[row.id];
-          if (!symbol) continue;
-          next[symbol] = {
-            circulating: row.circulating_supply,
-            total: row.total_supply,
-            updatedAt: row.last_updated ?? null,
-            kind: "crypto",
-            unit: symbol,
-            source: "CoinGecko（浏览器直连）",
-          };
-        }
-      } else {
-        console.warn("[supply] CoinGecko 浏览器直连失败：", cryptoResult.reason);
-      }
-
-      if (companyResult.status === "fulfilled") {
-        const lines = companyResult.value.trim().split(/\r?\n/);
-        const headers = lines.shift()?.split(",") ?? [];
-        const column = (name: string) => headers.indexOf(name);
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const fields = line.split(",");
-          const symbol = fields[column("symbol")]?.trim();
-          if (!symbol) continue;
-          const parseNumber = (value: string | undefined) => {
-            if (!value?.trim()) return null;
-            const parsed = Number(value.trim());
-            return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-          };
-          const shares = parseNumber(fields[column("shares_outstanding")]);
-          const publicFloat = parseNumber(fields[column("public_float_shares")]);
-          const assetType = fields[column("asset_type")]?.trim();
-
-          // 加密货币优先使用 CoinGecko 实时结果；CSV 仅作为实时接口失败时的备用快照。
-          if (assetType === "crypto") {
-            if (next[symbol]) continue;
-            next[symbol] = {
-              circulating: publicFloat,
-              total: shares,
-              updatedAt: fields[column("as_of")]?.trim() || null,
-              kind: "crypto",
-              unit: symbol,
-              source: "GitHub CSV 快照（CoinGecko）",
-            };
-            continue;
-          }
-
-          next[symbol] = {
-            circulating: publicFloat,
-            total: shares,
-            updatedAt: fields[column("as_of")]?.trim() || null,
-            kind: "company",
-            unit: "股",
-            source: "GitHub 静态 CSV",
-          };
-        }
-      } else {
-        console.warn("[supply] GitHub 公司股数 / 加密货币备用 CSV 读取失败：", companyResult.reason);
-      }
-      setSupply(next);
-    };
-
-    void loadSupply();
-    const timer = window.setInterval(() => void loadSupply(), 30 * 60_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, []);
 
   // 分数邮件通知：页面启动后立即检查，之后每分钟检查一次；服务端按币种冷却去重。
   useEffect(() => {
@@ -281,7 +174,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
             }}
           >
             {data.coins.map((c) => (
-              <CoinCardCompact key={c.symbol} coin={c} supply={supply[c.symbol]} />
+              <CoinCardCompact key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} />
             ))}
           </section>
 
@@ -340,7 +233,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         <h2 className="mb-3 px-1 text-sm font-medium tracking-wide text-sub">我的持仓</h2>
         <div className="grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-3">
           {data.coins.map((c) => (
-            <CoinCardView key={c.symbol} coin={c} supply={supply[c.symbol]} />
+            <CoinCardView key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} />
           ))}
         </div>
       </section>
