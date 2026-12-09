@@ -32,8 +32,12 @@ export async function getDashboard(opts: { scenario?: string } = {}): Promise<Da
   return buildReal();
 }
 
-function buildMock_(scenario?: string): DashboardData {
+async function buildMock_(scenario?: string): Promise<DashboardData> {
   const { raw, scenario: sc } = buildMock(scenario);
+  raw.supply = await fetchSupplyData().catch((e) => {
+    console.warn("[supply] mock mode supply load failed:", e);
+    return {};
+  });
   return buildDashboard(raw, { source: "mock", updatedAt: Date.now(), scenario: sc });
 }
 
