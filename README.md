@@ -24,7 +24,7 @@ npm test         # 策略引擎单元测试
 strategy.config.ts      策略阈值（RSI、MA200、恐惧贪婪、得分档位、汇率…）
 watchlist.config.ts     关注币种，加币只需加一行
 strategy/        策略引擎（纯函数，不依赖框架）+ 单元测试
-  indicators.ts           RSI / 均线 / 回撤
+  indicators.ts           RSI / MACD / 均线 / 回撤
   cost.ts          成本价计算、成交合并去重
   engine.ts        单币信号 + 今日结论
 lib/
