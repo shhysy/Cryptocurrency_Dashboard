@@ -180,7 +180,7 @@ export default function Hero({ data }: { data: DashboardData }) {
             <a
               key={s.symbol}
               href={`#coin-${s.symbol}`}
-              title={`${names[s.symbol] ?? s.symbol} · 机会指数 ${s.score} / 90`}
+              title={`${names[s.symbol] ?? s.symbol} · 机会指数 ${s.score} / 100`}
               className={`rounded-full border bg-soft px-3 py-1 text-xs transition hover:bg-soft-2 fit:px-2 fit:py-0.5 fit:text-[11px] ${chipTone[s.kind]}`}
             >
               {s.symbol} · {chipText(s)}
