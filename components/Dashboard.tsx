@@ -20,7 +20,7 @@ const SCENARIOS: [string, string][] = [
   ["sell", "🔴 建议卖出"],
 ];
 
-type Tab = "trades" | "balance" | "strategy";
+type Tab = "trades" | "balance";
 type AssetCategory = "crypto" | "stock" | "metal";
 const ASSET_CATEGORIES: { id: AssetCategory; label: string; description: string }[] = [
   { id: "crypto", label: "加密", description: "加密货币" },
@@ -30,7 +30,6 @@ const ASSET_CATEGORIES: { id: AssetCategory; label: string; description: string 
 const TABS: [Tab, string][] = [
   ["trades", "买入记录"],
   ["balance", "账户余额"],
-  ["strategy", "策略说明"],
 ];
 
 export default function Dashboard({ initial }: { initial: DashboardData }) {
@@ -215,10 +214,9 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
             </button>
           ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1 text-[11px]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 text-[11px]">
           {tab === "trades" && <Timeline trades={data.trades} symbols={symbols} bare />}
           {tab === "balance" && <Balances data={data} bare />}
-          {tab === "strategy" && <StrategyInfo bare />}
         </div>
       </div>
     </div>
