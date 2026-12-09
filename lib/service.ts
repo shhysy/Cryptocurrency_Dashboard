@@ -74,7 +74,7 @@ async function buildReal(): Promise<DashboardData> {
     .then(track)
     .catch(() => null);
   const supply = await cached("supply", TTL.klines, fetchSupplyData)
-    .then(track)
+    .then((cachedSupply) => cachedSupply.value)
     .catch((e) => {
       console.warn("[supply] no cached supply data:", e);
       return {};
