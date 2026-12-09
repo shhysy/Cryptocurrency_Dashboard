@@ -176,19 +176,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     </div>
   );
 
-  const notes = data.notes.length > 0 && (
-    <div className="space-y-0.5 rounded-xl border border-line px-3 py-1.5 text-[11px] leading-snug text-mute">
-      {data.notes.map((n) => (
-        <p key={n}>⚠ {n}</p>
-      ))}
-    </div>
-  );
-
-  const footer = (
-    <footer className="shrink-0 px-2 text-center text-[11px] leading-relaxed text-mute">
-      信号仅供参考，不构成投资建议。加密货币波动剧烈，请控制仓位，只投入可以长期放着的资金。
-    </footer>
-  );
 
   const fitAside = (
     <div className="grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] grid-cols-[1.15fr_0.8fr_1.2fr] gap-2 overflow-hidden">
@@ -256,8 +243,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
         </div>
 
-        {notes}
-        {footer}
       </main>
       </>
     );
@@ -290,8 +275,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
       <Timeline trades={data.trades} />
       <StrategyInfo />
-      {notes}
-      <div className="pt-6">{footer}</div>
       </main>
     </>
   );
