@@ -232,7 +232,7 @@ export function indicatorItems(sig: CoinSignal, price: number) {
     label: "周线 RSI",
     value: m.weeklyRsi !== null ? `${m.weeklyRsi.toFixed(0)} · ${b.rsi}分` : "—",
     hit: b.rsi > 0,
-    hint: "RSI ≤ 30 得 30 分；30–40 得 20 分；40–50 得 10 分",
+    hint: "RSI < 30 得 30 分；30–40 得 20 分；40–50 得 10 分",
   });
   items.push({
     label: "对周线 MA200",
