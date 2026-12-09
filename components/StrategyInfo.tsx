@@ -15,6 +15,7 @@ export default function StrategyInfo({ bare = false }: { bare?: boolean }) {
         `价格位置（≤ ${c.score.pricePositionCap}）：周线 RSI(${c.rsi.period}) ${c.rsi.tiers.map((t) => `≤ ${t.max} 得 ${t.points}`).join(" / ")}；价格/周线 MA${c.ma.weeklyPeriod} ${c.ma.tiers.map((t) => `≤ ${t.max} 得 ${t.points}`).join(" / ")}。两项取较高者 + 较低者 × ${c.score.pricePositionDiscount}，避免重复计分`,
         `情绪（≤ 30）：恐惧贪婪指数 ${c.fearGreed.tiers.map((t) => `≤ ${t.max} 得 ${t.points}`).join(" / ")}`,
         `趋势结构（≤ 15）：企稳每满足 1 项得 ${c.score.trendPerItem} 分`,
+        `流通率（≤ ${c.score.circulationMax}）：流通率 100% 得 10 分、90% 得 9 分，以此类推；无供应量数据时不加分`,
         `企稳 3 项：①收盘 > 上周最高价 ②RSI < ${c.rsi.stabilizeBelow} 且较上周回升 ③近 4 周最低价未低于此前 8 周最低价`,
       ],
     },
