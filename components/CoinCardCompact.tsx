@@ -5,6 +5,7 @@ import { ScoreBar } from "./ScoreBar";
 import { useFlash, useSize } from "./hooks";
 import type { CoinCard, SupplyStats } from "@/lib/types";
 import { pct, price as fmtPrice, qty as fmtQty, tone, usd } from "@/lib/format";
+import { strategyConfig as cfg } from "@/strategy.config";
 
 const SHORT: [string, string][] = [
   ["周线 ", "周"],
@@ -128,7 +129,7 @@ export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supp
       <div className="mt-1 border-t border-line pt-1">
         <div className="flex items-center justify-between gap-2 text-[10px]">
           <span className="shrink-0 text-mute">
-            机会 <b className="num text-xs text-fg">{sig.score}</b>/90
+            机会 <b className="num text-xs text-fg">{sig.score}</b>/{cfg.scoreMax}
           </span>
           <span className="text-mute">{sig.group === "core" ? "积极" : "保守"}</span>
         </div>
