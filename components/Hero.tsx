@@ -192,7 +192,7 @@ export default function Hero({ data, fitAside }: { data: DashboardData; fitAside
 
   return (
     <section
-      className={`hero hero-${verdict.kind} fade-in px-6 py-10 sm:px-12 sm:py-16 fit:grid fit:shrink-0 fit:grid-cols-[1.15fr_1fr] fit:items-center fit:gap-6 fit:px-7! fit:py-4!`}
+      className={`hero hero-${verdict.kind} fade-in px-6 py-10 sm:px-12 sm:py-16 fit:grid fit:h-[200px] fit:min-h-[200px] fit:max-h-[200px] fit:shrink-0 fit:grid-cols-[1.15fr_1fr] fit:items-center fit:gap-6 fit:overflow-hidden fit:px-7! fit:py-4!`}
       aria-live="polite"
     >
       <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-10 fit:gap-5!">
