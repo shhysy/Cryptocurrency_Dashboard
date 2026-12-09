@@ -189,17 +189,52 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     </footer>
   );
 
+  const fitAside = (
+    <div className="grid h-full min-w-0 grid-cols-[1.15fr_0.8fr_1.2fr] gap-2">
+      <div className="flex min-w-0 flex-col justify-center rounded-xl border border-line bg-soft/40 p-2">
+        <p className="mb-1 text-[10px] text-sub">资产增长曲线</p>
+        <EquityChart data={data.equityCurve} height={82} />
+      </div>
+      <div className="flex min-w-0 flex-col justify-center rounded-xl border border-line bg-soft/40 p-2">
+        <p className="mb-1 text-[10px] text-sub">持仓占比</p>
+        <Donut items={data.allocation} compact />
+      </div>
+      <div className="flex min-h-0 min-w-0 flex-col rounded-xl border border-line bg-soft/40 p-2">
+        <div className="mb-1 flex shrink-0 flex-wrap gap-1" role="tablist">
+          {TABS.map(([k, label]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`rounded-full border px-2 py-0.5 text-[10px] transition ${
+                tab === k ? "border-gold/60 bg-gold/10 text-gold" : "border-line text-mute hover:text-fg"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1 text-[11px]">
+          {tab === "trades" && <Timeline trades={data.trades} symbols={symbols} bare />}
+          {tab === "balance" && <Balances data={data} bare />}
+          {tab === "strategy" && <StrategyInfo bare />}
+        </div>
+      </div>
+    </div>
+  );
+
   /* ================= 一屏模式（桌面，高度够用） ================= */
   if (fit) {
     return (
       <main className="mx-auto flex h-dvh w-full max-w-[1800px] flex-col gap-2 overflow-hidden px-4 py-2.5 lg:px-6">
         {header}
         {banner}
-        <Hero data={data} />
+        <Hero data={data} fitAside={fitAside} />
         <SummaryStrip data={data} />
         {categoryTabs}
 
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(320px,26%)] gap-2">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2">
           {/* 左：持仓卡片，自动按币种数量排列 */}
           <section
             id="asset-category-panel"
@@ -217,40 +252,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
             {visibleCoins.length === 0 && <div className="glass flex items-center justify-center p-8 text-sm text-mute">当前分类暂无资产</div>}
           </section>
 
-          {/* 右：曲线、占比、以及可切换的面板 */}
-          <aside className="flex min-h-0 flex-col gap-2">
-            <div className="glass shrink-0 p-3">
-              <p className="mb-1 text-[11px] text-sub">资产增长曲线 · 按周</p>
-              <EquityChart data={data.equityCurve} height={110} />
-            </div>
-            <div className="glass shrink-0 p-3">
-              <p className="mb-1.5 text-[11px] text-sub">持仓占比</p>
-              <Donut items={data.allocation} compact />
-            </div>
-            <div className="glass flex min-h-0 flex-1 flex-col p-3">
-              <div className="mb-2 flex shrink-0 gap-1" role="tablist">
-                {TABS.map(([k, label]) => (
-                  <button
-                    key={k}
-                    role="tab"
-                    aria-selected={tab === k}
-                    onClick={() => setTab(k)}
-                    className={`rounded-full border px-3 py-0.5 text-xs transition ${
-                      tab === k ? "border-gold/60 bg-gold/10 text-gold" : "border-line text-mute hover:text-fg"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {/* 内容放不下时，这里出现滚动条 */}
-              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-                {tab === "trades" && <Timeline trades={data.trades} symbols={symbols} bare />}
-                {tab === "balance" && <Balances data={data} bare />}
-                {tab === "strategy" && <StrategyInfo bare />}
-              </div>
-            </div>
-          </aside>
         </div>
 
         {notes}
