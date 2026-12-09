@@ -90,7 +90,7 @@ export interface CoinSignal {
   group: "core" | "alt";
   kind: VerdictKind;
   tag: CoinTag;
-  score: number; // 机会指数 0-90
+  score: number; // 机会指数 0-100
   breakdown: ScoreBreakdown;
   reasons: Reason[];
   action: Action;
