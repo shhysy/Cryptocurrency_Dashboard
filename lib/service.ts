@@ -11,6 +11,8 @@ import {
   fetchFearGreed,
   fetchKlines,
   fetchTickers,
+  fetchFuturesKlines,
+  fetchFuturesTickers,
   fetchYahooQuote,
   fetchYahooWeekly,
   hasCredentials,
@@ -43,7 +45,8 @@ async function buildMock_(scenario?: string): Promise<DashboardData> {
 
 async function buildReal(): Promise<DashboardData> {
   const account = accountEnabled();
-  const spot = watchlist.filter((w) => !w.yahoo); // 币安行情品种
+  const spot = watchlist.filter((w) => !w.yahoo && w.marketType !== "futures");
+  const futures = watchlist.filter((w) => w.marketType === "futures"); // 币安行情品种
   const outside = watchlist.filter((w) => w.yahoo); // 非币安品种走 Yahoo
   const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
   const pairs = spot.map((w) => (w.marketSymbol ?? w.symbol) + quote);
@@ -62,6 +65,11 @@ async function buildReal(): Promise<DashboardData> {
       ? cached("balances", TTL.account, fetchBalances).then(track)
       : Promise.resolve<Record<string, number>>({}),
   ]);
+
+  if (futures.length) {
+    const ft = await cached("futures:tickers", TTL.ticker, () => fetchFuturesTickers(futures.map((w) => w.marketSymbol ?? w.symbol))).then(track);
+    for (const w of futures) { const market=w.marketSymbol ?? w.symbol; if(ft[market]) tickers[w.symbol + quote]=ft[market]; }
+  }
 
   for (const w of spot) {
     const marketPair = (w.marketSymbol ?? w.symbol) + quote;
@@ -109,6 +117,11 @@ async function buildReal(): Promise<DashboardData> {
       apiTrades.push(...tr);
     }),
   );
+
+  await Promise.all(futures.map(async (w) => {
+    const market=w.marketSymbol ?? w.symbol;
+    weekly[w.symbol]=await cached(`futures:1w:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1w", 400)).then(track);
+  }));
 
   const manual = normalizeManual(manualJson as ManualRow[]).trades;
   const merged = mergeTrades(apiTrades, manual);
