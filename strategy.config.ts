@@ -43,7 +43,7 @@ export const strategyConfig = {
       { max: 50, points: 10, exclusive: false },
     ],
     overheat: 75, // 周线 RSI > 75：过热，进入止盈检查
-    stabilizeBelow: 45, // 企稳条件 2：RSI 低于此值且较上周回升
+    stabilizeBelow: 50, // 企稳条件 2：周线 RSI 低于 50 且较上周回升
   },
   macd: {
     fastPeriod: 12,
