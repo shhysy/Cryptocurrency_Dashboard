@@ -19,6 +19,7 @@ import { cached } from "./cache";
 import { buildDashboard, STABLES, type RawData } from "./dashboard";
 import { normalizeManual, type ManualRow } from "./manual";
 import { buildMock } from "./mock";
+import { fetchSupplyData } from "./supply";
 import type { DashboardData } from "./types";
 
 const MIN = 60_000;
@@ -68,6 +69,12 @@ async function buildReal(): Promise<DashboardData> {
   const fearGreed = await cached("fng", TTL.fearGreed, fetchFearGreed)
     .then(track)
     .catch(() => null);
+  const supply = await cached("supply", TTL.klines, fetchSupplyData)
+    .then(track)
+    .catch((e) => {
+      console.warn("[supply] no cached supply data:", e);
+      return {};
+    });
 
   const weekly: Record<string, Candle[]> = {};
   const apiTrades: Trade[] = [];
@@ -122,6 +129,7 @@ async function buildReal(): Promise<DashboardData> {
     accountKnown: account,
     trades,
     balances: heldNow,
+    supply,
   };
 
   raw.extraAssets = Object.entries(balances)
