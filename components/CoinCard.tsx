@@ -8,6 +8,7 @@ import { strategyConfig as cfg } from "@/strategy.config";
 import type { CoinSignal } from "@/strategy/types";
 import { num } from "@/lib/format";
 import { ScoreBar } from "./ScoreBar";
+import AssetLogo from "./AssetLogo";
 
 export const POS_COLOR: Record<Position, string> = { low: "var(--c-up)", mid: "var(--c-sub)", high: "var(--c-warn)" };
 export const POS_LABEL: Record<Position, string> = { low: "低位买入", mid: "中位买入", high: "高位买入" };
@@ -120,13 +121,7 @@ export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?
     <article id={`coin-${coin.symbol}`} className="glass glass-hover fade-in scroll-mt-6 p-5 sm:p-6">
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div
-            className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold text-ink"
-            style={{ background: `linear-gradient(135deg, ${coin.color}, ${coin.color}99)`, boxShadow: `0 0 20px -4px ${coin.color}88` }}
-            aria-hidden
-          >
-            {coin.symbol.slice(0, 3)}
-          </div>
+          <AssetLogo symbol={coin.symbol} name={coin.name} color={coin.color} size={44} />
           <div>
             <h3 className="text-lg font-semibold leading-tight">{coin.symbol}</h3>
             <p className="text-xs text-mute">{coin.name}</p>
