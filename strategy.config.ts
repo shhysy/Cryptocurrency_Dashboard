@@ -50,6 +50,8 @@ export const strategyConfig = {
     slowPeriod: 26,
     signalPeriod: 9,
     bullishPoints: 20, // 周线 MACD 金叉状态（DIF > DEA）
+    neutralPoints: 10, // 周线未发生死叉且非金叉
+    deathCrossPoints: 0, // 周线本期刚发生死叉
   },
   ma: {
     weeklyPeriod: 200, // 周线 MA200（约 4 年线）
