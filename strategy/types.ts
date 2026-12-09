@@ -62,12 +62,11 @@ export interface PortfolioContext {
 }
 
 export interface ScoreBreakdown {
-  pricePosition: number; // RSI 与 MA200 折减合并，≤ 45
-  sentiment: number; // 恐惧贪婪，≤ 30
-  trend: number; // 企稳项数 × 5，≤ 15
-  rsi: number; // 周线 RSI 单项得分（折减前）
-  ma: number; // 周线 MA200 单项得分（折减前）
-  circulation: number | null; // 流通率得分，最高 10；数据缺失为 null
+  macd: number; // 周线 MACD 金叉 20 分
+  rsi: number; // 周线 RSI，最高 30
+  ma: number; // 价格在周线 MA200 上方得 10 分
+  sentiment: number; // 加密货币恐惧贪婪 <20 得 10 分
+  trend: number; // 企稳项数 × 10，最高 30
 }
 
 export type ActionKind = "head" | "add" | "reserve" | "takeProfit" | "indicatorProfit" | "trailStop" | "baseReduce" | "none";
@@ -96,6 +95,7 @@ export interface CoinSignal {
   action: Action;
   metrics: {
     weeklyRsi: number | null;
+    macdBullish: boolean | null;
     ma200: number | null;
     fearGreed: number | null;
     stableCount: number | null; // 企稳项数 0-3，数据不足为 null
@@ -103,8 +103,7 @@ export interface CoinSignal {
     stableItems: boolean[]; // 三个企稳条件各自是否满足
     btcState: MarketState | null;
     returnPct: number | null; // 相对平均成本
-    circulationRate: number | null; // 流通率 0-1
-    circulationScore: number | null; // 流通率评分 0-10
+    circulationRate: number | null; // 流通率 0-1，仅展示，不参与评分
   };
 }
 
