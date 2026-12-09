@@ -77,6 +77,11 @@ describe("打分", () => {
     expect(s.breakdown.circulation).toBe(9);
     expect(s.score).toBe(99);
   });
+  it("流通率 95% 按比例得 9.5 分", () => {
+    const s = evaluateCoin(coin(bottoming(), { supplyRatio: 0.95 }), ctx());
+    expect(s.breakdown.circulation).toBe(9.5);
+    expect(s.score).toBe(100);
+  });
   it("流通率超过 100% 时封顶 10 分", () => {
     const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1.2 }), ctx());
     expect(s.breakdown.circulation).toBe(10);
