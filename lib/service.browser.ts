@@ -118,26 +118,36 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
     });
 
   const weekly: Record<string, Candle[]> = {};
+  const monthly: Record<string, Candle[]> = {};
   const apiTrades: Trade[] = [];
 
   // Yahoo 品种：浏览器端跳过，仅给一个空数组避免 UI 崩
-  for (const w of skippedOutside) weekly[w.symbol] = [];
+  for (const w of skippedOutside) { weekly[w.symbol] = []; monthly[w.symbol] = []; }
 
   await Promise.all(
     spot.map(async (w) => {
       const pair = (w.marketSymbol ?? w.symbol) + quote;
-      const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
+      const [wk, mo] = await Promise.all([
+        cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track),
+        cached(`1M:${pair}`, TTL.klines, () => fetchKlines(pair, "1M", 120)).then(track),
+      ]);
       const tr = w.signalOnly
         ? []
         : await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track);
       weekly[w.symbol] = wk;
+      monthly[w.symbol] = mo;
       apiTrades.push(...tr);
     }),
   );
 
   await Promise.all(futures.map(async (w) => {
     const market=w.marketSymbol ?? w.symbol;
-    weekly[w.symbol]=await cached(`futures:1w:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1w", 400)).then(track);
+    const [wk, mo] = await Promise.all([
+      cached(`futures:1w:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1w", 400)).then(track),
+      cached(`futures:1M:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1M", 120)).then(track),
+    ]);
+    weekly[w.symbol] = wk;
+    monthly[w.symbol] = mo;
   }));
 
   const manual = normalizeManual(manualJson as ManualRow[]).trades;
@@ -158,6 +168,7 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   const raw: RawData = {
     tickers: Object.fromEntries(watchlist.map((w) => [w.symbol, tickers[w.symbol + quote]]).filter(([, v]) => v)),
     weekly,
+    monthly,
     fearGreed,
     accountKnown: true,
     trades,
