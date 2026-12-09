@@ -5,6 +5,14 @@ import { CountUp, useWidth } from "./hooks";
 import type { DashboardData } from "@/lib/types";
 import { date, num, pct, tone, usd } from "@/lib/format";
 
+/* ---------- 总览指标图标 ---------- */
+function MetricIcon({ type }: { type: "assets" | "invested" | "pnl" }) {
+  const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  if (type === "assets") return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18M16 14h2" /><path d="M7 5V3h10v2" /></svg>;
+  if (type === "invested") return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5c-.7-.7-1.7-1-3-1-1.7 0-2.8.8-2.8 2s1.1 1.8 2.8 2.2 2.8 1 2.8 2.3-1.1 2.2-2.9 2.2c-1.3 0-2.4-.4-3.2-1.2M12 5.5v13" /></svg>;
+  return <svg {...common}><path d="M3 17l6-6 4 3 8-8" /><path d="M15 6h6v6" /></svg>;
+}
+
 /* ---------- 资产增长曲线 ---------- */
 export function EquityChart({ data, height = 220 }: { data: DashboardData["equityCurve"]; height?: number }) {
   const [ref, w] = useWidth<HTMLDivElement>();
@@ -195,14 +203,14 @@ export default function Overview({ data }: { data: DashboardData }) {
       <div className="glass fade-in p-6 sm:p-8 lg:col-span-3">
         <div className="grid gap-8 sm:grid-cols-3">
           <div>
-     <p className="text-xs tracking-widest text-mute">总资产 · USDT 折合</p>
+     <p className="flex items-center gap-2 text-xs tracking-widest text-mute"><MetricIcon type="assets" />总资产 · USDT 折合</p>
      <p className="mt-2 text-4xl font-bold text-fg sm:text-5xl">
        <CountUp value={s.totalAssets} format={(n) => usd(n, 0)} />
      </p>
      <p className="num mt-1 text-xs text-mute">≈ ¥{num(s.totalAssets * s.usdtCny)} · 持仓 {usd(s.totalValue, 0)}</p>
    </div>
    <div>
-     <p className="text-xs tracking-widest text-mute">总投入本金</p>
+     <p className="flex items-center gap-2 text-xs tracking-widest text-mute"><MetricIcon type="invested" />总投入本金</p>
      <p className="mt-2 text-4xl font-bold text-sub sm:text-5xl">
        <CountUp value={s.totalInvested} format={(n) => usd(n, 0)} />
      </p>
@@ -211,7 +219,7 @@ export default function Overview({ data }: { data: DashboardData }) {
      </p>
    </div>
           <div>
-     <p className="text-xs tracking-widest text-mute">总浮盈亏</p>
+     <p className="flex items-center gap-2 text-xs tracking-widest text-mute"><MetricIcon type="pnl" />总浮盈亏</p>
      <p className={`mt-2 text-4xl font-bold sm:text-5xl ${tone(s.pnl)}`}>
 <CountUp value={s.pnl} format={(n) => `${n >= 0 ? "+" : "-"}${usd(Math.abs(n), 0)}`} />
      </p>
@@ -251,17 +259,17 @@ export function SummaryStrip({ data }: { data: DashboardData }) {
     <section className="glass fade-in shrink-0 px-5 py-3" aria-label="资产总览">
       <div className="grid grid-cols-[1fr_1fr_1fr_1.5fr] items-center gap-5">
         <div>
-   <p className="text-[10px] tracking-widest text-mute">总资产 · USDT 折合</p>
+   <p className="flex items-center gap-2 text-[10px] tracking-widest text-mute"><MetricIcon type="assets" />总资产 · USDT 折合</p>
    <p className="text-2xl font-bold text-fg xl:text-3xl"><CountUp value={s.totalAssets} format={(n) => usd(n, 0)} /></p>
    <p className="num text-[10px] text-mute">≈ ¥{num(s.totalAssets * s.usdtCny)} · 持仓 {usd(s.totalValue, 0)}</p>
  </div>
         <div>
-          <p className="text-[10px] tracking-widest text-mute">总投入本金</p>
+          <p className="flex items-center gap-2 text-[10px] tracking-widest text-mute"><MetricIcon type="invested" />总投入本金</p>
           <p className="text-2xl font-bold text-sub xl:text-3xl"><CountUp value={s.totalInvested} format={(n) => usd(n, 0)} /></p>
           <p className="num text-[10px] text-mute">≈ ¥{num(s.investedCny)}</p>
         </div>
  <div>
-   <p className="text-[10px] tracking-widest text-mute">总浮盈亏</p>
+   <p className="flex items-center gap-2 text-[10px] tracking-widest text-mute"><MetricIcon type="pnl" />总浮盈亏</p>
    <p className={`text-2xl font-bold xl:text-3xl ${tone(s.pnl)}`}>
      <CountUp value={s.pnl} format={(n) => `${n >= 0 ? "+" : "-"}${usd(Math.abs(n), 0)}`} />
           </p>
