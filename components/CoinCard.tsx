@@ -215,43 +215,42 @@ export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?
   );
 }
 
-/** 得分明细：价格位置（RSI 与 MA200 折减合并）、情绪、企稳；再加 BTC 状态和建议动作。 */
+/** 得分明细：MACD、RSI、MA200、情绪与企稳。流通率仅展示，不计分。 */
 export function indicatorItems(sig: CoinSignal, price: number) {
   const m = sig.metrics;
   const b = sig.breakdown;
+  const isCrypto = cfg.cryptoSymbols.includes(sig.symbol);
   const items: { label: string; value: string; hit: boolean; hint: string }[] = [];
 
+  items.push({
+    label: "周线 MACD",
+    value: m.macdBullish === null ? "数据不足" : `${m.macdBullish ? "金叉" : "死叉"} · ${b.macd}分`,
+    hit: b.macd > 0,
+    hint: "DIF > DEA（金叉）得 20 分；DIF ≤ DEA（死叉/非金叉）得 0 分",
+  });
   items.push({
     label: "周线 RSI",
     value: m.weeklyRsi !== null ? `${m.weeklyRsi.toFixed(0)} · ${b.rsi}分` : "—",
     hit: b.rsi > 0,
-    hint: cfg.rsi.tiers.map((t) => `≤ ${t.max}: ${t.points}分`).join(" / "),
+    hint: "RSI ≤ 30 得 30 分；30–40 得 20 分；40–50 得 10 分",
   });
   items.push({
     label: "对周线 MA200",
     value: m.ma200 !== null ? `${price / m.ma200 - 1 >= 0 ? "+" : ""}${((price / m.ma200 - 1) * 100).toFixed(0)}% · ${b.ma}分` : "—",
     hit: b.ma > 0,
-    hint: cfg.ma.tiers.map((t) => `价格/MA200 ≤ ${t.max}: ${t.points}分`).join(" / "),
+    hint: "价格在周线 MA200 上方得 10 分，下方得 0 分；不作为硬性买入限制",
   });
   items.push({
     label: "恐惧贪婪",
-    value: m.fearGreed !== null ? `${m.fearGreed} · ${b.sentiment}分` : "—",
+    value: !isCrypto ? "不计分" : m.fearGreed !== null ? `${m.fearGreed} · ${b.sentiment}分` : "暂无数据",
     hit: b.sentiment > 0,
-    hint: cfg.fearGreed.tiers.map((t) => `≤ ${t.max}: ${t.points}分`).join(" / "),
+    hint: "仅加密货币：指数 < 20 得 10 分",
   });
   items.push({
     label: "企稳",
     value: m.stableCount === null ? "—" : `${m.stableCount}/3 · ${b.trend}分`,
     hit: m.stabilized === true,
-    hint: "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低",
-  });
-  items.push({
-    label: "流通率",
-    value: m.circulationRate === null || b.circulation === null
-      ? "—"
-      : `${(m.circulationRate * 100).toFixed(1)}% · +${b.circulation}分`,
-    hit: b.circulation !== null && b.circulation > 0,
-    hint: "流通率每 10 个百分点约得 1 分，最高 10 分；缺少数据不加分",
+    hint: "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低。每项 10 分",
   });
 
   return items;
@@ -298,11 +297,11 @@ function Indicators({ sig, price }: { sig: CoinSignal; price: number }) {
       <ActionBox sig={sig} />
       <div className="mb-1 flex items-center justify-between text-[11px] text-mute">
         <span>
-          机会指数 <b className="num text-sm text-fg">{sig.score}</b> / {cfg.scoreMax}
+          机会指数 <b className="num text-sm text-fg">{sig.score}</b> / {cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other}
         </span>
         <span>{sig.group === "core" ? "积极型" : "保守型"}</span>
       </div>
-      <ScoreBar score={sig.score} symbol={sig.symbol} max={cfg.scoreMax} />
+      <ScoreBar score={sig.score} symbol={sig.symbol} max={cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other} />
       <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
         {items.map((it) => (
           <li key={it.label} className="flex items-center justify-between gap-2" title={it.hint}>
