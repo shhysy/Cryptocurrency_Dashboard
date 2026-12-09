@@ -223,7 +223,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         <SummaryStrip data={data} />
         {categoryTabs}
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2">
+        <div className="glass glass-hover grid min-h-0 flex-1 grid-cols-1 gap-2 p-2">
           {/* 左：持仓卡片，自动按币种数量排列 */}
           <section
             id="asset-category-panel"
