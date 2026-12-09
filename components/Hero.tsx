@@ -157,7 +157,7 @@ function ScoreStrategyButton() {
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">加密货币满分</p><p className="num mt-1 text-2xl font-bold text-fg">100<span className="ml-1 text-xs text-mute">分</span></p></div>
               <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">股票 / 黄金满分</p><p className="num mt-1 text-2xl font-bold text-fg">90<span className="ml-1 text-xs text-mute">分</span></p></div>
-              <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">加密买入门槛</p><p className="num mt-1 text-2xl font-bold text-fg">80<span className="ml-1 text-xs text-mute">分</span></p></div>
+              <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">加密买入门槛</p><p className="num mt-1 text-2xl font-bold text-fg">{strategyConfig.scoreThresholds.crypto}<span className="ml-1 text-xs text-mute">分</span></p></div>
               <div className="rounded-xl border border-line bg-soft p-3"><p className="text-[10px] text-mute">其他资产门槛</p><p className="num mt-1 text-2xl font-bold text-fg">60<span className="ml-1 text-xs text-mute">分</span></p></div>
             </div>
             <div className="mt-4 space-y-2">
