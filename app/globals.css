@@ -385,3 +385,85 @@ html[data-theme="light"] .glass-hover:hover {
 @media (prefers-reduced-motion: reduce) {
   .particle-background { display: none; }
 }
+
+/* ---------- 全局微交互：卡片、按钮、数据与图表 ---------- */
+button,
+[role="button"],
+a[href^="#coin-"],
+[role="tab"],
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled),
+[role="button"],
+a[href^="#coin-"],
+[role="tab"],
+summary {
+  transition:
+    color 180ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 180ms cubic-bezier(.2,.75,.25,1),
+    opacity 180ms ease;
+}
+button:not(:disabled):active,
+[role="button"]:active,
+a[href^="#coin-"]:active,
+[role="tab"]:active {
+  transform: scale(.965);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+/* 卡片进入时轻柔错峰，不改变网格尺寸 */
+.glass-hover {
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.glass-hover.fade-in {
+  animation: card-arrive 520ms cubic-bezier(.2,.75,.25,1) both;
+}
+.glass-hover.fade-in:nth-child(2) { animation-delay: 35ms; }
+.glass-hover.fade-in:nth-child(3) { animation-delay: 70ms; }
+.glass-hover.fade-in:nth-child(4) { animation-delay: 105ms; }
+.glass-hover.fade-in:nth-child(5) { animation-delay: 140ms; }
+.glass-hover.fade-in:nth-child(6) { animation-delay: 175ms; }
+@keyframes card-arrive {
+  from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+/* 进度条、评分条与图表更新采用柔和过渡 */
+.glass-hover [style*="width"] {
+  transition: width 700ms cubic-bezier(.2,.75,.25,1);
+}
+svg path,
+svg polyline,
+svg circle {
+  transition: stroke 260ms ease, fill 260ms ease, opacity 260ms ease;
+}
+a[href^="#coin-"]:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px -9px var(--c-gold);
+}
+
+/* 数据刷新时保留现有涨跌闪烁，同时让颜色/阴影变化更柔和 */
+.num {
+  transition: color 220ms ease, text-shadow 220ms ease;
+}
+.theme-toggle:active {
+  transform: scale(.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-hover.fade-in { animation: none; }
+  .glass-hover { will-change: auto; }
+  button:not(:disabled):active,
+  [role="button"]:active,
+  a[href^="#coin-"]:active,
+  [role="tab"]:active { transform: none; }
+}
+
