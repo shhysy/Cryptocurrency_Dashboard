@@ -377,10 +377,10 @@ html[data-theme="light"] .glass-hover:hover {
 .particle-background {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   display: block;
   pointer-events: none;
-  opacity: 0.72;
+  opacity: 0.92;
 }
 @media (prefers-reduced-motion: reduce) {
   .particle-background { display: none; }
