@@ -22,11 +22,13 @@ export default function AssetLogo({ symbol, name, color, size = 44 }: {
 }) {
   const [failed, setFailed] = useState(false);
   const domain = COMPANY_DOMAINS[symbol];
-  const src = domain
-    ? `https://logoapi.sh/icon/${domain}.svg`
-    : CRYPTO.has(symbol)
-      ? `https://logoapi.sh/crypto/${symbol}.svg`
-      : null;
+  const src = symbol === "PAXG"
+    ? "https://web3icons.com/svgs/tokens/branded/PAXG.svg?v=4.0.58"
+    : domain
+      ? `https://logoapi.sh/icon/${domain}.svg`
+      : CRYPTO.has(symbol)
+        ? `https://logoapi.sh/crypto/${symbol}.svg`
+        : null;
 
   return (
     <span
