@@ -1,7 +1,7 @@
 import type { SupplyStats } from "./types";
 
 const CSV_URL = "https://raw.githubusercontent.com/shhysy/Cryptocurrency_Dashboard/main/data/company-shares.csv";
-const COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin%2Cbinancecoin%2Cethereum%2Cuniswap%2Cchainlink%2Csolana%2Chyperliquid%2Cripple%2Cpax-gold&precision=full";
+const COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin%2Cbinancecoin%2Cethereum%2Cuniswap%2Cchainlink%2Csolana%2Caave%2Cripple%2Cpax-gold&precision=full";
 
 type CoinGeckoRow = {
   id: string;
@@ -17,7 +17,7 @@ const SYMBOL_BY_ID: Record<string, string> = {
   uniswap: "UNI",
   chainlink: "LINK",
   solana: "SOL",
-  hyperliquid: "HYPE",
+  aave: "AAVE",
   ripple: "XRP",
   "pax-gold": "PAXG",
 };
