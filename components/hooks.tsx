@@ -63,7 +63,7 @@ export function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, nu
 }
 
 /** 一屏模式：桌面宽度且高度足够。与 globals.css 里的 fit 变体使用同一条件。 */
-const FIT_QUERY = "(min-width: 1024px) and (min-height: 760px)";
+const FIT_QUERY = "(min-width: 1280px) and (min-height: 760px)";
 export function useFit() {
   return useSyncExternalStore(
     (cb) => {
