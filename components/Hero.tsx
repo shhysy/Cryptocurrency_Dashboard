@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { CoinSignal, MarketState, VerdictKind } from "@/strategy/types";
 import type { DashboardData } from "@/lib/types";
 import { num, pct } from "@/lib/format";
@@ -146,9 +147,9 @@ function ScoreStrategyButton() {
       <button type="button" onClick={() => setOpen(true)} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-medium text-gold transition hover:border-gold/70 hover:bg-gold/15">
         <span aria-hidden>ⓘ</span>查看评分策略
       </button>
-      {open && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="score-strategy-title" className="glass max-h-[88dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-line p-4 shadow-2xl sm:p-6">
+      {open && createPortal(
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-slate-950/80 p-3 backdrop-blur-md sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="score-strategy-title" className="glass my-auto max-h-[92dvh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-line p-5 shadow-2xl sm:p-7 lg:p-8">
             <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
               <div><p className="text-[10px] tracking-[0.25em] text-gold">SCORING RULES</p><h2 id="score-strategy-title" className="mt-1 text-xl font-bold text-fg sm:text-2xl">机会指数评分策略</h2><p className="mt-1 text-xs text-mute">每项指标按对应周期独立计算，再累加为总分</p></div>
               <button type="button" onClick={() => setOpen(false)} aria-label="关闭评分策略" className="rounded-lg border border-line px-3 py-1.5 text-sm text-sub hover:bg-soft">关闭 ✕</button>
@@ -176,7 +177,8 @@ function ScoreStrategyButton() {
               <p className="mt-1 text-mute">注意：这里按当前代码展示，MA200 当前使用周线200根K线计算；并非日线200日均线。</p>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
