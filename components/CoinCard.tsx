@@ -245,7 +245,7 @@ export function indicatorItems(sig: CoinSignal, price: number) {
     label: "企稳",
     value: m.stableCount === null ? "—" : `${m.stableCount}/3 · ${b.trend}分`,
     hit: m.stabilized === true,
-    hint: "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低。每项 10 分",
+    hint: "本周收盘>上周收盘；周线 RSI<50 且回升；近4周最低价≥前6周最低价。每项10分",
   });
 
   return items;
