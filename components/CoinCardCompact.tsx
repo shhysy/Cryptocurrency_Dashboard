@@ -129,7 +129,7 @@ export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supp
       <div className="mt-1 border-t border-line pt-1">
         <div className="flex items-center justify-between gap-2 text-[10px]">
           <span className="shrink-0 text-mute">
-            机会 <b className="num text-xs text-fg">{sig.score}</b>/{cfg.scoreMax}
+            机会 <b className="num text-xs text-fg">{sig.score}</b>/{cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other}
           </span>
           <span className="text-mute">{sig.group === "core" ? "积极" : "保守"}</span>
         </div>
