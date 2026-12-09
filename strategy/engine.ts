@@ -160,7 +160,7 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   return {
     symbol: input.symbol, group, kind, tag, score, breakdown, reasons, action,
     metrics: {
-      weeklyRsi, monthlyRsi, macdBullish: weeklyMacd?.bullish ?? null, ma200, fearGreed: fg, stableCount,
+      weeklyRsi, monthlyRsi: weeklyRsi, macdBullish: weeklyMacd?.bullish ?? null, ma200, fearGreed: fg, stableCount,
       stabilized: stableCount === null ? null : stabilized,
       stableItems: items ?? [false, false, false],
       btcState: ctx.btcState, returnPct, circulationRate,
