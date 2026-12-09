@@ -2,6 +2,7 @@ import { connect as tlsConnect } from "node:tls";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DashboardData } from "@/lib/types";
+import { strategyConfig } from "@/strategy.config";
 
 const CN: Record<string, string> = {
   BTC: "比特币",
@@ -150,7 +151,7 @@ function buildMail(hits: NotifyHit[], config: MailConfig) {
       : "  - 暂无评分明细";
     return [
       `【${index + 1}】${hit.name}（${hit.symbol}）`,
-      `当前机会指数：${hit.score}/100`,
+      `当前机会指数：${hit.score}/${strategyConfig.cryptoSymbols.includes(hit.symbol) ? strategyConfig.scoreMax.crypto : strategyConfig.scoreMax.other}`,
       `邮件触发门槛：${hit.minScore} 分（${hit.group === "core" ? "核心资产" : "其他资产"}）`,
       `信号标签：${hit.tag || "无"}；${stable}`,
       action,
