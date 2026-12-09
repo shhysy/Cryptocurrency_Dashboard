@@ -36,7 +36,7 @@ export const strategyConfig = {
 
   rsi: {
     period: 14,
-    // 周线 RSI 分档：第一档为严格小于，其余档位为小于等于
+    // 月线 RSI 评分分档：第一档为严格小于，其余档位为小于等于
     tiers: [
       { max: 30, points: 30, exclusive: true },
       { max: 40, points: 20, exclusive: false },
