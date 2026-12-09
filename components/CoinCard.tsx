@@ -245,6 +245,14 @@ export function indicatorItems(sig: CoinSignal, price: number) {
     hit: m.stabilized === true,
     hint: "收盘>上周最高；RSI<45 且回升；近 4 周未创 8 周新低",
   });
+  items.push({
+    label: "流通率",
+    value: m.circulationRate === null || b.circulation === null
+      ? "—"
+      : `${(m.circulationRate * 100).toFixed(1)}% · +${b.circulation}分`,
+    hit: b.circulation !== null && b.circulation > 0,
+    hint: "流通率每 10 个百分点约得 1 分，最高 10 分；缺少数据不加分",
+  });
 
   return items;
 }
