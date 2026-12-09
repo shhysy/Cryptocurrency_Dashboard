@@ -13,6 +13,7 @@ export interface WatchItem {
   // 只取行情并计算信号，不读取余额/成交，不计入组合净值。
   signalOnly?: boolean;
   category: "crypto" | "stock" | "metal";
+  marketType?: "futures";
 }
 
 export const quote = "USDT";
