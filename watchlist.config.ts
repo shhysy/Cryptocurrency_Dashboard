@@ -34,10 +34,5 @@ export const watchlist: WatchItem[] = [
   { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa", category: "stock" },
   { symbol: "MSFTB", name: "微软 (bStocks)", marketSymbol: "MSFTB", color: "#00a4ef", category: "stock" },
   { symbol: "ASMLB", name: "阿斯麦 (bStocks)", marketSymbol: "ASMLB", color: "#2f5597", category: "stock" },
-  { symbol: "ISRG", name: "直觉外科", yahoo: "ISRG", color: "#00a88f", category: "stock" },
-  { symbol: "PAXG", name: "黄金 (PAXG)", color: "#e8b84a", category: "metal" },
-  { symbol: "XAU", name: "黄金 (币安合约)", marketSymbol: "XAUUSDT", marketType: "futures", signalOnly: true, color: "#d4af37", category: "metal" },
-  { symbol: "XAG", name: "白银", marketSymbol: "XAGUSDT", marketType: "futures", signalOnly: true, color: "#a8b0bb", category: "metal" },
-  { symbol: "XPT", name: "铂金", marketSymbol: "XPTUSDT", marketType: "futures", signalOnly: true, color: "#b8c4d4", category: "metal" },
-  { symbol: "XPD", name: "钯金", marketSymbol: "XPDUSDT", marketType: "futures", signalOnly: true, color: "#8b929c", category: "metal" },
+  { symbol: "PAXG", name: "黄金现货 (PAXG/USDT)", color: "#e8b84a", category: "metal" },
 ];
