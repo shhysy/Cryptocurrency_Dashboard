@@ -86,14 +86,16 @@ export function buildDashboard(
   const coins: CoinCard[] = base.map(({ w, trades, cost, price, qty, marketValue }) => {
     const weekly = raw.weekly[w.symbol] ?? [];
     const avgCost = qty > 0 ? cost.avgCost : null;
+    const supply = raw.supply?.[w.symbol];
+    const supplyRatio =
+      supply?.circulating != null && supply.total != null && supply.total > 0
+        ? supply.circulating / supply.total
+        : null;
     const signal = evaluateCoin(
       {
         symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades,
         signalOnly: Boolean(w.yahoo || w.signalOnly),
-        supplyRatio: raw.supply?.[w.symbol]?.circulating != null &&
-          raw.supply?.[w.symbol]?.total != null && raw.supply[w.symbol].total! > 0
-          ? raw.supply[w.symbol].circulating! / raw.supply[w.symbol].total!
-          : null,
+        supplyRatio,
       },
       ctx,
       cfg,
