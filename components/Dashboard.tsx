@@ -280,7 +280,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
           ))}
           {visibleCoins.length === 0 && <div className="glass p-8 text-center text-sm text-mute">当前分类暂无资产</div>}
         </div>
-        </div>
       </section>
 
       <Timeline trades={data.trades} symbols={symbols} />
