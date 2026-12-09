@@ -50,13 +50,29 @@ describe("BTC 市场状态", () => {
 });
 
 describe("企稳三项", () => {
-  it("底部回升：三项全满足", () => {
-    expect(stableItems(candles(bottoming()), 43)).toEqual([true, true, true]);
+  it("本周收盘高于上周收盘、RSI低于50且回升、近4周低点不低于前6周，三项全满足", () => {
+    const closes = [...flat(30, 100), ...ramp(100, 70, 14), ...ramp(70, 72, 4)];
+    const weekly = candles(closes, 0.001);
+    weekly[weekly.length - 1].l = 70;
+    for (let i = weekly.length - 10; i < weekly.length - 4; i++) weekly[i].l = 69;
+    for (let i = weekly.length - 4; i < weekly.length; i++) weekly[i].l = 70;
+    expect(stableItems(weekly, 73)).toEqual([true, true, true]);
   });
-  it("仍在创新低：三项全不满足", () => {
-    expect(stableItems(candles(falling()), 40)).toEqual([false, false, false]);
+  it("本周收盘不高于上周收盘，第一项不满足", () => {
+    const closes = [...flat(30, 100), ...ramp(100, 70, 14), ...ramp(70, 72, 4)];
+    const weekly = candles(closes, 0.001);
+    weekly[weekly.length - 1].l = 70;
+    for (let i = weekly.length - 10; i < weekly.length - 4; i++) weekly[i].l = 69;
+    expect(stableItems(weekly, closes.at(-2)!)).toEqual([false, true, true]);
   });
-  it("数据太少 -> null", () => {
+  it("近4周最低价低于前6周最低价，第三项不满足", () => {
+    const closes = [...flat(30, 100), ...ramp(100, 70, 14), ...ramp(70, 72, 4)];
+    const weekly = candles(closes, 0.001);
+    weekly[weekly.length - 1].l = 60;
+    for (let i = weekly.length - 10; i < weekly.length - 4; i++) weekly[i].l = 69;
+    expect(stableItems(weekly, 73)?.[2]).toBe(false);
+  });
+  it("数据不足10根周K -> null", () => {
     expect(stableItems(candles([1, 2, 3]), 3)).toBeNull();
   });
 });
