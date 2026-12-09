@@ -200,7 +200,7 @@ export default function Overview({ data }: { data: DashboardData }) {
   const s = data.summary;
   return (
     <section className="grid gap-4 lg:grid-cols-3" aria-label="资产总览">
-      <div className="glass fade-in p-6 sm:p-8 lg:col-span-3">
+      <div className="glass glass-hover fade-in p-6 sm:p-8 lg:col-span-3">
         <div className="grid gap-8 sm:grid-cols-3">
           <div>
      <p className="flex items-center gap-2 text-xs tracking-widest text-mute"><MetricIcon type="assets" />总资产 · USDT 折合</p>
@@ -240,11 +240,11 @@ export default function Overview({ data }: { data: DashboardData }) {
         </div>
       </div>
 
-      <div className="glass fade-in p-6 lg:col-span-2">
+      <div className="glass glass-hover fade-in p-6 lg:col-span-2">
         <h2 className="mb-3 text-sm font-medium text-sub">资产增长曲线 · 按周</h2>
         <EquityChart data={data.equityCurve} />
       </div>
-      <div className="glass fade-in p-6">
+      <div className="glass glass-hover fade-in p-6">
         <h2 className="mb-4 text-sm font-medium text-sub">持仓占比</h2>
  <Donut items={data.allocation} />
       </div>
@@ -256,7 +256,7 @@ export default function Overview({ data }: { data: DashboardData }) {
 export function SummaryStrip({ data }: { data: DashboardData }) {
   const s = data.summary;
   return (
-    <section className="glass fade-in shrink-0 px-5 py-3" aria-label="资产总览">
+    <section className="glass glass-hover fade-in shrink-0 px-5 py-3" aria-label="资产总览">
       <div className="grid grid-cols-[1fr_1fr_1fr_1.5fr] items-center gap-5">
         <div>
    <p className="flex items-center gap-2 text-[10px] tracking-widest text-mute"><MetricIcon type="assets" />总资产 · USDT 折合</p>
