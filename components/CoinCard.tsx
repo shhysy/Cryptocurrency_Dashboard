@@ -229,10 +229,10 @@ export function indicatorItems(sig: CoinSignal, price: number) {
     hint: "DIF > DEA（金叉）得 20 分；DIF ≤ DEA（死叉/非金叉）得 0 分",
   });
   items.push({
-    label: "周线 RSI",
-    value: m.weeklyRsi !== null ? `${m.weeklyRsi.toFixed(0)} · ${b.rsi}分` : "—",
+    label: "月线 RSI",
+    value: m.monthlyRsi !== null ? `${m.monthlyRsi.toFixed(0)} · ${b.rsi}分` : "—",
     hit: b.rsi > 0,
-    hint: "RSI < 30 得 30 分；30–40 得 20 分；40–50 得 10 分",
+    hint: "月线 RSI < 30 得 30 分；30–40 得 20 分；40–50 得 10 分",
   });
   items.push({
     label: "对周线 MA200",
