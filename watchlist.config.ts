@@ -20,6 +20,12 @@ export const quote = "USDT";
 export const watchlist: WatchItem[] = [
   { symbol: "BTC", name: "Bitcoin", color: "#f7931a", category: "crypto" },
   { symbol: "BNB", name: "BNB", color: "#e87ba4", category: "crypto" },
+  { symbol: "ETH", name: "Ethereum", color: "#627eea", category: "crypto" },
+  { symbol: "UNI", name: "Uniswap", color: "#ff007a", category: "crypto" },
+  { symbol: "LINK", name: "Chainlink", color: "#2a5ada", category: "crypto" },
+  { symbol: "SOL", name: "Solana", color: "#9945ff", category: "crypto" },
+  { symbol: "HYPE", name: "Hyperliquid", color: "#00a6a6", category: "crypto" },
+  { symbol: "XRP", name: "XRP", color: "#23292f", category: "crypto" },
   { symbol: "ANTB", name: "Anthropic", color: "#d97757", category: "stock" },
   { symbol: "QNTB", name: "Quantinuum", color: "#6477d8", category: "stock" },
   { symbol: "CRCLB", name: "Circle", color: "#2775ca", category: "stock" },
