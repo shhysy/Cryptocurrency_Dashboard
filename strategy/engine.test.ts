@@ -70,6 +70,12 @@ describe("MACD 与打分", () => {
   it("MACD 数据不足时返回 null", () => {
     expect(macd(flat(20, 100))).toBeNull();
   });
+  it("DIF 和 DEA 都在 0 轴下方但处于金叉状态，仍得 20 分", () => {
+    const value = macd(bottoming());
+    expect(value?.dif).toBeLessThan(0);
+    expect(value?.dea).toBeLessThan(0);
+    expect(value?.bullish).toBe(true);
+  });
   it("底部反弹：加密货币按新规则计分，流通率不再加分", () => {
     const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1 }), ctx());
     expect(s.breakdown).toMatchObject({ macd: 20, rsi: 30, ma: 0, sentiment: 10, trend: 30 });
@@ -96,6 +102,13 @@ describe("MACD 与打分", () => {
     const below = evaluateCoin(coin(bottoming()), ctx());
     expect(above.breakdown.ma).toBe(10);
     expect(below.breakdown.ma).toBe(0);
+  });
+  it("资产自身不足 200 周数据时 MA200 记 0 分，但不因此阻止买入", () => {
+    const shortHistory = bottoming().slice(-100);
+    const s = evaluateCoin(coin(shortHistory), ctx());
+    expect(s.metrics.ma200).toBeNull();
+    expect(s.breakdown.ma).toBe(0);
+    expect(s.action.side).toBe("buy");
   });
   it("评分不受账户余额影响", () => {
     const a = evaluateCoin(coin(bottoming()), ctx());
