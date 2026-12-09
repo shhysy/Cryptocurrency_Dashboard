@@ -1,5 +1,5 @@
 import { strategyConfig, type Profile, type StrategyConfig } from "../strategy.config";
-import { closesWithPrice, rsi, sma } from "./indicators";
+import { closesWithPrice, macd, rsi, sma } from "./indicators";
 import type {
   Action,
   Candle,
@@ -101,51 +101,52 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const profile = cfg.profiles[group];
   const closes = closesWithPrice(input.weekly, price);
   const weeklyRsi = rsi(closes, cfg.rsi.period);
+  const weeklyMacd = macd(closes, cfg.macd.fastPeriod, cfg.macd.slowPeriod, cfg.macd.signalPeriod);
   const ma200 = sma(closes, cfg.ma.weeklyPeriod);
   const items = stableItems(input.weekly, price, cfg);
   const stableCount = items ? items.filter(Boolean).length : null;
 
   const reasons: Reason[] = [];
+  const isCrypto = cfg.cryptoSymbols.includes(input.symbol);
+
+  const macdPts = weeklyMacd?.bullish ? cfg.macd.bullishPoints : 0;
+  if (weeklyMacd) reasons.push({ key: "macd", text: `周线 MACD ${weeklyMacd.bullish ? "金叉" : "死叉"}（+${macdPts}）` });
+
   let rsiPts = 0;
   if (weeklyRsi !== null) {
     const hit = cfg.rsi.tiers.find((t) => weeklyRsi <= t.max);
-    if (hit) { rsiPts = hit.points; reasons.push({ key: "rsi", text: `周线 RSI ${weeklyRsi.toFixed(0)} ≤ ${hit.max}（+${hit.points}）` }); }
+    if (hit) {
+      rsiPts = hit.points;
+      reasons.push({ key: "rsi", text: `周线 RSI ${weeklyRsi.toFixed(0)} ≤ ${hit.max}（+${hit.points}）` });
+    }
   }
-  let maPts = 0;
-  if (ma200 !== null) {
-    const ratio = price / ma200;
-    const hit = cfg.ma.tiers.find((t) => ratio <= t.max);
-    if (hit) { maPts = hit.points; reasons.push({ key: "ma", text: `价格 / 周线 MA200 ${ratio.toFixed(2)} ≤ ${hit.max}（+${hit.points}）` }); }
-  }
-  // 价格位置：RSI 与 MA 高度相关，取较高者 + 较低者 × 折减系数
-  const pricePosition = Math.min(cfg.score.pricePositionCap, Math.max(rsiPts, maPts) + cfg.score.pricePositionDiscount * Math.min(rsiPts, maPts));
+
+  const maPts = ma200 !== null && price > ma200 ? cfg.ma.abovePoints : 0;
+  if (ma200 !== null) reasons.push({ key: "ma", text: `价格${price > ma200 ? "在" : "不在"}周线 MA200 上方（+${maPts}）` });
 
   let sentiment = 0;
   const fg = ctx.fearGreed;
-  if (fg !== null) {
+  if (isCrypto && fg !== null) {
     const hit = cfg.fearGreed.tiers.find((t) => fg <= t.max);
-    if (hit) { sentiment = hit.points; reasons.push({ key: "fg", text: `恐惧贪婪指数 ${fg} ≤ ${hit.max}（+${hit.points}）` }); }
+    if (hit) {
+      sentiment = hit.points;
+      reasons.push({ key: "fg", text: `恐惧贪婪指数 ${fg} < 20（+${hit.points}）` });
+    }
   }
+
   // 企稳评分可独立关闭；关闭时不计入机会指数，但仍保留企稳指标展示。
   const stabilitySignalEnabled = process.env.STABILITY_SIGNAL_ENABLED !== "false" && process.env.STABILITY_SIGNAL_ENABLED !== "0";
   const trend = stabilitySignalEnabled ? (stableCount ?? 0) * cfg.score.trendPerItem : 0;
   if (stabilitySignalEnabled && stableCount) reasons.push({ key: "trend", text: `企稳 ${stableCount} 项（+${trend}）` });
 
-  // 流通率评分：流通率 100% = 10 分，90% = 9 分，以此类推；缺少供应量数据时不加分且不视为 0 分。
+  // 流通率继续展示，但不再参与机会指数评分。
   const circulationRate = input.supplyRatio == null || !Number.isFinite(input.supplyRatio)
     ? null
     : Math.max(0, Math.min(1, input.supplyRatio));
-  const circulation = circulationRate === null
-    ? null
-    : Math.round(circulationRate * cfg.score.circulationMax * 10) / 10;
-  if (circulation !== null) {
-    reasons.push({ key: "circulation", text: `流通率 ${(circulationRate! * 100).toFixed(1)}%（+${circulation}）` });
-  }
 
-  const score = Math.round(Math.min(cfg.scoreMax, pricePosition + sentiment + trend + (circulation ?? 0)));
-  const breakdown: ScoreBreakdown = {
-    pricePosition: Math.round(pricePosition), sentiment, trend, rsi: rsiPts, ma: maPts, circulation,
-  };
+  const scoreMax = isCrypto ? cfg.scoreMax.crypto : cfg.scoreMax.other;
+  const score = Math.round(Math.min(scoreMax, macdPts + rsiPts + maPts + sentiment + trend));
+  const breakdown: ScoreBreakdown = { macd: macdPts, rsi: rsiPts, ma: maPts, sentiment, trend };
 
   const returnPct = input.qty > 0 && input.avgCost !== null ? price / input.avgCost - 1 : null;
   const overheatRsi = weeklyRsi !== null && weeklyRsi > cfg.rsi.overheat;
@@ -159,10 +160,10 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   return {
     symbol: input.symbol, group, kind, tag, score, breakdown, reasons, action,
     metrics: {
-      weeklyRsi, ma200, fearGreed: fg, stableCount,
+      weeklyRsi, macdBullish: weeklyMacd?.bullish ?? null, ma200, fearGreed: fg, stableCount,
       stabilized: stableCount === null ? null : stabilized,
       stableItems: items ?? [false, false, false],
-      btcState: ctx.btcState, returnPct, circulationRate, circulationScore: circulation,
+      btcState: ctx.btcState, returnPct, circulationRate,
     },
   };
 }
