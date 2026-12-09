@@ -108,7 +108,7 @@ export async function fetchFuturesTickers(symbols: string[]): Promise<Record<str
   for (const r of rows) if (wanted.has(r.symbol)) { const price=Number(r.lastPrice), change=Number(r.priceChangePercent); if (!Number.isFinite(price)||price<=0||!Number.isFinite(change)) throw new Error(`Invalid futures ticker ${r.symbol}`); out[r.symbol]={price,change24h:change/100}; }
   for (const s of symbols) if (!out[s]) throw new Error(`Futures symbol unavailable: ${s}`); return out;
 }
-export async function fetchFuturesKlines(pair: string, interval: "1w", limit: number): Promise<Candle[]> {
+export async function fetchFuturesKlines(pair: string, interval: "1w" | "1M", limit: number): Promise<Candle[]> {
   const rows = await getJson<(string | number)[][]>(`${BASE}/fapi/v1/klines?symbol=${pair}&interval=${interval}&limit=${limit}`);
   return rows.map((r) => ({t:Number(r[0]),o:Number(r[1]),h:Number(r[2]),l:Number(r[3]),c:Number(r[4]),v:Number(r[5])}));
 }
