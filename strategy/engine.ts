@@ -114,10 +114,10 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
 
   let rsiPts = 0;
   if (weeklyRsi !== null) {
-    const hit = cfg.rsi.tiers.find((t) => weeklyRsi <= t.max);
+    const hit = cfg.rsi.tiers.find((t) => t.exclusive ? weeklyRsi < t.max : weeklyRsi <= t.max);
     if (hit) {
       rsiPts = hit.points;
-      reasons.push({ key: "rsi", text: `周线 RSI ${weeklyRsi.toFixed(0)} ≤ ${hit.max}（+${hit.points}）` });
+      reasons.push({ key: "rsi", text: `周线 RSI ${weeklyRsi.toFixed(0)} ${hit.exclusive ? "<" : "≤"} ${hit.max}（+${hit.points}）` });
     }
   }
 
