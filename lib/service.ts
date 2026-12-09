@@ -15,6 +15,7 @@ import {
   fetchFuturesTickers,
   fetchYahooQuote,
   fetchYahooWeekly,
+  fetchYahooMonthly,
   hasCredentials,
 } from "./binance";
 import { cached } from "./cache";
@@ -89,6 +90,7 @@ async function buildReal(): Promise<DashboardData> {
     });
 
   const weekly: Record<string, Candle[]> = {};
+  const monthly: Record<string, Candle[]> = {};
   const apiTrades: Trade[] = [];
   const outsideErrors: string[] = [];
 
@@ -97,10 +99,16 @@ async function buildReal(): Promise<DashboardData> {
     outside.map(async (w) => {
       const sym = w.yahoo as string;
       try {
-        weekly[w.symbol] = await cached(`y1w:${sym}`, TTL.klines, () => fetchYahooWeekly(sym)).then(track);
+        const [wk, mo] = await Promise.all([
+          cached(`y1w:${sym}`, TTL.klines, () => fetchYahooWeekly(sym)).then(track),
+          cached(`y1M:${sym}`, TTL.klines, () => fetchYahooMonthly(sym)).then(track),
+        ]);
+        weekly[w.symbol] = wk;
+        monthly[w.symbol] = mo;
         tickers[w.symbol + quote] = await cached(`yq:${sym}`, TTL.ticker, () => fetchYahooQuote(sym)).then(track);
       } catch (e) {
         weekly[w.symbol] ??= [];
+        monthly[w.symbol] ??= [];
         outsideErrors.push(`${w.name}：${e instanceof Error ? e.message.slice(0, 80) : "取数失败"}`);
       }
     }),
@@ -109,18 +117,27 @@ async function buildReal(): Promise<DashboardData> {
   await Promise.all(
     spot.map(async (w) => {
       const pair = (w.marketSymbol ?? w.symbol) + quote;
-      const wk = await cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track);
+      const [wk, mo] = await Promise.all([
+        cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track),
+        cached(`1M:${pair}`, TTL.klines, () => fetchKlines(pair, "1M", 120)).then(track),
+      ]);
       const tr = account && !w.signalOnly
         ? await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track)
         : [];
       weekly[w.symbol] = wk;
+      monthly[w.symbol] = mo;
       apiTrades.push(...tr);
     }),
   );
 
   await Promise.all(futures.map(async (w) => {
     const market=w.marketSymbol ?? w.symbol;
-    weekly[w.symbol]=await cached(`futures:1w:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1w", 400)).then(track);
+    const [wk, mo] = await Promise.all([
+      cached(`futures:1w:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1w", 400)).then(track),
+      cached(`futures:1M:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1M", 120)).then(track),
+    ]);
+    weekly[w.symbol] = wk;
+    monthly[w.symbol] = mo;
   }));
 
   const manual = normalizeManual(manualJson as ManualRow[]).trades;
@@ -142,6 +159,7 @@ async function buildReal(): Promise<DashboardData> {
   const raw: RawData = {
     tickers: Object.fromEntries(watchlist.map((w) => [w.symbol, tickers[w.symbol + quote]]).filter(([, v]) => v)),
     weekly,
+    monthly,
     fearGreed,
     accountKnown: account,
     trades,
