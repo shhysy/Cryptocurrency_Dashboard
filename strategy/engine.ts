@@ -137,7 +137,7 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
     : Math.max(0, Math.min(1, input.supplyRatio));
   const circulation = circulationRate === null
     ? null
-    : Math.round(circulationRate * cfg.score.circulationMax);
+    : Math.round(circulationRate * cfg.score.circulationMax * 10) / 10;
   if (circulation !== null) {
     reasons.push({ key: "circulation", text: `流通率 ${(circulationRate! * 100).toFixed(1)}%（+${circulation}）` });
   }
