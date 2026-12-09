@@ -101,8 +101,6 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const profile = cfg.profiles[group];
   const closes = closesWithPrice(input.weekly, price);
   const weeklyRsi = rsi(closes, cfg.rsi.period);
-  const monthlyCloses = closesWithPrice(input.monthly ?? [], price);
-  const monthlyRsi = rsi(monthlyCloses, cfg.rsi.period);
   const weeklyMacd = macd(closes, cfg.macd.fastPeriod, cfg.macd.slowPeriod, cfg.macd.signalPeriod);
   const ma200 = sma(closes, cfg.ma.weeklyPeriod);
   const items = stableItems(input.weekly, price, cfg);
@@ -115,11 +113,11 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   if (weeklyMacd) reasons.push({ key: "macd", text: `周线 MACD ${weeklyMacd.bullish ? "金叉" : "死叉"}（+${macdPts}）` });
 
   let rsiPts = 0;
-  if (monthlyRsi !== null) {
-    const hit = cfg.rsi.tiers.find((t) => t.exclusive ? monthlyRsi < t.max : monthlyRsi <= t.max);
+  if (weeklyRsi !== null) {
+    const hit = cfg.rsi.tiers.find((t) => t.exclusive ? weeklyRsi < t.max : weeklyRsi <= t.max);
     if (hit) {
       rsiPts = hit.points;
-      reasons.push({ key: "rsi", text: `月线 RSI ${monthlyRsi.toFixed(0)} ${hit.exclusive ? "<" : "≤"} ${hit.max}（+${hit.points}）` });
+      reasons.push({ key: "rsi", text: `月线 RSI ${weeklyRsi.toFixed(0)} ${hit.exclusive ? "<" : "≤"} ${hit.max}（+${hit.points}）` });
     }
   }
 
@@ -156,7 +154,7 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const overheat = overheatRsi || overheatFg;
   const stabilized = stableCount !== null && stableCount >= profile.stabilizeMin;
 
-  const action = planAction({ input, ctx, cfg, profile, group, score, stableCount, stabilized, overheat, overheatRsi, overheatFg, weeklyRsi, monthlyRsi, returnPct });
+  const action = planAction({ input, ctx, cfg, profile, group, score, stableCount, stabilized, overheat, overheatRsi, overheatFg, weeklyRsi, monthlyRsi: weeklyRsi, returnPct });
   const { kind, tag } = classify(action, score, profile);
 
   return {
@@ -260,8 +258,7 @@ function planBuy(c: Ctx): Action {
   const acc = ctx.account;
 
   const minWeeklyCandles = cfg.macd.slowPeriod + cfg.macd.signalPeriod - 1;
-  const minMonthlyCandles = cfg.rsi.period + 1;
-  if (input.weekly.length < minWeeklyCandles || (input.monthly?.length ?? 0) < minMonthlyCandles || c.monthlyRsi === null) blocked.push(`指标数据不足：周线至少 ${minWeeklyCandles} 根（MACD），月线至少 ${minMonthlyCandles} 根（RSI）；MA200 缺失仅不加该项分数`);
+  if (input.weekly.length < Math.max(minWeeklyCandles, cfg.rsi.period + 1)) blocked.push(`指标数据不足：周线至少 ${Math.max(minWeeklyCandles, cfg.rsi.period + 1)} 根（MACD/RSI）；MA200 缺失仅不加该项分数`);
   if (ctx.btcState === null) blocked.push("BTC 市场状态无法判断");
   const minScore = cfg.cryptoSymbols.includes(input.symbol)
     ? cfg.scoreThresholds.crypto
