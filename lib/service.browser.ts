@@ -16,6 +16,8 @@ import {
   fetchFearGreed,
   fetchKlines,
   fetchTickers,
+  fetchFuturesKlines,
+  fetchFuturesTickers,
   hasCredentials,
 } from "./binance.browser";
 import { buildDashboard, STABLES, type RawData } from "./dashboard";
@@ -75,7 +77,8 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   if (!hasCredentials()) throw new Error("浏览器端未配置币安 Key");
 
   // 浏览器端不支持 Yahoo（CORS+地区），这里只处理币安现货品种
-  const spot = watchlist.filter((w) => !w.yahoo);
+  const spot = watchlist.filter((w) => !w.yahoo && w.marketType !== "futures");
+  const futures = watchlist.filter((w) => w.marketType === "futures");
   const skippedOutside = watchlist.filter((w) => w.yahoo);
   const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
   const pairs = spot.map((w) => (w.marketSymbol ?? w.symbol) + quote);
@@ -92,6 +95,11 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
     cached("tickers", TTL.ticker, () => fetchTickers(pairs)).then(track),
     cached("balances", TTL.account, fetchBalances).then(track),
   ]);
+
+  if (futures.length) {
+    const ft = await cached("futures:tickers", TTL.ticker, () => fetchFuturesTickers(futures.map((w) => w.marketSymbol ?? w.symbol))).then(track);
+    for (const w of futures) { const market=w.marketSymbol ?? w.symbol; if(ft[market]) tickers[w.symbol + quote]=ft[market]; }
+  }
 
   for (const w of spot) {
     const marketPair = (w.marketSymbol ?? w.symbol) + quote;
@@ -126,6 +134,11 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
       apiTrades.push(...tr);
     }),
   );
+
+  await Promise.all(futures.map(async (w) => {
+    const market=w.marketSymbol ?? w.symbol;
+    weekly[w.symbol]=await cached(`futures:1w:${market}`, TTL.klines, () => fetchFuturesKlines(market, "1w", 400)).then(track);
+  }));
 
   const manual = normalizeManual(manualJson as ManualRow[]).trades;
   const merged = mergeTrades(apiTrades, manual);
