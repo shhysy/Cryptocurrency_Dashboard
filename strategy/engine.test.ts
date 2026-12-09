@@ -124,8 +124,8 @@ describe("头仓", () => {
     expect(s.action.blocked.join()).toContain("禁止新增");
   });
   it("分数够但未企稳 -> 暂缓", () => {
-    const s = evaluateCoin(coin(falling()), ctx());
-    expect(s.score).toBe(75);
+    const s = evaluateCoin(coin(falling(), { supplyRatio: 1 }), ctx());
+    expect(s.score).toBe(85);
     expect(s.tag).toBe("暂缓");
     expect(s.action.blocked.join()).toContain("未企稳");
   });
