@@ -36,11 +36,31 @@ async function doFetch(url: string, init: RequestInit): Promise<Response> {
   return (await undici.fetch(url, { ...(init as object), dispatcher: g.__proxyAgent } as never)) as unknown as Response;
 }
 
+/** 只打印主机、路径和非敏感查询参数；签名、时间戳及请求头中的 API Key 永不打印。 */
+function describeBinanceUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    for (const key of ["signature", "timestamp"]) if (u.searchParams.has(key)) u.searchParams.set(key, "[REDACTED]");
+    return `${u.host}${u.pathname}${u.search}`;
+  } catch {
+    return raw.split("?")[0];
+  }
+}
+
 async function getJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
-  const res = await doFetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  const endpoint = describeBinanceUrl(url);
+  let res: Response;
+  try {
+    res = await doFetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.error(`[binance][NETWORK_ERROR] GET ${endpoint} error=${message}`);
+    throw new Error(`Binance network error: ${endpoint}: ${message}`);
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`Binance ${res.status}: ${body.slice(0, 160)}`);
+    console.error(`[binance][HTTP_ERROR] GET ${endpoint} status=${res.status} statusText=${res.statusText} body=${body.slice(0, 500)}`);
+    throw new Error(`Binance ${res.status} ${endpoint}: ${body.slice(0, 160)}`);
   }
   return res.json() as Promise<T>;
 }
@@ -52,6 +72,8 @@ async function publicGet<T>(path: string): Promise<T> {
       return await getJson<T>(base + path);
     } catch (e) {
       lastErr = e;
+      const host = (() => { try { return new URL(base).host; } catch { return base; } })();
+      console.warn(`[binance][PUBLIC_FALLBACK] host=${host} path=${path} error=${e instanceof Error ? e.message : String(e)}`);
     }
   }
   throw lastErr;
