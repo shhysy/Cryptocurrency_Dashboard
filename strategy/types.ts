@@ -40,6 +40,7 @@ export interface CoinInput {
   marketValue: number;
   buys: Trade[]; // 起算日之后的买入（含合成的期初买入），任意顺序
   signalOnly?: boolean; // 仅用于行情信号：不读取账户/成交，不给持仓金额建议
+  supplyRatio?: number | null; // 流通量 / 总量，0-1；缺失时不加流通率分
 }
 
 /** 账户层数据。只用来给「补仓 / 头仓 / 卖出」建议设上限，不影响评分。 */
@@ -66,6 +67,7 @@ export interface ScoreBreakdown {
   trend: number; // 企稳项数 × 5，≤ 15
   rsi: number; // 周线 RSI 单项得分（折减前）
   ma: number; // 周线 MA200 单项得分（折减前）
+  circulation: number | null; // 流通率得分，最高 10；数据缺失为 null
 }
 
 export type ActionKind = "head" | "add" | "reserve" | "takeProfit" | "indicatorProfit" | "trailStop" | "baseReduce" | "none";
@@ -101,6 +103,8 @@ export interface CoinSignal {
     stableItems: boolean[]; // 三个企稳条件各自是否满足
     btcState: MarketState | null;
     returnPct: number | null; // 相对平均成本
+    circulationRate: number | null; // 流通率 0-1
+    circulationScore: number | null; // 流通率评分 0-10
   };
 }
 
