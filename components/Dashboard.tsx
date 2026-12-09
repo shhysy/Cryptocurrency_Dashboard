@@ -28,14 +28,14 @@ const ASSET_CATEGORIES: { id: AssetCategory; label: string; description: string 
   { id: "metal", label: "金属", description: "黄金及贵金属" },
 ];
 const TABS: [Tab, string][] = [
-  ["trades", "买入记录"],
   ["balance", "账户余额"],
+  ["trades", "买入记录"],
 ];
 
 export default function Dashboard({ initial }: { initial: DashboardData }) {
   const [data, setData] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("trades");
+  const [tab, setTab] = useState<Tab>("balance");
   const [assetCategory, setAssetCategory] = useState<AssetCategory>("crypto");
   const fit = useFit();
   const scenario = data.source === "mock" ? data.scenario : undefined;
@@ -109,7 +109,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   }, []);
 
   const stale = data.stale || err;
-  const symbols = data.coins.map((c) => c.symbol);
   const visibleCoins = data.coins.filter((coin) => coin.category === assetCategory);
   const categoryTabs = (
     <div className="glass flex shrink-0 flex-wrap items-center gap-2 p-2" role="tablist" aria-label="资产分类">
@@ -215,7 +214,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
           ))}
         </div>
         <div className="h-0 min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 text-[11px]">
-          {tab === "trades" && <Timeline trades={data.trades} symbols={symbols} bare />}
+          {tab === "trades" && <Timeline trades={data.trades} bare />}
           {tab === "balance" && <Balances data={data} bare />}
         </div>
       </div>
@@ -281,7 +280,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         </div>
       </section>
 
-      <Timeline trades={data.trades} symbols={symbols} />
+      <Timeline trades={data.trades} />
       <StrategyInfo />
       {notes}
       <div className="pt-6">{footer}</div>
