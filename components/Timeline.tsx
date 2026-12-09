@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { POS_COLOR, POS_LABEL } from "./CoinCard";
 import type { TradeRow } from "@/lib/types";
 import { date, pct, price, qty, tone, usd } from "@/lib/format";
 
 /** bare = 嵌在侧边面板里（窄栏）：不带外框，且固定使用窄屏排版。 */
-export default function Timeline({ trades, symbols, bare = false }: { trades: TradeRow[]; symbols: string[]; bare?: boolean }) {
-  const [filter, setFilter] = useState<string>("ALL");
-  const rows = filter === "ALL" ? trades : trades.filter((t) => t.symbol === filter);
+export default function Timeline({ trades, bare = false }: { trades: TradeRow[]; bare?: boolean }) {
   const w = (c: string) => (bare ? "" : c); // 宽屏专用类，窄栏里不用
 
   return (
@@ -20,26 +17,12 @@ export default function Timeline({ trades, symbols, bare = false }: { trades: Tr
      颜色表示买入时价格在近 52 周区间的位置：<span className="text-up">低位</span> ≤ 33%，<span className="text-warn">高位</span> ≥ 66%
    </p>
  </div>
-        <div className="flex flex-wrap gap-1.5" role="tablist">
-   {["ALL", ...symbols].map((s) => (
-     <button
-       key={s}
-role="tab"
-aria-selected={filter === s}
-       onClick={() => setFilter(s)}
-       className={`rounded-full border px-3 py-1 text-xs transition ${
-  filter === s ? "border-gold/60 bg-gold/10 text-gold" : "border-line text-mute hover:text-fg"
-       }`}
-     >
-{s === "ALL" ? "全部" : s}
-     </button>
-   ))}
-        </div>
+
       </div>
 
       <ol className={bare ? "mt-3 space-y-1.5" : "mt-6 space-y-2"}>
-        {rows.length === 0 && <li className="py-8 text-center text-sm text-mute">暂无买入记录</li>}
-        {rows.map((t) => (
+        {trades.length === 0 && <li className="py-8 text-center text-sm text-mute">暂无买入记录</li>}
+        {trades.map((t) => (
    <li
      key={t.id}
             className={`grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-soft transition hover:bg-soft-2 ${
