@@ -219,9 +219,9 @@ export function indicatorItems(sig: CoinSignal, price: number) {
 
   items.push({
     label: "周线 MACD",
-    value: m.macdBullish === null ? "数据不足" : `${m.macdBullish ? "金叉" : "死叉"} · ${b.macd}分`,
+    value: m.macdStatus === null ? "数据不足" : `${m.macdStatus === "golden" ? "金叉" : m.macdStatus === "death" ? "死叉" : "中性"} · ${b.macd}分`,
     hit: b.macd > 0,
-    hint: "DIF > DEA（金叉）得 20 分；DIF ≤ DEA（死叉/非金叉）得 0 分",
+    hint: "金叉（DIF > DEA）得 20 分；未发生死叉且非金叉得 10 分；本期发生死叉得 0 分",
   });
   items.push({
     label: "月线 RSI",
