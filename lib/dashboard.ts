@@ -13,6 +13,7 @@ export const STABLES = ["USDT", "USDC", "FDUSD", "BUSD"];
 export interface RawData {
   tickers: Record<string, { price: number; change24h: number }>; // key = 基础币
   weekly: Record<string, Candle[]>;
+  monthly?: Record<string, Candle[]>;
   fearGreed?: number | null; // 恐惧贪婪指数，取不到为 null
   accountKnown?: boolean; // 是否读取了账户余额与成交（决定能否给出买入金额建议）
   trades: Trade[];
@@ -85,6 +86,7 @@ export function buildDashboard(
   // ---- 2. 信号与卡片 ----
   const coins: CoinCard[] = base.map(({ w, trades, cost, price, qty, marketValue }) => {
     const weekly = raw.weekly[w.symbol] ?? [];
+    const monthly = raw.monthly?.[w.symbol] ?? [];
     const avgCost = qty > 0 ? cost.avgCost : null;
     const supply = raw.supply?.[w.symbol];
     const supplyRatio =
@@ -93,7 +95,7 @@ export function buildDashboard(
         : null;
     const signal = evaluateCoin(
       {
-        symbol: w.symbol, price, weekly, qty, avgCost, invested: cost.invested, marketValue, buys: trades,
+        symbol: w.symbol, price, weekly, monthly, qty, avgCost, invested: cost.invested, marketValue, buys: trades,
         signalOnly: Boolean(w.yahoo || w.signalOnly),
         supplyRatio,
       },
