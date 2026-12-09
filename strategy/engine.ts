@@ -109,8 +109,15 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const reasons: Reason[] = [];
   const isCrypto = cfg.cryptoSymbols.includes(input.symbol);
 
-  const macdPts = weeklyMacd?.bullish ? cfg.macd.bullishPoints : 0;
-  if (weeklyMacd) reasons.push({ key: "macd", text: `周线 MACD ${weeklyMacd.bullish ? "金叉" : "死叉"}（+${macdPts}）` });
+  const macdPts = weeklyMacd
+    ? weeklyMacd.status === "golden" ? cfg.macd.bullishPoints
+      : weeklyMacd.status === "death" ? cfg.macd.deathCrossPoints
+        : cfg.macd.neutralPoints
+    : 0;
+  if (weeklyMacd) {
+    const macdLabel = weeklyMacd.status === "golden" ? "金叉" : weeklyMacd.status === "death" ? "死叉" : "中性（未发生死叉）";
+    reasons.push({ key: "macd", text: `周线 MACD ${macdLabel}（+${macdPts}）` });
+  }
 
   let rsiPts = 0;
   if (weeklyRsi !== null) {
@@ -160,7 +167,7 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   return {
     symbol: input.symbol, group, kind, tag, score, breakdown, reasons, action,
     metrics: {
-      weeklyRsi, monthlyRsi: weeklyRsi, macdBullish: weeklyMacd?.bullish ?? null, ma200, fearGreed: fg, stableCount,
+      weeklyRsi, monthlyRsi: weeklyRsi, macdBullish: weeklyMacd?.bullish ?? null, macdStatus: weeklyMacd?.status ?? null, ma200, fearGreed: fg, stableCount,
       stabilized: stableCount === null ? null : stabilized,
       stableItems: items ?? [false, false, false],
       btcState: ctx.btcState, returnPct, circulationRate,
