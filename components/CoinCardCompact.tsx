@@ -136,7 +136,14 @@ export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supp
               title={`${it.label} ${it.hint}`}
               className={`num whitespace-nowrap ${it.hit ? "font-semibold text-up" : "text-sub"}`}
             >
-              <span className="text-mute">{shorten(it.label)}</span> {it.value}
+              <span className="text-mute">{shorten(it.label)}</span>{" "}
+              {it.label === "周线 MACD" && (it.value.startsWith("金叉") || it.value.startsWith("死叉")) ? (
+                <strong className={it.value.startsWith("金叉") ? "font-extrabold text-up" : "font-extrabold text-down"}>
+                  {it.value}
+                </strong>
+              ) : (
+                <span className={it.hit ? "font-semibold text-up" : "text-sub"}>{it.value}</span>
+              )}
               {it.hit && "✓"}
             </span>
           ))}
