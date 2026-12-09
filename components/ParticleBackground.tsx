@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 type Particle = { x: number; y: number; vx: number; vy: number; radius: number };
+type Meteor = { x: number; y: number; speed: number; length: number; life: number; maxLife: number };
 
 export default function ParticleBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -18,6 +19,8 @@ export default function ParticleBackground() {
     let height = 0;
     let frame = 0;
     let particles: Particle[] = [];
+    let meteors: Meteor[] = [];
+    let nextMeteorAt = 1800 + Math.random() * 2200;
     const pointer = { x: -1000, y: -1000 };
 
     const resize = () => {
@@ -48,11 +51,24 @@ export default function ParticleBackground() {
       pointer.y = -1000;
     };
 
-    const draw = () => {
+    const draw = (now = 0) => {
       context.clearRect(0, 0, width, height);
       const light = document.documentElement.dataset.theme === "light";
       const dotColor = light ? "rgba(42, 105, 180, 0.72)" : "rgba(151, 198, 255, 0.88)";
       const lineColor = light ? "rgba(48, 112, 190, " : "rgba(125, 181, 255, ";
+
+      // 偶尔划过一颗流星，保持低频、轻量，不遮挡主体内容
+      if (!reduceMotion.matches && now >= nextMeteorAt) {
+        meteors.push({
+          x: width * (0.42 + Math.random() * 0.68),
+          y: height * (Math.random() * 0.34 - 0.04),
+          speed: 7 + Math.random() * 4,
+          length: 90 + Math.random() * 95,
+          life: 0,
+          maxLife: 34 + Math.random() * 18,
+        });
+        nextMeteorAt = now + 5200 + Math.random() * 6200;
+      }
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -92,6 +108,31 @@ export default function ParticleBackground() {
           }
         }
       }
+      meteors = meteors.filter((meteor) => {
+        meteor.life += 1;
+        meteor.x -= meteor.speed * 0.78;
+        meteor.y += meteor.speed * 0.62;
+        const progress = meteor.life / meteor.maxLife;
+        const fade = Math.min(1, progress * 5, (1 - progress) * 4);
+        const tailX = meteor.x + meteor.length * 0.78;
+        const tailY = meteor.y - meteor.length * 0.62;
+        const gradient = context.createLinearGradient(tailX, tailY, meteor.x, meteor.y);
+        gradient.addColorStop(0, "rgba(125, 181, 255, 0)");
+        gradient.addColorStop(0.72, light ? "rgba(83, 145, 218, " + 0.18 * fade + ")" : "rgba(125, 181, 255, " + 0.42 * fade + ")");
+        gradient.addColorStop(1, light ? "rgba(255, 255, 255, " + 0.9 * fade + ")" : "rgba(235, 246, 255, " + fade + ")");
+        context.beginPath();
+        context.moveTo(tailX, tailY);
+        context.lineTo(meteor.x, meteor.y);
+        context.strokeStyle = gradient;
+        context.lineWidth = light ? 1.5 : 2;
+        context.lineCap = "round";
+        context.shadowBlur = light ? 8 : 14;
+        context.shadowColor = light ? "rgba(83, 145, 218, 0.45)" : "rgba(145, 198, 255, 0.8)";
+        context.stroke();
+        context.shadowBlur = 0;
+        return meteor.life < meteor.maxLife && meteor.x > -meteor.length && meteor.y < height + meteor.length;
+      });
+
       if (!reduceMotion.matches) frame = window.requestAnimationFrame(draw);
     };
 
