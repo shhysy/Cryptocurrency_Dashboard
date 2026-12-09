@@ -38,7 +38,7 @@ export const strategyConfig = {
     period: 14,
     // 周线 RSI ≤ max 得 points 分，从严到宽匹配，命中第一档即停
     tiers: [
-      { max: 30, points: 30 },
+      { max: 30, points: 30, exclusive: true },
       { max: 40, points: 20 },
       { max: 50, points: 10 },
     ],
