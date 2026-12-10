@@ -138,6 +138,11 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       <span className="ml-auto hidden text-[11px] text-mute sm:block">
         {ASSET_CATEGORIES.find((item) => item.id === assetCategory)?.description} · 当前显示 {visibleCoins.length} 项
       </span>
+      <span className="flex shrink-0 items-center gap-2 text-[10px] text-mute">
+        <i className={`inline-block h-1.5 w-1.5 rounded-full ${stale ? "bg-warn" : "bg-up"}`} />
+        <span className="num">更新于 {dateTime(data.updatedAt)}</span>
+        {data.source === "mock" && <span className="rounded border border-gold/40 px-1 text-gold">示例</span>}
+      </span>
     </div>
   );
 
@@ -217,7 +222,6 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       <>
       <ParticleBackground />
       <main className="relative z-10 mx-auto flex h-dvh w-full max-w-[1800px] flex-col gap-1.5 overflow-hidden px-4 py-2 lg:px-6">
-        {header}
         {banner}
         <Hero data={data} fitAside={fitAside} />
         <SummaryStrip data={data} />
