@@ -78,34 +78,34 @@ describe("企稳三项", () => {
 });
 
 describe("MACD 与打分", () => {
-  it("MACD 使用 12/26/9，上涨动能时 DIF 高于 DEA", () => {
+  it("MACD 使用 12/26/9，金叉持续时 DIF 高于 DEA", () => {
     const value = macd([...flat(60, 100), ...ramp(100, 150, 20)]);
     expect(value?.bullish).toBe(true);
-    expect(value?.status).toBe("golden");
+    expect(value?.status).toBe("bullish");
     expect(value?.dif).toBeGreaterThan(value?.dea ?? Infinity);
   });
   it("MACD 数据不足时返回 null", () => {
     expect(macd(flat(20, 100))).toBeNull();
   });
-  it("DIF 已低于 DEA 但本期没有新发生死叉，归为中性", () => {
+  it("死叉持续一段时间，仍计为死叉状态", () => {
     const closes = [...flat(60, 100), ...ramp(100, 120, 20), ...ramp(120, 80, 15)];
-    expect(macd(closes)?.status).toBe("neutral");
+    expect(macd(closes)?.status).toBe("death");
   });
-  it("本期 DIF 从 DEA 上方下穿到下方，识别为死叉", () => {
+  it("本期 DIF 从 DEA 上方向下穿越，识别为死叉", () => {
     const closes = [...flat(60, 100), ...ramp(100, 120, 20), 100, 80];
     expect(macd(closes)?.status).toBe("death");
   });
-  it("DIF 和 DEA 都在 0 轴下方但处于金叉状态，仍得 20 分", () => {
+  it("DIF 和 DEA 都在 0 轴下方且处于金叉状态", () => {
     const value = macd(bottoming());
     expect(value?.dif).toBeLessThan(0);
     expect(value?.dea).toBeLessThan(0);
     expect(value?.bullish).toBe(true);
-    expect(value?.status).toBe("golden");
+    expect(value?.status).toBe("bullish");
   });
   it("底部反弹：加密货币按新规则计分，流通率不再加分", () => {
     const s = evaluateCoin(coin(bottoming(), { supplyRatio: 1 }), ctx());
-    expect(s.breakdown).toMatchObject({ macd: 20, rsi: 30, ma: 0, sentiment: 10, trend: 30 });
-    expect(s.score).toBe(90);
+    expect(s.breakdown).toMatchObject({ macd: 10, rsi: 30, ma: 0, sentiment: 10, trend: 30 });
+    expect(s.score).toBe(80);
     expect(s.metrics.circulationRate).toBe(1);
   });
   it("恐惧贪婪恰好 20 不得分，低于 20 得 10 分", () => {
