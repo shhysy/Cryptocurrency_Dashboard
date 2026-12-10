@@ -219,9 +219,9 @@ export function indicatorItems(sig: CoinSignal, price: number) {
 
   items.push({
     label: "周线 MACD",
-    value: m.macdStatus === null ? "数据不足" : `${m.macdStatus === "golden" ? "新金叉" : m.macdStatus === "bullish" ? "持续金叉" : "死叉"} · ${b.macd}分`,
+    value: m.macdStatus === null ? "数据不足" : `${m.macdStatus === "nearGolden" ? "即将金叉" : m.macdStatus === "approaching" ? "正在靠近" : m.macdStatus === "golden" ? "刚刚金叉" : m.macdStatus === "bullish" ? "持续金叉" : "死叉"} · ${b.macd}分`,
     hit: b.macd > 0,
-    hint: "本周刚发生金叉得 20 分；金叉持续（DIF > DEA）得 10 分；死叉或持续死叉（DIF ≤ DEA）得 0 分",
+    hint: "即将金叉：DIF低于DEA、连续两周收敛且距离≤价格的0.1%，20分；正在靠近：连续两周收敛，15分；刚金叉15分；持续金叉10分；死叉0分",
   });
   items.push({
     label: "月线 RSI",
