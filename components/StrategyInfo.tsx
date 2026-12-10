@@ -13,7 +13,7 @@ export default function StrategyInfo({ bare = false }: { bare?: boolean }) {
       tone: "text-up",
       items: [
         `周线 MACD：即将金叉（DIF≤DEA、连续两周收敛且距离≤价格的0.1%）得 ${c.macd.nearGoldenPoints} 分；正在靠近金叉（连续两周收敛）得 ${c.macd.approachingPoints} 分；刚发生金叉得 ${c.macd.bullishPoints} 分；金叉持续得 ${c.macd.continuedBullishPoints} 分；死叉得 ${c.macd.deathCrossPoints} 分`,
-        `月线 RSI：≤ 30 得 30 分；30–35 得 25 分；35–40 得 20 分；40–45 得 15 分；45–50 得 10 分；50–55 得 5 分；≥ 55 得 0 分`,
+        `月线 RSI：≤30 得 30 分；30<RSI<35 得 25 分；35≤RSI<40 得 20 分；40≤RSI<45 得 15 分；45≤RSI<50 得 10 分；50≤RSI<55 得 5 分；≥55 得 0 分`,
         `周线 MA${c.ma.weeklyPeriod}：价格在 MA200 上方得 ${c.ma.abovePoints} 分，下方得 0 分；MA200 同时保留 BTC 牛熊判断用途`,
         `企稳（最高 30）：每满足 1 项得 ${c.score.trendPerItem} 分；①本周收盘价 > 上周收盘价 ②周线 RSI < ${c.rsi.stabilizeBelow} 且较上周回升 ③近 4 周最低价 ≥ 前 6 周最低价`,
         "恐惧贪婪：仅加密货币计分，指数 < 20 得 10 分；股票与黄金不计此项",
