@@ -111,11 +111,11 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
 
   const macdPts = weeklyMacd
     ? weeklyMacd.status === "golden" ? cfg.macd.bullishPoints
-      : weeklyMacd.status === "death" ? cfg.macd.deathCrossPoints
-        : cfg.macd.neutralPoints
+      : weeklyMacd.status === "bullish" ? cfg.macd.continuedBullishPoints
+        : cfg.macd.deathCrossPoints
     : 0;
   if (weeklyMacd) {
-    const macdLabel = weeklyMacd.status === "golden" ? "金叉" : weeklyMacd.status === "death" ? "死叉" : "中性（未发生死叉）";
+    const macdLabel = weeklyMacd.status === "golden" ? "本周刚发生金叉" : weeklyMacd.status === "bullish" ? "金叉持续" : "死叉/持续死叉";
     reasons.push({ key: "macd", text: `周线 MACD ${macdLabel}（+${macdPts}）` });
   }
 
