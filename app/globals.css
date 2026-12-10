@@ -175,6 +175,41 @@ body {
   opacity: 1;
   animation: border-beam-spin 3.2s linear infinite;
 }
+/* 每个资产分类排名第一的卡片：常驻流动光环，悬停时增强 */
+.top-rank-card {
+  border-color: rgba(132, 195, 255, 0.52);
+  box-shadow: 0 0 0 1px rgba(110, 168, 255, 0.12), 0 0 24px -8px rgba(90, 165, 255, 0.32), var(--glass-shadow);
+}
+.top-rank-card::after {
+  opacity: 0.92;
+  animation: border-beam-spin 5.5s linear infinite, top-rank-pulse 3.6s ease-in-out infinite;
+}
+.top-rank-card:hover::after {
+  opacity: 1;
+  animation-duration: 2.2s, 2.4s;
+}
+.top-rank-label {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(132, 195, 255, 0.42);
+  border-radius: 999px;
+  padding: 1px 6px;
+  color: var(--c-gold);
+  background: rgba(110, 168, 255, 0.1);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 0 12px rgba(110, 168, 255, 0.38);
+}
+@keyframes top-rank-pulse {
+  0%, 100% { filter: drop-shadow(0 0 1px rgba(110, 168, 255, 0.18)); }
+  50% { filter: drop-shadow(0 0 5px rgba(132, 195, 255, 0.48)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-rank-card::after { animation: none; opacity: 0.85; }
+}
+
 @property --border-angle {
   syntax: "<angle>";
   inherits: false;
