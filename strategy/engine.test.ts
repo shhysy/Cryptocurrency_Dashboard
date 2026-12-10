@@ -84,6 +84,13 @@ describe("MACD 与打分", () => {
     expect(value?.status).toBe("bullish");
     expect(value?.dif).toBeGreaterThan(value?.dea ?? Infinity);
   });
+  it("本周 DIF 向上穿越 DEA，识别为新金叉并得 20 分", () => {
+    const closes = [...flat(60, 100), ...ramp(100, 120, 20), ...ramp(120, 70, 5), 180];
+    const value = macd(closes);
+    expect(value?.status).toBe("golden");
+    const signal = evaluateCoin(coin(closes), ctx());
+    expect(signal.breakdown.macd).toBe(20);
+  });
   it("MACD 数据不足时返回 null", () => {
     expect(macd(flat(20, 100))).toBeNull();
   });
