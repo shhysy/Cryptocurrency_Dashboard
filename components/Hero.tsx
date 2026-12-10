@@ -146,7 +146,7 @@ function ScoreStrategyButton() {
   const [open, setOpen] = useState(false);
   const rows = [
     { name: "月线 RSI（14）", period: "月K", rule: "RSI < 30：30分；30–40：20分；40–50：10分；> 50：0分", max: 30 },
-    { name: "周线 MACD（12,26,9）", period: "周K", rule: "本周刚发生金叉：20分；金叉持续（DIF > DEA）：10分；死叉或持续死叉（DIF ≤ DEA）：0分", max: 20 },
+    { name: "周线 MACD（12,26,9）", period: "周K", rule: "即将金叉：DIF ≤ DEA、连续两周收敛且两线距离不超过价格的0.1%：20分；正在靠近金叉：连续两周收敛但距离仍较远：15分；本周刚发生金叉：15分；金叉持续（DIF > DEA）：10分；死叉或持续死叉：0分", max: 20 },
     { name: "MA200", period: "当前代码为周K MA200", rule: "价格高于 MA200：10分；价格低于或等于 MA200：0分", max: 10 },
     { name: "企稳条件", period: "周K", rule: "每满足一项得10分，最高30分：①本周收盘价 > 上周收盘价；②周线 RSI < 50 且较上周回升；③近4周最低价 ≥ 前6周最低价", max: 30 },
     { name: "恐惧贪婪指数", period: "加密资产", rule: "指数 < 20：额外10分；≥ 20：0分。股票和黄金不计此项", max: 10 },
