@@ -175,39 +175,64 @@ body {
   opacity: 1;
   animation: border-beam-spin 3.2s linear infinite;
 }
-/* 每个资产分类排名第一的卡片：常驻流动光环，悬停时增强 */
+/* 每个资产分类排名第一的卡片：强化常驻高亮与流动光环 */
 .top-rank-card {
-  border-color: rgba(132, 195, 255, 0.52);
-  box-shadow: 0 0 0 1px rgba(110, 168, 255, 0.12), 0 0 24px -8px rgba(90, 165, 255, 0.32), var(--glass-shadow);
+  border: 2px solid rgba(82, 177, 255, 0.95) !important;
+  background: linear-gradient(145deg, rgba(24, 75, 128, 0.42), rgba(12, 34, 61, 0.94) 48%, rgba(20, 58, 96, 0.72)) !important;
+  box-shadow:
+    0 0 0 2px rgba(82, 177, 255, 0.2),
+    0 0 22px rgba(45, 145, 255, 0.42),
+    0 0 54px rgba(45, 145, 255, 0.28),
+    inset 0 0 28px rgba(45, 145, 255, 0.12),
+    var(--glass-shadow) !important;
 }
 .top-rank-card::after {
-  opacity: 0.92;
-  animation: border-beam-spin 5.5s linear infinite, top-rank-pulse 3.6s ease-in-out infinite;
+  inset: -1px;
+  padding: 3px;
+  background: conic-gradient(from var(--border-angle, 0deg), transparent 0deg, transparent 220deg, rgba(75, 170, 255, 0.2) 250deg, #36a5ff 290deg, #e4f6ff 310deg, #55c8ff 326deg, transparent 350deg);
+  opacity: 1;
+  filter: drop-shadow(0 0 5px rgba(65, 170, 255, 0.9));
+  animation: border-beam-spin 3.2s linear infinite, top-rank-pulse 2.2s ease-in-out infinite;
+}
+.top-rank-card:hover {
+  border-color: #b5e5ff !important;
+  box-shadow: 0 0 0 3px rgba(82, 177, 255, 0.24), 0 0 32px rgba(45, 145, 255, 0.58), 0 0 72px rgba(45, 145, 255, 0.34), inset 0 0 34px rgba(45, 145, 255, 0.16), var(--glass-shadow) !important;
 }
 .top-rank-card:hover::after {
   opacity: 1;
-  animation-duration: 2.2s, 2.4s;
+  animation-duration: 1.7s, 1.6s;
 }
 .top-rank-label {
   display: inline-flex;
   align-items: center;
-  border: 1px solid rgba(132, 195, 255, 0.42);
+  border: 1px solid rgba(132, 205, 255, 0.9);
   border-radius: 999px;
-  padding: 1px 6px;
-  color: var(--c-gold);
-  background: rgba(110, 168, 255, 0.1);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  color: #eaf7ff;
+  background: linear-gradient(100deg, #0876d8, #159eea 55%, #0756ad);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   white-space: nowrap;
-  text-shadow: 0 0 12px rgba(110, 168, 255, 0.38);
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 12px rgba(45, 145, 255, 0.65), inset 0 1px 0 rgba(255,255,255,.28);
 }
 @keyframes top-rank-pulse {
-  0%, 100% { filter: drop-shadow(0 0 1px rgba(110, 168, 255, 0.18)); }
-  50% { filter: drop-shadow(0 0 5px rgba(132, 195, 255, 0.48)); }
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(65, 170, 255, 0.5)); }
+  50% { filter: drop-shadow(0 0 11px rgba(160, 225, 255, 1)); }
+}
+html[data-theme="light"] .top-rank-card {
+  border-color: #1678d4 !important;
+  background: linear-gradient(145deg, rgba(205, 232, 255, 0.98), rgba(239, 247, 255, 0.98) 52%, rgba(215, 237, 255, 0.98)) !important;
+  box-shadow: 0 0 0 2px rgba(22, 120, 212, 0.16), 0 0 22px rgba(22, 120, 212, 0.3), 0 0 48px rgba(22, 120, 212, 0.2), inset 0 0 24px rgba(22, 120, 212, 0.1), var(--glass-shadow) !important;
+}
+html[data-theme="light"] .top-rank-label {
+  color: #fff;
+  border-color: #1678d4;
+  background: linear-gradient(100deg, #075db4, #168de0 55%, #075db4);
 }
 @media (prefers-reduced-motion: reduce) {
-  .top-rank-card::after { animation: none; opacity: 0.85; }
+  .top-rank-card::after { animation: none; opacity: 1; }
 }
 
 @property --border-angle {
