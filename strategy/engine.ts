@@ -110,12 +110,17 @@ export function evaluateCoin(input: CoinInput, ctx: PortfolioContext, cfg: Strat
   const isCrypto = cfg.cryptoSymbols.includes(input.symbol);
 
   const macdPts = weeklyMacd
-    ? weeklyMacd.status === "golden" ? cfg.macd.bullishPoints
-      : weeklyMacd.status === "bullish" ? cfg.macd.continuedBullishPoints
-        : cfg.macd.deathCrossPoints
+    ? weeklyMacd.status === "nearGolden" ? cfg.macd.nearGoldenPoints
+      : weeklyMacd.status === "approaching" ? cfg.macd.approachingPoints
+        : weeklyMacd.status === "golden" ? cfg.macd.bullishPoints
+          : weeklyMacd.status === "bullish" ? cfg.macd.continuedBullishPoints
+            : cfg.macd.deathCrossPoints
     : 0;
   if (weeklyMacd) {
-    const macdLabel = weeklyMacd.status === "golden" ? "本周刚发生金叉" : weeklyMacd.status === "bullish" ? "金叉持续" : "死叉/持续死叉";
+    const macdLabel = weeklyMacd.status === "nearGolden" ? "即将金叉（连续两周收敛，距离≤价格的0.1%）"
+      : weeklyMacd.status === "approaching" ? "正在靠近金叉（连续两周收敛）"
+        : weeklyMacd.status === "golden" ? "本周刚发生金叉"
+          : weeklyMacd.status === "bullish" ? "金叉持续" : "死叉/持续死叉";
     reasons.push({ key: "macd", text: `周线 MACD ${macdLabel}（+${macdPts}）` });
   }
 
