@@ -49,9 +49,11 @@ export const strategyConfig = {
     fastPeriod: 12,
     slowPeriod: 26,
     signalPeriod: 9,
-    bullishPoints: 20, // 周线 MACD 本期刚发生金叉
+    nearGoldenPoints: 20, // DIF≤DEA，连续两周收敛且距离≤价格的0.1%：即将金叉
+    approachingPoints: 15, // DIF≤DEA，连续两周收敛：正在靠近金叉
+    bullishPoints: 15, // 周线 MACD 本期刚发生金叉
     continuedBullishPoints: 10, // 金叉持续：DIF 仍高于 DEA
-    deathCrossPoints: 0, // DIF ≤ DEA：刚发生死叉或死叉持续
+    deathCrossPoints: 0, // DIF≤DEA，且未满足连续两周收敛
   },
   ma: {
     weeklyPeriod: 200, // 周线 MA200（约 4 年线）
