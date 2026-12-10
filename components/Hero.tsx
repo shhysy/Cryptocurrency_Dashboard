@@ -49,7 +49,7 @@ const DETAIL = "mt-3 text-base text-sub sm:text-lg fit:mt-1! fit:text-sm!";
 function Detail({ sig, kind }: { sig: CoinSignal | null; kind: VerdictKind }) {
   if (!sig && kind === "none") {
     return (
-      <div className={DETAIL}>
+      <div className={`${DETAIL} font-semibold text-fg`}>
         <p>投资不必急于一时。</p>
         <p className="mt-1">每个人都有自己的投资时区，不必羡慕别人的行情，也不必打乱自己的节奏。</p>
         <p className="mt-1">保持耐心，静待属于自己的机会。</p>
