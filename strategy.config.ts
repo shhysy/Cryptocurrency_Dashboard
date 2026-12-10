@@ -36,11 +36,14 @@ export const strategyConfig = {
 
   rsi: {
     period: 14,
-    // 月线 RSI 评分分档：第一档为严格小于，其余档位为小于等于
+    // 月线 RSI 评分：≤30 得 30 分；之后每上升 5 点降 5 分，区间上限不包含。
     tiers: [
-      { max: 30, points: 30, exclusive: true },
-      { max: 40, points: 20, exclusive: false },
-      { max: 50, points: 10, exclusive: false },
+      { max: 30, points: 30, exclusive: false },
+      { max: 35, points: 25, exclusive: true },
+      { max: 40, points: 20, exclusive: true },
+      { max: 45, points: 15, exclusive: true },
+      { max: 50, points: 10, exclusive: true },
+      { max: 55, points: 5, exclusive: true },
     ],
     overheat: 75, // 周线 RSI > 75：过热，进入止盈检查
     stabilizeBelow: 50, // 企稳条件 2：周线 RSI 低于 50 且较上周回升
