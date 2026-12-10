@@ -47,6 +47,15 @@ const chipText = (s: CoinSignal) => (s.tag === "观望" ? "观望" : s.tag);
 const DETAIL = "mt-3 text-base text-sub sm:text-lg fit:mt-1! fit:text-sm!";
 
 function Detail({ sig, kind }: { sig: CoinSignal | null; kind: VerdictKind }) {
+  if (!sig && kind === "none") {
+    return (
+      <div className={DETAIL}>
+        <p>投资不必急于一时。</p>
+        <p className="mt-1">每个人都有自己的投资时区，不必羡慕别人的行情，也不必打乱自己的节奏。</p>
+        <p className="mt-1">保持耐心，静待属于自己的机会。</p>
+      </div>
+    );
+  }
   if (!sig) return <p className={DETAIL}>长期投资，大多数日子都不需要动作</p>;
   const a = sig.action;
   if (a.side === "buy") {
@@ -211,7 +220,7 @@ export default function Hero({ data, fitAside }: { data: DashboardData; fitAside
             {m.title}
           </h1>
           <Detail sig={sig} kind={verdict.kind} />
-          {!sig && <p className="mt-1 text-sm text-mute fit:text-xs">{m.sub}</p>}
+          {!sig && verdict.kind !== "none" && <p className="mt-1 text-sm text-mute fit:text-xs">{m.sub}</p>}
           <ScoreStrategyButton />
         </div>
       </div>
