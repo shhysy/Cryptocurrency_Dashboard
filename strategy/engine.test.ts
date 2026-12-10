@@ -9,6 +9,17 @@ const candles = (closes: number[], spread = 0.02): Candle[] =>
 const flat = (n: number, v: number) => Array.from({ length: n }, () => v);
 const ramp = (from: number, to: number, n: number) =>
   Array.from({ length: n }, (_, i) => from + ((to - from) * (i + 1)) / n);
+const macdConvergence = (initialSeed: number) => {
+  let seed = initialSeed >>> 0;
+  const random = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  const closes = [100];
+  for (let i = 0; i < 100; i++) closes.push(closes.at(-1)! * (1 - 0.003 + (random() - 0.5) * 0.04));
+  for (let i = 0; i < 20; i++) closes.push(closes.at(-1)! * (1 + 0.003 + (random() - 0.5) * 0.024));
+  return closes;
+};
 
 /** 200 周横盘 -> 急跌 -> 前 6 周低点更低 -> 最近 4 周逐步回升：满足新企稳三项。 */
 const bottoming = () => [...flat(200, 100), ...ramp(100, 40, 16), ...flat(6, 39), ...ramp(39, 43, 4)];
@@ -84,12 +95,22 @@ describe("MACD 与打分", () => {
     expect(value?.status).toBe("bullish");
     expect(value?.dif).toBeGreaterThan(value?.dea ?? Infinity);
   });
-  it("本周 DIF 向上穿越 DEA，识别为新金叉并得 20 分", () => {
+  it("本周 DIF 向上穿越 DEA，识别为新金叉并得 15 分", () => {
     const closes = [...flat(60, 100), ...ramp(100, 120, 20), ...ramp(120, 70, 5), 180];
     const value = macd(closes);
     expect(value?.status).toBe("golden");
     const signal = evaluateCoin(coin(closes), ctx());
-    expect(signal.breakdown.macd).toBe(20);
+    expect(signal.breakdown.macd).toBe(15);
+  });
+  it("DIF 连续两周收敛且距离在价格的0.1%以内，识别即将金叉并得20分", () => {
+    const closes = macdConvergence(1066);
+    expect(macd(closes)?.status).toBe("nearGolden");
+    expect(evaluateCoin(coin(closes), ctx()).breakdown.macd).toBe(20);
+  });
+  it("DIF 连续两周收敛但距离仍较远，识别正在靠近并得15分", () => {
+    const closes = macdConvergence(1385);
+    expect(macd(closes)?.status).toBe("approaching");
+    expect(evaluateCoin(coin(closes), ctx()).breakdown.macd).toBe(15);
   });
   it("MACD 数据不足时返回 null", () => {
     expect(macd(flat(20, 100))).toBeNull();
