@@ -111,14 +111,14 @@ export function PriceChart({ coin, fill = false }: { coin: CoinCard; fill?: bool
 const supplyText = (value: number | null | undefined) =>
   value == null ? "暂无数据" : new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 3 }).format(value);
 
-export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?: SupplyStats }) {
+export default function CoinCardView({ coin, supply, isTopRank = false }: { coin: CoinCard; supply?: SupplyStats; isTopRank?: boolean }) {
   const flash = useFlash(coin.price);
   const sig = coin.signal;
   const ret = coin.returnPct;
   const hasPos = coin.qty > 0 && coin.avgCost !== null;
 
   return (
-    <article id={`coin-${coin.symbol}`} className="glass glass-hover fade-in scroll-mt-6 p-5 sm:p-6">
+    <article id={`coin-${coin.symbol}`} className={`glass glass-hover fade-in scroll-mt-6 p-5 sm:p-6 ${isTopRank ? "top-rank-card" : ""}`}>
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <AssetLogo symbol={coin.symbol} name={coin.name} color={coin.color} size={44} />
@@ -205,7 +205,7 @@ export default function CoinCardView({ coin, supply }: { coin: CoinCard; supply?
           </dd>
         </div>
       </dl>
-      <Indicators sig={sig} price={coin.price} />
+      <Indicators sig={sig} price={coin.price} isTopRank={isTopRank} />
     </article>
   );
 }
@@ -285,7 +285,7 @@ export function ActionBox({ sig, compact = false }: { sig: CoinSignal; compact?:
   );
 }
 
-function Indicators({ sig, price }: { sig: CoinSignal; price: number }) {
+function Indicators({ sig, price, isTopRank }: { sig: CoinSignal; price: number; isTopRank: boolean }) {
   const items = indicatorItems(sig, price);
   return (
     <div className="mt-4 border-t border-line pt-3">
@@ -294,7 +294,7 @@ function Indicators({ sig, price }: { sig: CoinSignal; price: number }) {
         <span>
           机会指数 <b className="num text-sm text-fg">{sig.score}</b> / {cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other}
         </span>
-        <span>{sig.group === "core" ? "积极型" : "保守型"}</span>
+        <span className="flex items-center gap-2">{isTopRank && <b className="top-rank-label">✦ 本类 TOP 1</b>}{sig.group === "core" ? "积极型" : "保守型"}</span>
       </div>
       <ScoreBar score={sig.score} symbol={sig.symbol} max={cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other} />
       <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
