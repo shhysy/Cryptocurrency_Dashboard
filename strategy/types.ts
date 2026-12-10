@@ -63,7 +63,7 @@ export interface PortfolioContext {
 }
 
 export interface ScoreBreakdown {
-  macd: number; // 周线 MACD 金叉 20 分、中性 10 分、死叉 0 分
+  macd: number; // 周线 MACD 新金叉 20 分、持续金叉 10 分、DIF≤DEA 0 分
   rsi: number; // 月线 RSI，最高 30
   ma: number; // 价格在周线 MA200 上方得 10 分
   sentiment: number; // 加密货币恐惧贪婪 <20 得 10 分
@@ -98,7 +98,7 @@ export interface CoinSignal {
     weeklyRsi: number | null; // 企稳和止盈风控使用
     monthlyRsi: number | null; // 机会指数评分使用
     macdBullish: boolean | null;
-    macdStatus: "golden" | "neutral" | "death" | null;
+    macdStatus: "golden" | "bullish" | "death" | null;
     ma200: number | null;
     fearGreed: number | null;
     stableCount: number | null; // 企稳项数 0-3，数据不足为 null
