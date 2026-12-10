@@ -62,10 +62,11 @@ export interface MacdValue {
   dea: number;
   histogram: number;
   bullish: boolean;
-  status: "golden" | "bullish" | "death";
+  status: "nearGolden" | "approaching" | "golden" | "bullish" | "death";
+  convergenceWeeks: number;
 }
 
-/** MACD：本期向上穿越为新金叉；持续位于 DEA 上方为持续金叉；DIF≤DEA 均按死叉状态处理。 */
+/** MACD：识别两周连续收敛的金叉前兆；距离足够近时为即将金叉。 */
 export function macd(closes: number[], fastPeriod = 12, slowPeriod = 26, signalPeriod = 9): MacdValue | null {
   if (fastPeriod < 1 || slowPeriod <= fastPeriod || signalPeriod < 1) return null;
   const fast = emaSeries(closes, fastPeriod);
@@ -80,6 +81,18 @@ export function macd(closes: number[], fastPeriod = 12, slowPeriod = 26, signalP
   if (dif === undefined || dea === null || dea === undefined) return null;
   const bullish = dif > dea;
   const goldenCross = bullish && previousDif !== undefined && previousDea != null && previousDif <= previousDea;
-  const status = goldenCross ? "golden" : bullish ? "bullish" : "death";
-  return { dif, dea, histogram: dif - dea, bullish, status };
+  const gapNow = dea - dif;
+  const gapPrevious = previousDea != null && previousDif !== undefined ? previousDea - previousDif : null;
+  const difTwoWeeksAgo = validDif.at(-3);
+  const deaTwoWeeksAgo = deaSeries.at(-3);
+  const gapTwoWeeksAgo = difTwoWeeksAgo !== undefined && deaTwoWeeksAgo != null ? deaTwoWeeksAgo - difTwoWeeksAgo : null;
+  const convergenceWeeks = gapTwoWeeksAgo !== null && gapPrevious !== null
+    && gapTwoWeeksAgo > gapPrevious && gapPrevious > gapNow && gapNow > 0 ? 2 : 0;
+  const close = Math.abs(closes.at(-1) ?? 0);
+  const nearThreshold = close > 0 && gapNow / close <= 0.001; // DIF 与 DEA 的距离不超过价格的 0.1%
+  const status = goldenCross ? "golden"
+    : bullish ? "bullish"
+      : convergenceWeeks >= 2 ? nearThreshold ? "nearGolden" : "approaching"
+        : "death";
+  return { dif, dea, histogram: dif - dea, bullish, status, convergenceWeeks };
 }
