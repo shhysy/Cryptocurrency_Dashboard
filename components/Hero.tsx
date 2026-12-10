@@ -214,11 +214,13 @@ export default function Hero({ data, fitAside }: { data: DashboardData; fitAside
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs tracking-[0.3em] text-mute fit:text-[10px]">今日结论 · 周线</p>
-          <h1
-            className={`hero-title-${verdict.kind} mt-2 text-[44px] font-extrabold leading-[1.08] sm:text-7xl lg:text-[84px] fit:mt-0.5! fit:text-[clamp(32px,3.3vw,60px)]!`}
-          >
-            {m.title}
-          </h1>
+          {verdict.kind !== "none" && (
+            <h1
+              className={`hero-title-${verdict.kind} mt-2 text-[44px] font-extrabold leading-[1.08] sm:text-7xl lg:text-[84px] fit:mt-0.5! fit:text-[clamp(32px,3.3vw,60px)]!`}
+            >
+              {m.title}
+            </h1>
+          )}
           <Detail sig={sig} kind={verdict.kind} />
           {!sig && verdict.kind !== "none" && <p className="mt-1 text-sm text-mute fit:text-xs">{m.sub}</p>}
           <ScoreStrategyButton />
