@@ -6,7 +6,11 @@ import { num, pct } from "@/lib/format";
 import { watchlist } from "@/watchlist.config";
 
 const META: Record<VerdictKind, { icon: string; title: string; sub: string }> = {
-  none: { icon: "😴", title: "今日不宜操作", sub: "市场无明显机会，耐心持有" },
+  none: {
+    icon: "😴",
+    title: "今日不宜操作",
+    sub: "投资不必急于一时。每个人都有自己的投资时区，不必羡慕别人的行情，也不必打乱自己的节奏。保持耐心，静待属于自己的机会。",
+  },
   accumulate: { icon: "🟢", title: "适合买入", sub: "出现温和的低位信号" },
   strong: { icon: "🔥", title: "强烈买入区间", sub: "多项长期指标同时处于低位" },
   sell: { icon: "🔴", title: "建议卖出", sub: "触发止盈 / 止损条件" },
@@ -36,7 +40,7 @@ const chipText = (s: CoinSignal) => (s.tag === "观望" ? "观望" : s.tag);
 const DETAIL = "mt-3 text-base text-sub sm:text-lg fit:mt-1! fit:text-sm!";
 
 function Detail({ sig, kind }: { sig: CoinSignal | null; kind: VerdictKind }) {
-  if (!sig) return <p className={DETAIL}>长期投资，大多数日子都不需要动作</p>;
+  if (!sig) return null;
   const a = sig.action;
   if (a.side === "buy") {
     return (
@@ -255,7 +259,7 @@ export default function Hero({ data }: { data: DashboardData }) {
             {m.title}
           </h1>
           <Detail sig={sig} kind={verdict.kind} />
-          {!sig && <p className="mt-1 text-sm text-mute fit:text-xs">{m.sub}</p>}
+          {!sig && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-mute fit:text-xs">{m.sub}</p>}
         </div>
       </div>
     </section>
