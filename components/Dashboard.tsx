@@ -114,7 +114,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     .filter((coin) => coin.category === assetCategory)
     .sort((a, b) => b.signal.score - a.signal.score);
   const categoryTabs = (
-    <div className="glass flex shrink-0 flex-wrap items-center gap-2 p-2" role="tablist" aria-label="资产分类">
+    <div className="glass flex shrink-0 flex-wrap items-center gap-2 p-2 fit:gap-1! fit:p-1!" role="tablist" aria-label="资产分类">
       {ASSET_CATEGORIES.map((category) => {
         const count = data.coins.filter((coin) => coin.category === category.id).length;
         const active = assetCategory === category.id;
@@ -126,7 +126,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
             aria-selected={active}
             aria-controls="asset-category-panel"
             onClick={() => setAssetCategory(category.id)}
-            className={`flex min-w-24 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm transition ${
+            className={`flex min-w-24 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm transition fit:px-3! fit:py-1! fit:text-xs! ${
               active ? "border-gold/60 bg-gold/10 font-semibold text-gold shadow-[0_0_18px_var(--c-glow)]" : "border-line text-sub hover:border-gold/40 hover:text-fg"
             }`}
           >
@@ -216,23 +216,23 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
     return (
       <>
       <ParticleBackground />
-      <main className="relative z-10 mx-auto flex h-dvh w-full max-w-none flex-col gap-2 overflow-y-auto px-3 py-2.5 lg:px-4">
+      <main className="relative z-10 mx-auto flex h-dvh w-full max-w-[1800px] flex-col gap-1.5 overflow-hidden px-4 py-2 lg:px-6">
         {header}
         {banner}
         <Hero data={data} fitAside={fitAside} />
         <SummaryStrip data={data} />
         {categoryTabs}
 
-        <div className="glass glass-hover grid flex-none grid-cols-1 gap-2 p-2">
+        <div className="glass glass-hover grid min-h-0 flex-1 grid-cols-1 gap-2 p-2">
           {/* 左：持仓卡片，自动按币种数量排列 */}
           <section
             id="asset-category-panel"
             role="tabpanel"
             aria-label={`${ASSET_CATEGORIES.find((item) => item.id === assetCategory)?.label}资产卡片`}
-            className="grid min-h-0 content-start gap-2"
+            className="grid min-h-0 gap-2"
             style={{
               gridTemplateColumns: `repeat(${visibleCoins.length > 6 ? 4 : visibleCoins.length > 3 ? 3 : Math.max(1, visibleCoins.length)}, minmax(0, 1fr))`,
-              gridAutoRows: "minmax(360px, auto)",
+              gridAutoRows: "minmax(0, 1fr)",
             }}
           >
             {visibleCoins.map((c) => (
@@ -252,7 +252,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
   return (
     <>
       <ParticleBackground />
-      <main className="relative z-10 mx-auto w-full max-w-none space-y-5 px-3 pb-16 pt-5 sm:px-4 sm:pt-8 lg:px-5">
+      <main className="relative z-10 mx-auto w-full max-w-[1480px] space-y-5 px-4 pb-16 pt-5 sm:px-6 sm:pt-8 lg:px-10">
       {header}
       {banner}
       <Hero data={data} />
