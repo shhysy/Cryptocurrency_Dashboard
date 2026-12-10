@@ -256,8 +256,8 @@ export default function Overview({ data }: { data: DashboardData }) {
 export function SummaryStrip({ data }: { data: DashboardData }) {
   const s = data.summary;
   return (
-    <section className="glass glass-hover fade-in shrink-0 px-5 py-3" aria-label="资产总览">
-      <div className="grid grid-cols-[1fr_1fr_1fr_1.5fr] items-center gap-5">
+    <section className="glass glass-hover fade-in shrink-0 px-5 py-2 fit:px-4! fit:py-1.5!" aria-label="资产总览">
+      <div className="grid grid-cols-[1fr_1fr_1fr_1.5fr] items-center gap-3 fit:gap-2!">
         <div>
    <p className="flex items-center gap-2 text-[10px] tracking-widest text-mute"><MetricIcon type="assets" />总资产 · USDT 折合</p>
    <p className="text-2xl font-bold text-fg xl:text-3xl"><CountUp value={s.totalAssets} format={(n) => usd(n, 0)} /></p>
