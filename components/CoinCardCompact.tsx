@@ -137,8 +137,8 @@ export default function CoinCardCompact({ coin, supply, isTopRank = false }: { c
               className={`num whitespace-nowrap ${it.hit ? "font-semibold text-up" : "text-sub"}`}
             >
               <span className="text-mute">{shorten(it.label)}</span>{" "}
-              {it.label === "周线 MACD" && (it.value.startsWith("金叉") || it.value.startsWith("死叉")) ? (
-                <strong className={it.value.startsWith("金叉") ? "font-extrabold text-up" : "font-extrabold text-down"}>
+              {it.label === "周线 MACD" && (it.value.startsWith("即将金叉") || it.value.startsWith("正在靠近") || it.value.startsWith("刚刚金叉") || it.value.startsWith("持续金叉") || it.value.startsWith("死叉")) ? (
+                <strong className={it.value.startsWith("正在靠近") ? "font-bold text-warn" : "font-extrabold text-up"}>
                   {it.value}
                 </strong>
               ) : (
