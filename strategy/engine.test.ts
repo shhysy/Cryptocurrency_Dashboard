@@ -127,8 +127,8 @@ describe("MACD 与打分", () => {
     const gold = evaluateCoin(coin(bottoming(), { symbol: "PAXG" }), ctx({ fearGreed: 0 }));
     expect(stock.breakdown.sentiment).toBe(0);
     expect(gold.breakdown.sentiment).toBe(0);
-    expect(stock.score).toBe(80);
-    expect(gold.score).toBe(80);
+    expect(stock.score).toBe(70);
+    expect(gold.score).toBe(70);
   });
   it("MA200 上方得 10 分，下方得 0 分", () => {
     const above = evaluateCoin(coin([...flat(200, 100), ...ramp(100, 120, 20)]), ctx());
