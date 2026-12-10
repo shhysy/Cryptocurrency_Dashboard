@@ -21,7 +21,7 @@ const shorten = (s: string) => SHORT.reduce((acc, [a, b]) => acc.replace(a, b), 
 const supplyText = (value: number | null | undefined) =>
   value == null ? "—" : new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 2 }).format(value);
 
-export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supply?: SupplyStats }) {
+export default function CoinCardCompact({ coin, supply, isTopRank = false }: { coin: CoinCard; supply?: SupplyStats; isTopRank?: boolean }) {
   const [ref, , h] = useSize<HTMLElement>();
   const dense = h > 0 && h < 250;
   const flash = useFlash(coin.price);
@@ -32,7 +32,7 @@ export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supp
   const doubleText = coin.toDoublePct === 0 ? "已达翻倍线" : `还差 ${coin.toDoublePct?.toFixed(1)}%`;
 
   return (
-    <article ref={ref} id={`coin-${coin.symbol}`} className="glass glass-hover fade-in flex min-h-0 flex-col p-3">
+    <article ref={ref} id={`coin-${coin.symbol}`} className={`glass glass-hover fade-in flex min-h-0 flex-col p-3 ${isTopRank ? "top-rank-card" : ""}`}>
       <header className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <AssetLogo symbol={coin.symbol} name={coin.name} color={coin.color} size={28} />
@@ -126,7 +126,7 @@ export default function CoinCardCompact({ coin, supply }: { coin: CoinCard; supp
           <span className="shrink-0 text-mute">
             机会 <b className="num text-xs text-fg">{sig.score}</b>/{cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other}
           </span>
-          <span className="text-mute">{sig.group === "core" ? "积极" : "保守"}</span>
+          <span className="flex items-center gap-1 text-mute">{isTopRank && <b className="top-rank-label">✦ TOP 1</b>}{sig.group === "core" ? "积极" : "保守"}</span>
         </div>
         <ScoreBar score={sig.score} symbol={sig.symbol} max={cfg.cryptoSymbols.includes(sig.symbol) ? cfg.scoreMax.crypto : cfg.scoreMax.other} />
         <div className="mt-1 flex min-w-0 flex-wrap justify-end gap-x-2 gap-y-0 text-[10px]">
