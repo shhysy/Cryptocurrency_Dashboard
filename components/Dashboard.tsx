@@ -239,8 +239,8 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
               gridAutoRows: "minmax(0, 1fr)",
             }}
           >
-            {visibleCoins.map((c) => (
-              <CoinCardCompact key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} />
+            {visibleCoins.map((c, index) => (
+              <CoinCardCompact key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} isTopRank={index === 0} />
             ))}
             {visibleCoins.length === 0 && <div className="glass flex items-center justify-center p-8 text-sm text-mute">当前分类暂无资产</div>}
           </section>
@@ -270,8 +270,8 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
         </div>
         {categoryTabs}
         <div id="asset-category-panel" role="tabpanel" className="mt-4 grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-3">
-          {visibleCoins.map((c) => (
-            <CoinCardView key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} />
+          {visibleCoins.map((c, index) => (
+            <CoinCardView key={c.symbol} coin={c} supply={data.supply?.[c.symbol]} isTopRank={index === 0} />
           ))}
           {visibleCoins.length === 0 && <div className="glass p-8 text-center text-sm text-mute">当前分类暂无资产</div>}
         </div>
