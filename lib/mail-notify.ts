@@ -77,25 +77,35 @@ function statePath() {
   return join(process.cwd(), "data", "notify-state.json");
 }
 
-function readState(): { last: Record<string, { at: number; score: number }> } {
+type NotifyState = { last: Record<string, { at: number; score: number }> };
+// Worker 文件系统只读；内存状态至少能在同一 isolate 生命周期内执行冷却去重。
+let workerState: NotifyState = { last: {} };
+
+function readState(): NotifyState {
   try {
     const value = JSON.parse(readFileSync(statePath(), "utf8"));
     if (value && typeof value === "object" && value.last && typeof value.last === "object") {
+      workerState = value;
       return value;
     }
   } catch {
-    // 首次运行或状态文件损坏时从空状态开始。
+    // Worker 无持久文件系统时使用 isolate 内存状态；本地首次运行或文件损坏时从空状态开始。
   }
-  return { last: {} };
+  return workerState;
 }
 
-function writeState(state: { last: Record<string, { at: number; score: number }> }) {
-  const dir = join(process.cwd(), "data");
-  mkdirSync(dir, { recursive: true });
-  const target = statePath();
-  const temp = target + ".tmp";
-  writeFileSync(temp, JSON.stringify(state, null, 2), "utf8");
-  renameSync(temp, target);
+function writeState(state: NotifyState) {
+  workerState = state;
+  try {
+    const dir = join(process.cwd(), "data");
+    mkdirSync(dir, { recursive: true });
+    const target = statePath();
+    const temp = target + ".tmp";
+    writeFileSync(temp, JSON.stringify(state, null, 2), "utf8");
+    renameSync(temp, target);
+  } catch {
+    // Cloudflare Worker 的部署文件系统只读；本地仍使用文件持久化。
+  }
 }
 
 /** 只按分数门槛触发；企稳要求可选，不把交易风控拦截误当成分数不达标。 */
