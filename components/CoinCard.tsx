@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useFlash, useSize } from "./hooks";
 import type { CoinCard, Position, SupplyStats } from "@/lib/types";
 import { date, pct, price as fmtPrice, qty as fmtQty, tone, usd } from "@/lib/format";
-import { strategyConfig as cfg } from "@/strategy.config";
+import { strategyConfig as cfg } from "@/project.config";
 import type { CoinSignal } from "@/strategy/types";
 import { num } from "@/lib/format";
 import { ScoreBar } from "./ScoreBar";

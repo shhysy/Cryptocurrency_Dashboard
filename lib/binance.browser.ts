@@ -132,7 +132,7 @@ export async function fetchFearGreed(): Promise<number> {
   return v;
 }
 
-// Yahoo 在国内直连大概率也被挡，这里保留接口但默认不调用（由 service.browser.ts 决定是否启用）。
+// 浏览器直连模式跳过 Yahoo 品种；调用方会为这些品种展示无行情状态。
 interface YahooChart {
   chart: {
     result?: {

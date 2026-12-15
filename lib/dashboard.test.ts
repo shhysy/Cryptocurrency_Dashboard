@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { watchlist } from "@/watchlist.config";
+import { watchlist } from "@/project.config";
 import { buildDashboard, type RawData } from "./dashboard";
 import type { Candle } from "@/strategy/types";
 

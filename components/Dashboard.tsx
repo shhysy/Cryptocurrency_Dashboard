@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Balances from "./Balances";
 import CoinCardView from "./CoinCard";
 import CoinCardCompact from "./CoinCardCompact";
@@ -35,6 +35,8 @@ const TABS: [Tab, string][] = [
 
 export default function Dashboard({ initial }: { initial: DashboardData }) {
   const [data, setData] = useState(initial);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("balance");
   const [assetCategory, setAssetCategory] = useState<AssetCategory>("crypto");
@@ -43,18 +45,15 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
   const refresh = useCallback(async (sc?: string) => {
     try {
-      // Cloudflare 部署下 Workers 被币安拉黑，改走浏览器直连。
-      // 本地 dev / 其他部署保留 /api/dashboard。切换由 NEXT_PUBLIC_DIRECT_BINANCE=1 控制。
-      const direct = process.env.NEXT_PUBLIC_DIRECT_BINANCE === "1" && typeof window !== "undefined";
-      if (direct && !sc) {
+      if (typeof window !== "undefined" && !sc) {
         const { getBrowserDashboard } = await import("@/lib/service.browser");
         setData(await getBrowserDashboard());
         setErr(null);
         return;
       }
-      const res = await fetch(`/api/dashboard${sc ? `?scenario=${sc}` : ""}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      setData(await res.json());
+      const { raw, scenario } = await import("@/lib/mock").then(({ buildMock }) => buildMock(sc));
+      const { buildDashboard } = await import("@/lib/dashboard");
+      setData(buildDashboard(raw, { source: "mock", updatedAt: Date.now(), scenario }));
       setErr(null);
     } catch (e) {
       setErr(`刷新失败：${e instanceof Error ? e.message.slice(0, 100) : "未知错误"}`);
@@ -63,7 +62,7 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
   // 浏览器直连模式下，首次加载 initial 可能是空壳 mock，挂载后立即取一次真实数据
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_DIRECT_BINANCE === "1" && data.source === "mock") {
+    if (data.source === "mock") {
       refresh();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,7 +82,12 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
       if (busy) return;
       busy = true;
       try {
-        const response = await fetch("/api/notify", { method: "POST", cache: "no-store" });
+        const response = await fetch("/api/notify", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(dataRef.current),
+        });
         const result = await response.json();
         if (result?.sent) {
           console.info(

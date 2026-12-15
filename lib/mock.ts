@@ -1,4 +1,4 @@
-import { watchlist } from "@/watchlist.config";
+import { watchlist } from "@/project.config";
 import type { Candle, Trade } from "@/strategy/types";
 import type { RawData } from "./dashboard";
 

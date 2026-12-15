@@ -6,7 +6,7 @@ import AssetLogo from "./AssetLogo";
 import { useFlash, useSize } from "./hooks";
 import type { CoinCard, SupplyStats } from "@/lib/types";
 import { pct, price as fmtPrice, qty as fmtQty, tone, usd } from "@/lib/format";
-import { strategyConfig as cfg } from "@/strategy.config";
+import { strategyConfig as cfg } from "@/project.config";
 
 const SHORT: [string, string][] = [
   ["周线 ", "周"],

@@ -1,8 +1,6 @@
 /**
  * 加载配置文件再启动 Next.js。
- * - .env.example：普通配置，系统环境变量优先。
- * - .env.local：密钥（BINANCE_API_KEY / BINANCE_API_SECRET / SMTP_PASS / FMP_API_KEY），已被 .gitignore 忽略；
- *   文件里的值优先于系统环境变量，改文件即可生效。
+ * .env.example 是本项目唯一环境配置文件；系统环境变量优先。
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -11,8 +9,6 @@ import { spawn } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configPath = resolve(root, ".env.example");
-const secretPath = resolve(root, ".env.local");
-const secretKeys = new Set(["BINANCE_API_KEY", "BINANCE_API_SECRET", "SMTP_PASS", "FMP_API_KEY"]);
 
 if (!existsSync(configPath)) {
   console.error("[config] 找不到项目配置文件 .env.example");
@@ -26,7 +22,7 @@ for (const line of source.split(/\r?\n/)) {
   const index = trimmed.indexOf("=");
   if (index <= 0) continue;
   const key = trimmed.slice(0, index).trim();
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || secretKeys.has(key)) continue;
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
   if (process.env[key] !== undefined) continue;
   let value = trimmed.slice(index + 1).trim();
   if ((value.startsWith('"') && value.endsWith('"')) ||
@@ -37,27 +33,6 @@ for (const line of source.split(/\r?\n/)) {
   }
   process.env[key] = value;
 }
-
-const loadedSecrets = [];
-if (existsSync(secretPath)) {
-  const secretSource = readFileSync(secretPath, "utf8");
-  for (const line of secretSource.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const index = trimmed.indexOf("=");
-    if (index <= 0) continue;
-    const key = trimmed.slice(0, index).trim();
-    if (!secretKeys.has(key)) continue;
-    let value = trimmed.slice(index + 1).trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-    if (!value) continue; // 空值不覆盖系统环境变量
-    process.env[key] = value;
-    loadedSecrets.push(key);
-  }
-}
-console.log(`[config] secretsFile=.env.local loaded=[${loadedSecrets.join(",")}]`);
 
 console.log(
   `[config] configFile=.env.example mailAuto=${process.env.MAIL_AUTO === "0" ? "off" : "on"} ` +

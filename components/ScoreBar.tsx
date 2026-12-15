@@ -1,6 +1,6 @@
 "use client";
 
-import { strategyConfig } from "@/strategy.config";
+import { strategyConfig } from "@/project.config";
 
 /** 机会指数进度条：视觉上快速判断离买入门槛还有多远。 */
 export function ScoreBar({ score, symbol, max = 100 }: { score: number; symbol: string; max?: number }) {

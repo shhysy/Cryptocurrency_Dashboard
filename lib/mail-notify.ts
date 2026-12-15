@@ -2,7 +2,7 @@ import { connect as tlsConnect } from "node:tls";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DashboardData } from "@/lib/types";
-import { strategyConfig } from "@/strategy.config";
+import { strategyConfig } from "@/project.config";
 
 const CN: Record<string, string> = {
   BTC: "比特币",

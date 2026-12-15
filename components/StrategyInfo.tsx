@@ -1,5 +1,5 @@
-import { strategyConfig as c } from "@/strategy.config";
-import { watchlist } from "@/watchlist.config";
+import { strategyConfig as c } from "@/project.config";
+import { watchlist } from "@/project.config";
 
 const p = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -86,7 +86,7 @@ export default function StrategyInfo({ bare = false }: { bare?: boolean }) {
    <b className="text-sub">今日结论优先级：</b>减仓 &gt; 强烈买入 &gt; 适合加仓 &gt; 今日不宜操作。没有任何信号时默认「不宜操作」。
         </p>
         <p>
-          <b className="text-sub">成本价：</b>加权平均，仅统计买入，手续费计入成本：Σ(价格 × 数量 + 手续费) ÷ Σ 数量。所有阈值在 strategy.config.ts 修改。
+          <b className="text-sub">成本价：</b>加权平均，仅统计买入，手续费计入成本：Σ(价格 × 数量 + 手续费) ÷ Σ 数量。所有阈值在 project.config.ts 修改。
  </p>
       </div>
     </details>

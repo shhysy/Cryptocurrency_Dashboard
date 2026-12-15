@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import type { CoinSignal, MarketState, VerdictKind } from "@/strategy/types";
 import type { DashboardData } from "@/lib/types";
 import { num, pct } from "@/lib/format";
-import { watchlist } from "@/watchlist.config";
-import { strategyConfig } from "@/strategy.config";
+import { watchlist } from "@/project.config";
+import { strategyConfig } from "@/project.config";
 
 
 const META: Record<VerdictKind, { icon: string; title: string; sub: string }> = {

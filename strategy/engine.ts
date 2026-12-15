@@ -1,4 +1,4 @@
-import { strategyConfig, type Profile, type StrategyConfig } from "../strategy.config";
+import { strategyConfig, type Profile, type StrategyConfig } from "../project.config";
 import { closesWithPrice, macd, rsi, sma } from "./indicators";
 import type {
   Action,

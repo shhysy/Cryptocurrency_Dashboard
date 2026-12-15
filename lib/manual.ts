@@ -1,5 +1,5 @@
 import type { Trade } from "@/strategy/types";
-import { watchlist } from "@/watchlist.config";
+import { watchlist } from "@/project.config";
 
 /**
  * 手动导入记录。字段：date(日期) / symbol(币种) / price(价格，USDT) / qty(数量) / fee(可选，USDT)。

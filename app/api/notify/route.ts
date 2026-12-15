@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
-import { getDashboard } from "@/lib/service";
 import { runScoreMailNotify } from "@/lib/mail-notify";
+import type { DashboardData } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 /** 页面加载后及每分钟由前端调用：获取最新看板并检查分数邮件。 */
-export async function POST() {
+export async function POST(request: Request) {
   try {
-    const data = await getDashboard();
+    const data = await request.json() as DashboardData;
+    if (!data || data.source !== "binance" || !Array.isArray(data.coins) || typeof data.updatedAt !== "number") {
+      return NextResponse.json({ ok: false, error: "缺少有效的浏览器行情数据" }, { status: 400 });
+    }
     const result = await runScoreMailNotify(data);
     if (!result.ok) {
       console.error("[mail-notify]", result.error);

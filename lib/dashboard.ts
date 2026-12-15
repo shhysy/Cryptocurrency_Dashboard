@@ -1,6 +1,6 @@
-import { strategyConfig } from "@/strategy.config";
-import { quote, watchlist } from "@/watchlist.config";
-import { trackingStart } from "@/tracking.config";
+import { strategyConfig } from "@/project.config";
+import { quote, watchlist } from "@/project.config";
+import { trackingStart } from "@/project.config";
 import { computeCost } from "@/strategy/cost";
 import { btcMarketState, buildVerdict, evaluateCoin, isCore } from "@/strategy/engine";
 import type { Candle, Trade } from "@/strategy/types";

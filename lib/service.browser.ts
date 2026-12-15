@@ -1,5 +1,5 @@
 /**
- * 浏览器端 Dashboard 装配。与 lib/service.ts 对应，但：
+ * 浏览器端 Dashboard 装配：
  * - 所有币安请求由浏览器直发，走用户宽带 IP（绕开 Cloudflare 被拉黑的问题）。
  * - 缓存改为 sessionStorage（页面关闭即失效，刷新保留，避免打爆币安限流）。
  * - Yahoo 数据浏览器大概率跨域+被挡，这里直接跳过（watchlist.yahoo 的币没有周线/现价）。
@@ -7,9 +7,9 @@
 import manualJson from "@/data/manual-trades.json";
 import { mergeTrades } from "@/strategy/cost";
 import { applyTrackingStart } from "@/strategy/tracking";
-import { trackingStart } from "@/tracking.config";
+import { trackingStart } from "@/project.config";
 import type { Candle, Trade } from "@/strategy/types";
-import { quote, watchlist } from "@/watchlist.config";
+import { quote, watchlist } from "@/project.config";
 import {
   fetchBalances,
   fetchBuyTrades,
