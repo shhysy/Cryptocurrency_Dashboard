@@ -53,17 +53,18 @@ function numberEnv(name: string, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
 }
 
+const SMTP_CONFIG = {
+  host: 'smtp.qq.com',
+  port: 465,
+  user: '2769914458@qq.com',
+  pass: 'kocpatlukeuudfia',
+  from: '2769914458@qq.com',
+  to: '2157936243@qq.com',
+} as const;
+
 function getMailConfig(): MailConfig {
-  const user = process.env.SMTP_USER?.trim() ?? "";
-  const from = process.env.MAIL_FROM?.trim() || user;
-  const to = process.env.MAIL_TO?.trim() || user;
   return {
-    host: process.env.SMTP_HOST?.trim() || "smtp.qq.com",
-    port: numberEnv("SMTP_PORT", 465),
-    user,
-    pass: "kocpatlukeuudfia",
-    from,
-    to,
+    ...SMTP_CONFIG,
     auto: process.env.MAIL_AUTO !== "0",
     minScoreCore: numberEnv("MAIL_MIN_SCORE_CORE", 20),
     minScoreAlt: numberEnv("MAIL_MIN_SCORE_ALT", 20),
