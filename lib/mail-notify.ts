@@ -66,8 +66,8 @@ function getMailConfig(): MailConfig {
   return {
     ...SMTP_CONFIG,
     auto: process.env.MAIL_AUTO !== "0",
-    minScoreCore: numberEnv("MAIL_MIN_SCORE_CORE", 20),
-    minScoreAlt: numberEnv("MAIL_MIN_SCORE_ALT", 20),
+    minScoreCore: numberEnv("MAIL_MIN_SCORE_CORE", 75),
+    minScoreAlt: numberEnv("MAIL_MIN_SCORE_ALT", 60),
     requireStable: process.env.MAIL_REQUIRE_STABLE === "1",
     cooldownHours: Math.max(0, numberEnv("MAIL_COOLDOWN_HOURS", 12)),
   };
