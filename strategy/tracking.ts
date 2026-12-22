@@ -29,10 +29,10 @@ export function applyTrackingStart(opts: {
     out.push(...kept);
 
     const held = balances[symbol] ?? 0;
-    const have = kept.reduce((s, t) => s + t.qty, 0);
+    const have = kept.reduce((s, t) => s + (t.side === "sell" ? -t.qty : t.qty), 0);
     const gap = held - have;
-    // 数量差额小于持仓的 1% 视为取整误差，不补
-    if (manualEarly.length === 0 && gap > held * 0.01 && gap > 0) {
+    // 数量差额小于持仓的 1% 视为取整误差不补；无当前持仓时也不补期初记录。
+    if (manualEarly.length === 0 && held > 0 && gap > held * 0.01 && gap > 0) {
       const wk = weekly[symbol] ?? [];
       const week = [...wk].reverse().find((c) => c.t <= start);
       const price = week?.o ?? prices[symbol];
