@@ -35,6 +35,18 @@ describe("收益起算日", () => {
     expect(r.trades.filter((x) => x.id.startsWith("opening"))[0].qty).toBeCloseTo(3, 9);
   });
 
+  it("买入后卖出按净持仓数量校准，不重复补期初仓位", () => {
+    const t = [
+      { ...trade("UNI", "2026-11-13", 10, 10), side: "buy" as const },
+      { ...trade("UNI", "2026-11-15", 12, 6), side: "sell" as const },
+    ];
+    const r = applyTrackingStart({ ...base, trades: t, balances: { UNI: 4 } });
+    const cost = computeCost(r.trades);
+    expect(r.synthetic).toEqual([]);
+    expect(cost.qty).toBe(4);
+    expect(cost.invested).toBe(40);
+  });
+
   it("用户手动写了起算日之前的真实成本：保留，不再合成期初", () => {
     const t = [trade("UNI", "2026-01-05", 4.5, 0.76, "manual")];
     const r = applyTrackingStart({ ...base, trades: t, balances: { UNI: 0.764 } });
