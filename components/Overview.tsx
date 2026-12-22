@@ -103,8 +103,8 @@ export function Donut({ items, compact = false }: { items: DashboardData["alloca
   const cur = items.find((i) => i.symbol === active);
 
   return (
-    <div className={compact ? "flex items-center gap-3" : "flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row"}>
-      <svg width={compact ? 96 : size} height={compact ? 96 : size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="持仓占比">
+    <div className={compact ? "flex h-full min-h-0 min-w-0 flex-col items-center gap-1" : "flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row"}>
+      <svg width={compact ? 72 : size} height={compact ? 72 : size} viewBox={`0 0 ${size} ${size}`} className={compact ? "shrink-0" : undefined} role="img" aria-label="持仓占比">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--c-grid)" strokeWidth={sw} />
         <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
    {items.map((it) => {
@@ -135,19 +135,19 @@ export function Donut({ items, compact = false }: { items: DashboardData["alloca
           {cur ? `${(cur.weight * 100).toFixed(1)}%` : `${items.length} 币`}
         </text>
       </svg>
-      <ul className={compact ? "grid w-full grid-cols-2 gap-x-4 gap-y-1 text-xs" : "w-full space-y-2 text-sm"}>
+      <ul className={compact ? "min-h-0 w-full flex-1 space-y-0.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 text-[10px]" : "w-full space-y-2 text-sm"}>
         {items.map((it) => (
           <li
      key={it.symbol}
-     className="flex items-center justify-between gap-3"
+     className={compact ? "flex min-w-0 items-center justify-between gap-2 py-0.5" : "flex items-center justify-between gap-3"}
      onPointerEnter={() => setActive(it.symbol)}
      onPointerLeave={() => setActive(null)}
    >
-     <span className="flex items-center gap-2 text-sub">
+     <span className="flex min-w-0 items-center gap-1.5 text-sub">
        <i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: it.color }} />
-       {it.symbol}
+       <span className={compact ? "truncate" : undefined}>{it.symbol}</span>
      </span>
-     <span className="num text-fg">{(it.weight * 100).toFixed(1)}%</span>
+     <span className="num shrink-0 text-fg">{(it.weight * 100).toFixed(1)}%</span>
           </li>
         ))}
       </ul>
