@@ -196,7 +196,7 @@ interface RawTrade {
   isBuyer: boolean;
 }
 
-export async function fetchBuyTrades(base: string, quote: string): Promise<Trade[]> {
+export async function fetchTrades(base: string, quote: string): Promise<Trade[]> {
   const pair = base + quote;
   const all: RawTrade[] = [];
   let fromId: number | undefined;
@@ -210,13 +210,11 @@ export async function fetchBuyTrades(base: string, quote: string): Promise<Trade
     if (rows.length < 1000) break;
     fromId = rows[rows.length - 1].id + 1;
   }
-  return all
-    .filter((t) => t.isBuyer)
-    .map((t) => {
+  return all.map((t) => {
       const price = Number(t.price);
       const commission = Number(t.commission);
       const fee = t.commissionAsset === base ? commission * price : t.commissionAsset === quote ? commission : 0;
-      return { id: `bn-${pair}-${t.id}`, symbol: base, time: t.time, price, qty: Number(t.qty), fee, source: "binance" as const };
+      return { id: `bn-${pair}-${t.id}`, symbol: base, time: t.time, price, qty: Number(t.qty), fee, side: t.isBuyer ? "buy" as const : "sell" as const, source: "binance" as const };
     });
 }
 
