@@ -35,7 +35,7 @@ export interface CoinCard {
   qty: number;
   marketValue: number;
   avgCost: number | null;
-  invested: number;
+  invested: number; // 当前持仓成本，不是历史买入总额
   returnPct: number | null;
   toDoublePct: number | null; // 距翻倍还差多少（百分点），已翻倍为 0
   doubleProgress: number; // 0-1
@@ -55,7 +55,7 @@ export interface DashboardData {
   summary: {
     totalAssets: number; // 持仓市值 + 现金（稳定币）
     totalValue: number;
-    totalInvested: number;
+    totalInvested: number; // 当前仍持有资产的剩余成本（已扣除卖出部分）
     pnl: number;
     pnlPct: number;
     investedCny: number;
