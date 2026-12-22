@@ -80,12 +80,12 @@ export function EquityChart({ data, height = 220 }: { data: DashboardData["equit
         >
    <div className="text-mute">{date(hd.t)}</div>
           <div className="num text-fg">市值 {usd(hd.value, 0)}</div>
-          <div className="num text-gold">本金 {usd(hd.invested, 0)}</div>
+          <div className="num text-gold">持仓成本 {usd(hd.invested, 0)}</div>
  </div>
       )}
       <div className="mt-2 flex gap-4 text-xs text-mute">
         <span className="flex items-center gap-1.5"><i className="inline-block h-0.5 w-4" style={{ background: col }} />资产市值</span>
- <span className="flex items-center gap-1.5"><i className="inline-block h-0 w-4 border-t border-dashed border-gold" />累计投入</span>
+ <span className="flex items-center gap-1.5"><i className="inline-block h-0 w-4 border-t border-dashed border-gold" />持仓成本</span>
       </div>
     </div>
   );
@@ -210,7 +210,7 @@ export default function Overview({ data }: { data: DashboardData }) {
      <p className="num mt-1 text-xs text-mute">≈ ¥{num(s.totalAssets * s.usdtCny)} · 持仓 {usd(s.totalValue, 0)}</p>
    </div>
    <div>
-     <p className="flex items-center gap-2 text-xs tracking-widest text-mute"><MetricIcon type="invested" />总投入本金</p>
+     <p className="flex items-center gap-2 text-xs tracking-widest text-mute"><MetricIcon type="invested" />当前持仓成本</p>
      <p className="mt-2 text-4xl font-bold text-sub sm:text-5xl">
        <CountUp value={s.totalInvested} format={(n) => usd(n, 0)} />
      </p>
@@ -264,7 +264,7 @@ export function SummaryStrip({ data }: { data: DashboardData }) {
    <p className="num text-[10px] text-mute">≈ ¥{num(s.totalAssets * s.usdtCny)} · 持仓 {usd(s.totalValue, 0)}</p>
  </div>
         <div>
-          <p className="flex items-center gap-2 text-[10px] tracking-widest text-mute"><MetricIcon type="invested" />总投入本金</p>
+          <p className="flex items-center gap-2 text-[10px] tracking-widest text-mute"><MetricIcon type="invested" />当前持仓成本</p>
           <p className="text-2xl font-bold text-sub xl:text-3xl"><CountUp value={s.totalInvested} format={(n) => usd(n, 0)} /></p>
           <p className="num text-[10px] text-mute">≈ ¥{num(s.investedCny)}</p>
         </div>
