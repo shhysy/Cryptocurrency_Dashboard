@@ -155,7 +155,7 @@ export function buildDashboard(
     })
     .sort((a, b) => b.time - a.time);
 
-  // ---- 4. 资产曲线（按周，由买入记录回放） ----
+  // ---- 4. 资产曲线（按周，由买卖成交回放当前持仓成本） ----
   const allWeeks = new Set<number>();
   Object.values(raw.weekly).forEach((arr) => arr.forEach((c) => allWeeks.add(c.t)));
   const curveStart = Date.parse(`${trackingStart}T00:00:00Z`);
