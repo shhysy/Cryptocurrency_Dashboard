@@ -34,7 +34,7 @@ export function computeCost(trades: Trade[], includeFee = true) {
 
 /**
  * 合并币安接口成交与手动导入记录并去重。
- * 去重键：币种 + 日期(UTC 天) + 价格(6 位) + 数量(6 位)。
+ * 去重键：币种 + 方向 + 日期(UTC 天) + 价格(6 位) + 数量(6 位)。
  * 手动记录常常只有日期没有时分秒，所以只比较到天；同一天同价同量视为同一笔，保留币安数据。
  */
 export function mergeTrades(apiTrades: Trade[], manualTrades: Trade[]): Trade[] {
