@@ -14,6 +14,7 @@ export interface Trade {
   price: number; // USDT
   qty: number;
   fee: number; // 已折算为 USDT 的手续费，未知则为 0
+  side?: "buy" | "sell"; // 未指定时兼容旧数据，默认按买入处理
   source: "binance" | "manual";
 }
 
