@@ -16,7 +16,7 @@ export interface RawData {
   monthly?: Record<string, Candle[]>;
   fearGreed?: number | null; // 恐惧贪婪指数，取不到为 null
   accountKnown?: boolean; // 是否读取了账户余额与成交（决定能否给出买入金额建议）
-  trades: Trade[];
+  trades: Trade[]; // trackingStart 之后的买入和卖出成交
   balances?: Record<string, number>; // 真实持仓数量；没有则按成交累计
   extraAssets?: { asset: string; qty: number; usdt: number | null }[]; // 账户内全部非零资产
   supply?: Record<string, SupplyStats>; // 公司股数 CSV + 加密货币 CoinGecko 供应量
@@ -48,17 +48,20 @@ export function buildDashboard(
 
   // ---- 1. 成本与持仓 ----
   const base = watchlist.map((w) => {
-    const trades = w.signalOnly ? [] : raw.trades.filter((t) => t.symbol === w.symbol);
-    const cost = computeCost(trades, INCLUDE_FEE);
+    const allTrades = w.signalOnly ? [] : raw.trades.filter((t) => t.symbol === w.symbol);
+    const trades = allTrades.filter((t) => t.side !== "sell");
+    const cost = computeCost(allTrades, INCLUDE_FEE);
     const price = raw.tickers[w.symbol]?.price ?? raw.weekly[w.symbol]?.at(-1)?.c ?? 0;
     const rawQty = w.signalOnly ? 0 : raw.balances?.[w.symbol] ?? cost.qty;
     // 折合不足 minAssetUsdt 的余额视为尘埃，不计入持仓
     const qty = rawQty * price >= cfg.minAssetUsdt ? rawQty : 0;
-    return { w, trades, cost, price, qty, marketValue: qty * price };
+    // 本金只统计当前仍持有部分：加权平均成本 × 实际持仓数量。
+    const invested = qty > 0 && cost.avgCost !== null ? cost.avgCost * qty : 0;
+    return { w, trades, cost, price, qty, invested, marketValue: qty * price };
   });
 
   const totalValue = base.reduce((s, b) => s + b.marketValue, 0);
-  const totalInvested = base.reduce((s, b) => s + (b.qty > 0 ? b.cost.invested : 0), 0);
+  const totalInvested = base.reduce((s, b) => s + b.invested, 0);
   const btcWeekly = raw.weekly.BTC ?? [];
   const btcPrice = raw.tickers.BTC?.price ?? btcWeekly.at(-1)?.c ?? 0;
   const btcState = btcWeekly.length && btcPrice ? btcMarketState(btcWeekly, btcPrice, cfg) : null;
@@ -73,18 +76,18 @@ export function buildDashboard(
     known: raw.accountKnown ?? raw.balances !== undefined,
     cashUsdt,
     netWorthUsdt: cashUsdt + totalValue,
-    coreCostUsdt: held.filter((b) => isCore(b.w.symbol, cfg)).reduce((s, b) => s + b.cost.invested, 0),
-    altCostUsdt: held.filter((b) => !isCore(b.w.symbol, cfg)).reduce((s, b) => s + b.cost.invested, 0),
+    coreCostUsdt: held.filter((b) => isCore(b.w.symbol, cfg)).reduce((s, b) => s + b.invested, 0),
+    altCostUsdt: held.filter((b) => !isCore(b.w.symbol, cfg)).reduce((s, b) => s + b.invested, 0),
     altHeldCount: held.filter((b) => !isCore(b.w.symbol, cfg)).length,
     // 近 7 天新增买入：只算真实成交，起算日补的期初买入不算
     weeklyBuyUsdt: raw.trades
-      .filter((t) => !t.id.startsWith("opening-") && now - t.time <= 7 * 864e5)
+      .filter((t) => t.side !== "sell" && !t.id.startsWith("opening-") && now - t.time <= 7 * 864e5)
       .reduce((s, t) => s + t.price * t.qty + (INCLUDE_FEE ? t.fee : 0), 0),
   };
   const ctx = { fearGreed, btcState, account, now };
 
   // ---- 2. 信号与卡片 ----
-  const coins: CoinCard[] = base.map(({ w, trades, cost, price, qty, marketValue }) => {
+  const coins: CoinCard[] = base.map(({ w, trades, cost, price, qty, invested, marketValue }) => {
     const weekly = raw.weekly[w.symbol] ?? [];
     const monthly = raw.monthly?.[w.symbol] ?? [];
     const avgCost = qty > 0 ? cost.avgCost : null;
@@ -95,7 +98,7 @@ export function buildDashboard(
         : null;
     const signal = evaluateCoin(
       {
-        symbol: w.symbol, price, weekly, monthly, qty, avgCost, invested: cost.invested, marketValue, buys: trades,
+        symbol: w.symbol, price, weekly, monthly, qty, avgCost, invested, marketValue, buys: trades,
         signalOnly: Boolean(w.yahoo || w.signalOnly),
         supplyRatio,
       },
@@ -114,7 +117,7 @@ export function buildDashboard(
       qty,
       marketValue,
       avgCost,
-      invested: qty > 0 ? cost.invested : 0,
+      invested,
       returnPct,
       toDoublePct: returnPct === null ? null : Math.max(0, target - returnPct) * 100,
       doubleProgress: returnPct === null ? 0 : Math.max(0, Math.min(1, returnPct / target)),
@@ -132,6 +135,7 @@ export function buildDashboard(
 
   // ---- 3. 买入记录 ----
   const trades: TradeRow[] = raw.trades
+    .filter((t) => t.side !== "sell")
     .map((t) => {
       const price = raw.tickers[t.symbol]?.price ?? t.price;
       const pos = positionAt(raw.weekly[t.symbol] ?? [], t.time, t.price);
@@ -160,21 +164,21 @@ export function buildDashboard(
     let value = 0;
     let invested = 0;
     for (const w of watchlist) {
-      const bought = raw.trades.filter((x) => x.symbol === w.symbol && x.time < t + 7 * 864e5);
-      if (!bought.length) continue;
-      const qty = bought.reduce((sum, trade) => sum + trade.qty, 0);
-      invested += bought.reduce((sum, trade) => sum + trade.price * trade.qty + (INCLUDE_FEE ? trade.fee : 0), 0);
+      const fills = raw.trades.filter((x) => x.symbol === w.symbol && x.time < t + 7 * 864e5);
+      if (!fills.length) continue;
+      const position = computeCost(fills, INCLUDE_FEE);
+      invested += position.invested;
       // Use the latest available candle at or before this week. Missing candles must
       // not be interpreted as a zero-dollar asset value.
       const candle = [...(raw.weekly[w.symbol] ?? [])].reverse().find((item) => item.t <= t);
-      if (candle) value += qty * candle.c;
+      if (candle) value += position.qty * candle.c;
     }
     return { t, value, invested };
   });
   if (equityCurve.length) {
     const last = equityCurve[equityCurve.length - 1];
-    last.value = totalValue || last.value;
-    last.invested = totalInvested || last.invested;
+    last.value = totalValue;
+    last.invested = totalInvested;
   }
 
   const pnl = totalValue - totalInvested;
