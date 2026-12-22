@@ -1,21 +1,35 @@
 import type { Trade } from "./types";
 
 /**
- * 成本价计算规则（加权平均，仅统计买入）：
- *   平均成本 = Σ(价格 × 数量 + 手续费) ÷ Σ 数量
- * - includeFee = true（默认）时手续费计入成本；false 时只算 Σ(价格 × 数量) ÷ Σ 数量。
- * - 手续费以 USDT 计。手续费若是买到的币本身，接口层按成交价折算；
- *   若是 BNB 等第三方币，接口层无法可靠折算，按 0 处理（影响通常 < 0.1%）。
- * - 本看板只记录买入，不处理卖出对成本的影响。
+ * 按时间顺序用加权平均成本法计算当前剩余持仓：
+ * - 买入：增加持仓数量和成本，买入手续费计入成本。
+ * - 卖出：按卖出前的平均成本扣减对应数量的成本，不把已卖出部分继续算作当前本金。
+ * - 未提供 side 的旧记录和手动导入记录，兼容按买入处理。
+ * includeFee = true（默认）时计入买入手续费；卖出手续费不影响剩余持仓成本。
  */
 export function computeCost(trades: Trade[], includeFee = true) {
   let qty = 0;
-  let spent = 0;
-  for (const t of trades) {
-    qty += t.qty;
-    spent += t.price * t.qty + (includeFee ? t.fee : 0);
+  let invested = 0;
+  const ordered = [...trades].sort((a, b) => a.time - b.time);
+
+  for (const t of ordered) {
+    if (t.side === "sell") {
+      if (qty <= 0) continue;
+      const soldQty = Math.min(qty, t.qty);
+      const averageCost = invested / qty;
+      qty -= soldQty;
+      invested = Math.max(0, invested - averageCost * soldQty);
+    } else {
+      qty += t.qty;
+      invested += t.price * t.qty + (includeFee ? t.fee : 0);
+    }
   }
-  return { qty, invested: spent, avgCost: qty > 0 ? spent / qty : null };
+
+  if (qty <= 1e-12) {
+    qty = 0;
+    invested = 0;
+  }
+  return { qty, invested, avgCost: qty > 0 ? invested / qty : null };
 }
 
 /**
@@ -25,7 +39,7 @@ export function computeCost(trades: Trade[], includeFee = true) {
  */
 export function mergeTrades(apiTrades: Trade[], manualTrades: Trade[]): Trade[] {
   const key = (t: Trade) =>
-    `${t.symbol}|${new Date(t.time).toISOString().slice(0, 10)}|${t.price.toFixed(6)}|${t.qty.toFixed(6)}`;
+    `${t.symbol}|${new Date(t.time).toISOString().slice(0, 10)}|${t.price.toFixed(6)}|${t.qty.toFixed(6)}|${t.side ?? "buy"}`;
   const seen = new Set<string>();
   const out: Trade[] = [];
   for (const t of [...apiTrades, ...manualTrades]) {
