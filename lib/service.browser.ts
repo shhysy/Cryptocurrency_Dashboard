@@ -12,7 +12,7 @@ import type { Candle, Trade } from "@/strategy/types";
 import { quote, watchlist } from "@/project.config";
 import {
   fetchBalances,
-  fetchBuyTrades,
+  fetchTrades,
   fetchFearGreed,
   fetchKlines,
   fetchTickers,
@@ -133,7 +133,7 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
       ]);
       const tr = w.signalOnly
         ? []
-        : await cached(`trades:${pair}`, TTL.trades, () => fetchBuyTrades(w.symbol, quote)).then(track);
+        : await cached(`trades:${pair}`, TTL.trades, () => fetchTrades(w.symbol, quote)).then(track);
       weekly[w.symbol] = wk;
       monthly[w.symbol] = mo;
       apiTrades.push(...tr);
