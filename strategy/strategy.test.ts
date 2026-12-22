@@ -25,13 +25,14 @@ describe("indicators", () => {
 });
 
 describe("成本价", () => {
-  const t = (qty: number, price: number, fee = 0): Trade => ({
+  const t = (qty: number, price: number, fee = 0, side: Trade["side"] = "buy"): Trade => ({
     id: String(Math.random()),
     symbol: "BTC",
     time: Date.UTC(2024, 0, 1),
     price,
     qty,
     fee,
+    side,
     source: "binance",
   });
   it("加权平均，含手续费", () => {
@@ -42,6 +43,18 @@ describe("成本价", () => {
   });
   it("不含手续费", () => {
     expect(computeCost([t(1, 100, 1), t(3, 200, 3)], false).avgCost).toBe(175);
+  });
+  it("卖出按卖出前的加权均价扣减剩余成本", () => {
+    const r = computeCost([t(10, 10), t(6, 12, 0, "sell")]);
+    expect(r.qty).toBe(4);
+    expect(r.invested).toBe(40);
+    expect(r.avgCost).toBe(10);
+  });
+  it("全部卖出后重新买入，不继承已平仓仓位的成本", () => {
+    const r = computeCost([t(10, 10), t(10, 15, 0, "sell"), t(2, 20)]);
+    expect(r.qty).toBe(2);
+    expect(r.invested).toBe(40);
+    expect(r.avgCost).toBe(20);
   });
   it("无成交时为 null", () => {
     expect(computeCost([]).avgCost).toBeNull();
