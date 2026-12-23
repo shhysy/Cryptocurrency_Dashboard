@@ -37,8 +37,7 @@ export default function CoinCardCompact({ coin, supply, isTopRank = false }: { c
         <div className="flex min-w-0 items-center gap-2">
           <AssetLogo symbol={coin.symbol} name={coin.name} color={coin.color} size={28} />
           <div className="min-w-0 leading-tight">
-            <h3 className="truncate text-sm font-semibold">{coin.symbol}</h3>
-            <p className="truncate text-[10px] text-mute">{coin.name}</p>
+            <h3 className="truncate text-sm font-semibold">{coin.symbol} / {coin.name}</h3>
           </div>
         </div>
         <div className="text-right leading-tight">
