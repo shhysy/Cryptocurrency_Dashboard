@@ -1,43 +1,43 @@
 {
   "CRCLB": {
-    "circulating": 194630000,
+    "circulating": 208490000,
     "total": 256553104,
-    "updatedAt": "2026-12-07",
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "ChartExchange market-data snapshot"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "NVDAB": {
-    "circulating": 23150460000,
-    "total": 24147000000,
-    "updatedAt": "2026-12-07",
+    "circulating": 23140000000,
+    "total": 24000000000,
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "Signal8 market-data snapshot"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "ANTB": {
-    "circulating": 5895863357,
-    "total": 13366642274,
-    "updatedAt": "2026-12-08",
+    "circulating": 1390000000,
+    "total": 13680000000,
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "Signal8 market-data free float"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "QNTB": {
-    "circulating": 30417895,
-    "total": 265651920,
-    "updatedAt": "2026-12-08",
+    "circulating": 43290000,
+    "total": 265820000,
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "Signal8 market-data free float"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "SPCXB": {
-    "circulating": 5330288888,
+    "circulating": 4670000000,
     "total": 13581063709,
-    "updatedAt": "2026-12-08",
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "Panke float estimate"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "MSFTB": {
     "circulating": 7423966695,
@@ -66,34 +66,34 @@
   "TENCENTB": {
     "circulating": 6210000000,
     "total": 9090558139,
-    "updatedAt": "2026-12-04",
+    "updatedAt": "2026-12-22",
     "kind": "company",
     "unit": "股",
-    "source": "S&P Global via FT"
+    "source": "StockAnalysis S&P Global float snapshot"
   },
   "XIAOMIB": {
-    "circulating": 17100000000,
-    "total": 25741160000,
-    "updatedAt": "2026-12-22",
+    "circulating": 17330000000,
+    "total": 25720000000,
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "S&P Global via FT"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "BYDB": {
-    "circulating": 5910000000,
-    "total": 9117197565,
-    "updatedAt": "2026-12-22",
+    "circulating": 6080000000,
+    "total": 9090000000,
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "S&P Global via FT"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "POPMARTB": {
-    "circulating": 665890000,
-    "total": 1331780000,
-    "updatedAt": "2026-12-22",
+    "circulating": 638200000,
+    "total": 1300000000,
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "S&P Global via FT"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "GIGADEVB": {
     "circulating": 703970000,
@@ -112,19 +112,19 @@
     "source": "S&P Global via FT"
   },
   "MINIMAXB": {
-    "circulating": 176660000,
+    "circulating": 169330000,
     "total": 352480183,
-    "updatedAt": "2026-12-22",
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "S&P Global via FT"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   },
   "ZHIPUB": {
-    "circulating": 59964436,
+    "circulating": 159150000,
     "total": 487588090,
-    "updatedAt": "2026-12-22",
+    "updatedAt": "2026-12-23",
     "kind": "company",
     "unit": "股",
-    "source": "FOLITIC free float estimate"
+    "source": "StockAnalysis S&P Global float snapshot (rounded)"
   }
 }
