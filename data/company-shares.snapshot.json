@@ -1,0 +1,130 @@
+{
+  "CRCLB": {
+    "circulating": 194630000,
+    "total": 256553104,
+    "updatedAt": "2026-12-07",
+    "kind": "company",
+    "unit": "股",
+    "source": "ChartExchange market-data snapshot"
+  },
+  "NVDAB": {
+    "circulating": 23150460000,
+    "total": 24147000000,
+    "updatedAt": "2026-12-07",
+    "kind": "company",
+    "unit": "股",
+    "source": "Signal8 market-data snapshot"
+  },
+  "ANTB": {
+    "circulating": 5895863357,
+    "total": 13366642274,
+    "updatedAt": "2026-12-08",
+    "kind": "company",
+    "unit": "股",
+    "source": "Signal8 market-data free float"
+  },
+  "QNTB": {
+    "circulating": 30417895,
+    "total": 265651920,
+    "updatedAt": "2026-12-08",
+    "kind": "company",
+    "unit": "股",
+    "source": "Signal8 market-data free float"
+  },
+  "SPCXB": {
+    "circulating": 5330288888,
+    "total": 13581063709,
+    "updatedAt": "2026-12-08",
+    "kind": "company",
+    "unit": "股",
+    "source": "Panke float estimate"
+  },
+  "MSFTB": {
+    "circulating": 7423966695,
+    "total": 7426194552,
+    "updatedAt": "2026-12-09",
+    "kind": "company",
+    "unit": "股",
+    "source": "Signal8 market-data free float"
+  },
+  "ASMLB": {
+    "circulating": 385262282,
+    "total": 385885362,
+    "updatedAt": "2026-12-09",
+    "kind": "company",
+    "unit": "股",
+    "source": "FMP shares-float snapshot"
+  },
+  "GOOGLB": {
+    "circulating": 5816361600,
+    "total": 5888000000,
+    "updatedAt": "2026-12-09",
+    "kind": "company",
+    "unit": "股",
+    "source": "Signal8 market-data free float"
+  },
+  "TENCENTB": {
+    "circulating": 6210000000,
+    "total": 9090558139,
+    "updatedAt": "2026-12-04",
+    "kind": "company",
+    "unit": "股",
+    "source": "S&P Global via FT"
+  },
+  "XIAOMIB": {
+    "circulating": 17100000000,
+    "total": 25741160000,
+    "updatedAt": "2026-12-22",
+    "kind": "company",
+    "unit": "股",
+    "source": "S&P Global via FT"
+  },
+  "BYDB": {
+    "circulating": 5910000000,
+    "total": 9117197565,
+    "updatedAt": "2026-12-22",
+    "kind": "company",
+    "unit": "股",
+    "source": "S&P Global via FT"
+  },
+  "POPMARTB": {
+    "circulating": 665890000,
+    "total": 1331780000,
+    "updatedAt": "2026-12-22",
+    "kind": "company",
+    "unit": "股",
+    "source": "S&P Global via FT"
+  },
+  "GIGADEVB": {
+    "circulating": 703970000,
+    "total": 703971427,
+    "updatedAt": "2026-12-22",
+    "kind": "company",
+    "unit": "股",
+    "source": "S&P Global via FT"
+  },
+  "ZHONGJIB": {
+    "circulating": 868540000,
+    "total": 1172256578,
+    "updatedAt": "2026-12-22",
+    "kind": "company",
+    "unit": "股",
+    "source": "S&P Global via FT"
+  },
+  "MINIMAXB": {
+    "circulating": 176660000,
+    "total": 352480183,
+    "updatedAt": "2026-12-22",
+    "kind": "company",
+    "unit": "股",
+    "source": "S&P Global via FT"
+  },
+  "ZHIPUB": {
+    "circulating": 59964436,
+    "total": 487588090,
+    "updatedAt": "2026-12-22",
+    "kind": "company",
+    "unit": "股",
+    "source": "FOLITIC free float estimate"
+  }
+}
