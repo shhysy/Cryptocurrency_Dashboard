@@ -10,6 +10,15 @@ import { num } from "@/lib/format";
 import { ScoreBar } from "./ScoreBar";
 import AssetLogo from "./AssetLogo";
 
+function formatCompanyMarketCap(value: number): string {
+  const units: [number, string][] = [
+    [1_000_000_000_000, "万亿"], [100_000_000, "亿"],
+    [10_000_000, "千万"], [1_000_000, "百万"], [10_000, "万"],
+  ];
+  const [divisor, unit] = units.find(([n]) => value >= n) ?? [1, ""];
+  return "$" + (value / divisor).toLocaleString("zh-CN", { maximumFractionDigits: 2 }) + unit;
+}
+
 export const POS_COLOR: Record<Position, string> = { low: "var(--c-up)", mid: "var(--c-sub)", high: "var(--c-warn)" };
 export const POS_LABEL: Record<Position, string> = { low: "低位买入", mid: "中位买入", high: "高位买入" };
 
@@ -188,7 +197,7 @@ export default function CoinCardView({ coin, supply, isTopRank = false }: { coin
 
       {supply?.kind === "company" && (
         <p className="mt-2 text-xs text-mute" title="按代币价格乘正股已发行股数估算，假设一枚代币对应一股；非实时官方市值">
-          公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? `${((coin.price * supply.total) / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 })}M` : "—"}</b>
+          公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? formatCompanyMarketCap(coin.price * supply.total) : "—"}</b>
         </p>
       )}
       <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-xs">
