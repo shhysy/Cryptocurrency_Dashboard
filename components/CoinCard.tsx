@@ -120,10 +120,10 @@ export default function CoinCardView({ coin, supply, isTopRank = false }: { coin
   return (
     <article id={`coin-${coin.symbol}`} className={`glass glass-hover fade-in scroll-mt-6 p-5 sm:p-6 ${isTopRank ? "top-rank-card" : ""}`}>
       <header className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <AssetLogo symbol={coin.symbol} name={coin.name} color={coin.color} size={44} />
-          <div>
-            <h3 className="text-lg font-semibold leading-tight">{coin.symbol} / {coin.name}</h3>
+          <div className="min-w-0">
+            <h3 className="max-w-full truncate text-base font-semibold leading-tight">{coin.symbol} / {coin.name}</h3>
           </div>
         </div>
         <div className="text-right">
