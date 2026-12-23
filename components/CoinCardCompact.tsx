@@ -117,6 +117,11 @@ export default function CoinCardCompact({ coin, supply, isTopRank = false }: { c
         </div>
       )}
 
+      {supply?.kind === "crypto" && (
+        <p className="mt-1 text-[10px] text-mute" title="按当前价格乘以代币流通量估算，不是完全稀释市值">
+          估算流通市值 <b className="num text-fg">{coin.price > 0 && supply.circulating != null && supply.circulating > 0 ? formatCompanyMarketCap(coin.price * supply.circulating) : "—"}</b>
+        </p>
+      )}
       {supply?.kind === "company" && (
         <p className="mt-1 text-[10px] text-mute" title="按代币价格乘正股已发行股数估算，假设一枚代币对应一股；非实时官方市值">
           公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? formatCompanyMarketCap(coin.price * supply.total) : "—"}</b>
