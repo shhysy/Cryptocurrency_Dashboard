@@ -1,3 +1,4 @@
+import companySnapshot from "@/data/company-shares.snapshot.json";
 import { strategyConfig } from "@/project.config";
 import { quote, watchlist } from "@/project.config";
 import { trackingStart } from "@/project.config";
@@ -43,6 +44,8 @@ export function buildDashboard(
     scenario?: string;
   },
 ): DashboardData {
+  // 即使远程股本接口失败或仍处于示例模式，也保留本地公司股本数据。
+  raw = { ...raw, supply: { ...companySnapshot, ...raw.supply } };
   const cfg = strategyConfig;
   const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
 
