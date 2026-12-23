@@ -205,7 +205,7 @@ export const watchlist: WatchItem[] = [
   { symbol: "ASMLB", name: "阿斯麦", marketSymbol: "ASMLB", color: "#2f5597", category: "stock" },
   { symbol: "GOOGLB", name: "谷歌", marketSymbol: "GOOGLB", color: "#4285f4", category: "stock" },
 
-  // 中港股 bStocks 代币化证券（按中国公司单独归类）
+  // 港股 bStocks 代币化证券（沿用 chinaStock 分类，参与非加密资产评分，门槛 60 分）
   { symbol: "TENCENTB", name: "腾讯", color: "#2f6bdb", category: "chinaStock" },
   { symbol: "XIAOMIB", name: "小米集团", color: "#ff6900", category: "chinaStock" },
   { symbol: "BYDB", name: "比亚迪", color: "#c8102e", category: "chinaStock" },
