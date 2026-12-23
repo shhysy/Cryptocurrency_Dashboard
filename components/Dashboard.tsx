@@ -26,7 +26,7 @@ type AssetCategory = "crypto" | "stock" | "chinaStock" | "metal";
 const ASSET_CATEGORIES: { id: AssetCategory; label: string; description: string }[] = [
   { id: "crypto", label: "加密", description: "加密货币" },
   { id: "stock", label: "美股", description: "美股及股票代币" },
-  { id: "chinaStock", label: "中港股", description: "中国公司 bStocks 代币化证券（含港股标的）" },
+  { id: "chinaStock", label: "港股", description: "港股及相关公司 bStocks 代币化证券" },
   { id: "metal", label: "金属", description: "黄金及贵金属" },
 ];
 const TABS: [Tab, string][] = [
