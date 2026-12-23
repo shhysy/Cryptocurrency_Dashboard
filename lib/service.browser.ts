@@ -92,7 +92,17 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   };
 
   const [tickers, balances] = await Promise.all([
-    cached("tickers", TTL.ticker, () => fetchTickers(pairs)).then(track),
+    cached("tickers", TTL.ticker, async () => {
+      // 单个新上市或暂不可用的交易对不能阻断全部行情。
+      try { return await fetchTickers(pairs); }
+      catch {
+        const rows = await Promise.all(pairs.map(async (pair) => {
+          try { return await fetchTickers([pair]); }
+          catch (e) { errors.push(`${pair} 行情不可用：${e instanceof Error ? e.message : String(e)}`); return {}; }
+        }));
+        return Object.assign({}, ...rows);
+      }
+    }).then(track),
     cached("balances", TTL.account, fetchBalances).then(track),
   ]);
 
@@ -127,16 +137,22 @@ export async function getBrowserDashboard(): Promise<DashboardData> {
   await Promise.all(
     spot.map(async (w) => {
       const pair = (w.marketSymbol ?? w.symbol) + quote;
-      const [wk, mo] = await Promise.all([
-        cached(`1w:${pair}`, TTL.klines, () => fetchKlines(pair, "1w", 400)).then(track),
-        cached(`1M:${pair}`, TTL.klines, () => fetchKlines(pair, "1M", 120)).then(track),
-      ]);
-      const tr = w.signalOnly
-        ? []
-        : await cached(`trades:${pair}`, TTL.trades, () => fetchTrades(w.symbol, quote)).then(track);
+      // 各品种独立加载，避免一个港股交易对失败导致整页停留在示例数据。
+      const load = async (interval: "1w" | "1M", limit: number) => {
+        try { return await cached(`${interval}:${pair}`, TTL.klines, () => fetchKlines(pair, interval, limit)).then(track); }
+        catch (e) { errors.push(`${pair} ${interval}：${e instanceof Error ? e.message : String(e)}`); return []; }
+      };
+      const [wk, mo] = await Promise.all([load("1w", 400), load("1M", 120)]);
       weekly[w.symbol] = wk;
       monthly[w.symbol] = mo;
-      apiTrades.push(...tr);
+      if (!w.signalOnly && tickers[w.symbol + quote]) {
+        try {
+          const tr = await cached(`trades:${pair}`, TTL.trades, () => fetchTrades(w.symbol, quote)).then(track);
+          apiTrades.push(...tr);
+        } catch (e) {
+          errors.push(`${pair} 成交记录：${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
     }),
   );
 
