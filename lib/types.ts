@@ -27,7 +27,7 @@ export interface SupplyStats {
 
 export interface CoinCard {
   symbol: string;
-  category: "crypto" | "stock" | "metal";
+  category: "crypto" | "stock" | "chinaStock" | "metal";
   name: string;
   color: string;
   price: number;
