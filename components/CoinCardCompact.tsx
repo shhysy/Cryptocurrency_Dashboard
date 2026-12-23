@@ -108,6 +108,11 @@ export default function CoinCardCompact({ coin, supply, isTopRank = false }: { c
         </div>
       )}
 
+      {supply?.kind === "company" && (
+        <p className="mt-1 text-[10px] text-mute" title="按代币价格乘正股已发行股数估算，假设一枚代币对应一股；非实时官方市值">
+          公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? usd(coin.price * supply.total, 0) : "—"}</b>
+        </p>
+      )}
       <div className="mt-1 grid grid-cols-3 gap-1 border-t border-line pt-1 text-[9px]">
         <span className="truncate text-mute">{supply?.kind === "company" ? "公众流通" : "代币流通"} {supplyText(supply?.circulating)}</span>
         <span className="truncate text-center text-mute">{supply?.kind === "company" ? "已发行" : "代币总量"} {supplyText(supply?.total)}</span>
