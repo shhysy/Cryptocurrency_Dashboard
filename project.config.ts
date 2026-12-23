@@ -178,30 +178,45 @@ export interface WatchItem {
   yahoo?: string;
   // 只取行情并计算信号，不读取余额/成交，不计入组合净值。
   signalOnly?: boolean;
-  category: "crypto" | "stock" | "metal";
+  category: "crypto" | "stock" | "chinaStock" | "metal";
   marketType?: "futures";
 }
 
 export const quote = "USDT";
 
 export const watchlist: WatchItem[] = [
-  { symbol: "BTC", name: "Bitcoin", color: "#f7931a", category: "crypto" },
-  { symbol: "BNB", name: "BNB", color: "#e87ba4", category: "crypto" },
-  { symbol: "ETH", name: "Ethereum", color: "#627eea", category: "crypto" },
-  { symbol: "UNI", name: "Uniswap", color: "#ff007a", category: "crypto" },
-  { symbol: "LINK", name: "Chainlink", color: "#2a5ada", category: "crypto" },
-  { symbol: "SOL", name: "Solana", color: "#9945ff", category: "crypto" },
-  { symbol: "AAVE", name: "Aave", color: "#b6509e", category: "crypto" },
-  { symbol: "XRP", name: "XRP", color: "#23292f", category: "crypto" },
-  { symbol: "ANTB", name: "Anthropic", color: "#d97757", category: "stock" },
-  { symbol: "QNTB", name: "Quantinuum", color: "#6477d8", category: "stock" },
-  { symbol: "CRCLB", name: "Circle", color: "#2775ca", category: "stock" },
-  { symbol: "NVDAB", name: "NVIDIA", color: "#76b900", category: "stock" },
-  { symbol: "SPCXB", name: "SpaceX", color: "#a1a1aa", category: "stock" },
-  { symbol: "MSFTB", name: "微软 (bStocks)", marketSymbol: "MSFTB", color: "#00a4ef", category: "stock" },
-  { symbol: "ASMLB", name: "阿斯麦 (bStocks)", marketSymbol: "ASMLB", color: "#2f5597", category: "stock" },
-  { symbol: "GOOGLB", name: "谷歌 (Alphabet bStocks)", marketSymbol: "GOOGLB", color: "#4285f4", category: "stock" },
-  { symbol: "PAXG", name: "黄金现货 (PAXG/USDT)", color: "#e8b84a", category: "metal" },
+  // 加密资产
+  { symbol: "BTC", name: "比特币", color: "#f7931a", category: "crypto" },
+  { symbol: "BNB", name: "币安币", color: "#e87ba4", category: "crypto" },
+  { symbol: "ETH", name: "以太坊", color: "#627eea", category: "crypto" },
+  { symbol: "UNI", name: "Uniswap（去中心化交易所）", color: "#ff007a", category: "crypto" },
+  { symbol: "LINK", name: "Chainlink（预言机网络）", color: "#2a5ada", category: "crypto" },
+  { symbol: "SOL", name: "Solana（索拉纳）", color: "#9945ff", category: "crypto" },
+  { symbol: "AAVE", name: "Aave（借贷协议）", color: "#b6509e", category: "crypto" },
+  { symbol: "XRP", name: "瑞波币", color: "#23292f", category: "crypto" },
+
+  // 美股及相关股票代币
+  { symbol: "ANTB", name: "Anthropic（人工智能）", color: "#d97757", category: "stock" },
+  { symbol: "QNTB", name: "Quantinuum（量子计算）", color: "#6477d8", category: "stock" },
+  { symbol: "CRCLB", name: "Circle（稳定币与支付）", color: "#2775ca", category: "stock" },
+  { symbol: "NVDAB", name: "英伟达", color: "#76b900", category: "stock" },
+  { symbol: "SPCXB", name: "SpaceX（太空探索）", color: "#a1a1aa", category: "stock" },
+  { symbol: "MSFTB", name: "微软", marketSymbol: "MSFTB", color: "#00a4ef", category: "stock" },
+  { symbol: "ASMLB", name: "阿斯麦", marketSymbol: "ASMLB", color: "#2f5597", category: "stock" },
+  { symbol: "GOOGLB", name: "谷歌", marketSymbol: "GOOGLB", color: "#4285f4", category: "stock" },
+
+  // 中港股 bStocks 代币化证券（按中国公司单独归类）
+  { symbol: "TENCENTB", name: "腾讯", color: "#2f6bdb", category: "chinaStock" },
+  { symbol: "XIAOMIB", name: "小米集团", color: "#ff6900", category: "chinaStock" },
+  { symbol: "BYDB", name: "比亚迪", color: "#c8102e", category: "chinaStock" },
+  { symbol: "POPMARTB", name: "泡泡玛特", color: "#f05a9d", category: "chinaStock" },
+  { symbol: "GIGADEVB", name: "兆易创新", color: "#1769aa", category: "chinaStock" },
+  { symbol: "ZHONGJIB", name: "中际旭创", color: "#00a6a6", category: "chinaStock" },
+  { symbol: "MINIMAXB", name: "MiniMax（稀宇科技）", color: "#8b5cf6", category: "chinaStock" },
+  { symbol: "ZHIPUB", name: "智谱（Z.AI）", color: "#13a89e", category: "chinaStock" },
+
+  // 金属
+  { symbol: "PAXG", name: "黄金现货", color: "#e8b84a", category: "metal" },
 ];
 
 
