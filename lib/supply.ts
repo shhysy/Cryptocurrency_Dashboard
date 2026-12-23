@@ -1,3 +1,4 @@
+import companySnapshot from "@/data/company-shares.snapshot.json";
 import type { SupplyStats } from "./types";
 
 const CSV_URL = "https://raw.githubusercontent.com/shhysy/Cryptocurrency_Dashboard/main/data/company-shares.csv";
@@ -41,7 +42,8 @@ export async function fetchSupplyData(): Promise<Record<string, SupplyStats>> {
     }),
   ]);
 
-  const result: Record<string, SupplyStats> = {};
+  // 内置股本快照兜底，GitHub 跨域或网络失败时仍可显示公司数据。
+  const result: Record<string, SupplyStats> = { ...companySnapshot } as Record<string, SupplyStats>;
   if (csvResult.status === "fulfilled") {
     const lines = csvResult.value.trim().split(/\r?\n/);
     const headers = lines.shift()?.split(",") ?? [];
