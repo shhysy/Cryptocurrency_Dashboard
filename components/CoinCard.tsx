@@ -188,7 +188,7 @@ export default function CoinCardView({ coin, supply, isTopRank = false }: { coin
 
       {supply?.kind === "company" && (
         <p className="mt-2 text-xs text-mute" title="按代币价格乘正股已发行股数估算，假设一枚代币对应一股；非实时官方市值">
-          公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? usd(coin.price * supply.total, 0) : "—"}</b>
+          公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? `${((coin.price * supply.total) / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 })}M` : "—"}</b>
         </p>
       )}
       <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-xs">
