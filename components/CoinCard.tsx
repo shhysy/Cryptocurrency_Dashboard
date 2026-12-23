@@ -123,8 +123,7 @@ export default function CoinCardView({ coin, supply, isTopRank = false }: { coin
         <div className="flex items-center gap-3">
           <AssetLogo symbol={coin.symbol} name={coin.name} color={coin.color} size={44} />
           <div>
-            <h3 className="text-lg font-semibold leading-tight">{coin.symbol}</h3>
-            <p className="text-xs text-mute">{coin.name}</p>
+            <h3 className="text-lg font-semibold leading-tight">{coin.symbol} / {coin.name}</h3>
           </div>
         </div>
         <div className="text-right">
