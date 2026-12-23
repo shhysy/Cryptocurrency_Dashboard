@@ -21,6 +21,15 @@ const shorten = (s: string) => SHORT.reduce((acc, [a, b]) => acc.replace(a, b), 
 const supplyText = (value: number | null | undefined) =>
   value == null ? "—" : new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 2 }).format(value);
 
+function formatCompanyMarketCap(value: number): string {
+  const units: [number, string][] = [
+    [1_000_000_000_000, "万亿"], [100_000_000, "亿"],
+    [10_000_000, "千万"], [1_000_000, "百万"], [10_000, "万"],
+  ];
+  const [divisor, unit] = units.find(([n]) => value >= n) ?? [1, ""];
+  return "$" + (value / divisor).toLocaleString("zh-CN", { maximumFractionDigits: 2 }) + unit;
+}
+
 export default function CoinCardCompact({ coin, supply, isTopRank = false }: { coin: CoinCard; supply?: SupplyStats; isTopRank?: boolean }) {
   const [ref, , h] = useSize<HTMLElement>();
   const dense = h > 0 && h < 250;
@@ -110,7 +119,7 @@ export default function CoinCardCompact({ coin, supply, isTopRank = false }: { c
 
       {supply?.kind === "company" && (
         <p className="mt-1 text-[10px] text-mute" title="按代币价格乘正股已发行股数估算，假设一枚代币对应一股；非实时官方市值">
-          公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? `${((coin.price * supply.total) / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 })}M` : "—"}</b>
+          公司估算市值（1:1） <b className="num text-fg">{coin.price > 0 && supply.total ? formatCompanyMarketCap(coin.price * supply.total) : "—"}</b>
         </p>
       )}
       <div className="mt-1 grid grid-cols-3 gap-1 border-t border-line pt-1 text-[9px]">
