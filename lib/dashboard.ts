@@ -45,7 +45,7 @@ export function buildDashboard(
   },
 ): DashboardData {
   // 即使远程股本接口失败或仍处于示例模式，也保留本地公司股本数据。
-  raw = { ...raw, supply: { ...companySnapshot, ...raw.supply } };
+  raw = { ...raw, supply: { ...(companySnapshot as Record<string, SupplyStats>), ...raw.supply } };
   const cfg = strategyConfig;
   const signalOnlySymbols = new Set(watchlist.filter((w) => w.signalOnly).map((w) => w.symbol));
 
