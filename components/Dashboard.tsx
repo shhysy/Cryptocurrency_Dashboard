@@ -71,10 +71,10 @@ export default function Dashboard({ initial }: { initial: DashboardData }) {
 
   // 真实数据每分钟刷新一次（服务端另有缓存，不会打爆币安限流）
   useEffect(() => {
-    if (data.source !== "binance") return;
+    if (data.source !== "binance" && !err) return;
     const id = setInterval(() => refresh(), 60_000);
     return () => clearInterval(id);
-  }, [data.source, refresh]);
+  }, [data.source, err, refresh]);
 
   // 分数邮件通知：页面启动后立即检查，之后每分钟检查一次；服务端按币种冷却去重。
   useEffect(() => {
